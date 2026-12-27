@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MPL-2.0. The guide; its pictures (docs/img/screen-*.png) come from app/tests/screens.txt. tools/make_pages.py puts it together. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ThereWolf Guide</title>
+<meta name="description" content="How to play ThereWolf, the air theremin for the M-VAVE FM-1: Wand, Hand and Mini, and every page and control.">
+<style>
+/*WOLF*/
+.top { background: var(--claret); color: var(--cream); border-bottom: 6px solid var(--gold); padding: 26px 0 30px; }
+.top a { color: var(--cream); } .top h1 { font-size: clamp(48px, 7vw, 84px); margin: 6px 0; } .top p { margin: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 max(4vw, 18px); }
+.cols { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 48px; padding-block: 30px 60px; }
+nav { position: sticky; top: 18px; align-self: start; } nav ol { list-style: none; margin: 0; padding: 0; } nav a { display: block; padding: 5px 0; text-decoration: none; } nav a:hover { text-decoration: underline; }
+h2 { font-size: 42px; margin: 52px 0 10px; } main > h2:first-child { margin-top: 0; } h3 { font-size: 27px; margin: 0 0 6px; }
+p, li { max-width: 68ch; } main p { margin: 0 0 14px; } li { margin: 0 0 7px; }
+.page { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 26px; align-items: start; margin: 26px 0; }
+.page img { width: 220px; height: 220px; image-rendering: pixelated; border: 8px solid var(--deep); outline: 3px solid var(--gold); border-radius: 26px 4px 26px 4px; background: #000; margin: 3px; }
+.page ul { margin: 0; padding-left: 1.1em; }
+.tw { overflow-x: auto; } table { border-collapse: collapse; width: 100%; margin: 6px 0 16px; } th, td { text-align: left; vertical-align: top; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); } th { color: var(--dim); } td:first-child { font-weight: 700; white-space: nowrap; }
+.box { background: var(--card); border: 1px solid var(--line); border-radius: 26px 4px 26px 4px; padding: 16px 22px; margin: 18px 0; } .box p:last-child { margin: 0; }
+footer { color: var(--dim); border-top: 1px solid var(--line); margin-top: 48px; padding-top: 14px; font-size: 17px; }
+@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); gap: 20px; } nav { position: static; } nav ol { display: flex; flex-wrap: wrap; gap: 0 18px; } }
+@media (max-width: 560px) { .page { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><p class="crumb"><a href="../">ThereWolf home</a></p><h1>The guide</h1><p>Version {{VERSION}}. <a href="../emu/">Play it in your browser</a>, or <a href="../install/">install it</a>.</p></div></header>
+<div class="wrap cols">
+<nav aria-label="Contents"><ol><li><a href="#start">Start</a></li><li><a href="#wand">Wand</a></li><li><a href="#hand">Hand</a></li><li><a href="#mini">Mini</a></li><li><a href="#panel">Buttons and knobs</a></li><li><a href="#pages">The pages</a></li><li><a href="#controls">Movements as controls</a></li><li><a href="#sounds">Sounds and voices</a></li><li><a href="#help">When it won’t howl</a></li></ol></nav>
+<main>
+<h2 id="start">Start</h2>
+<ol>
+<li><b>Back up your FM-1</b> with <a href="https://github.com/jvitkauskas/m-flasher">M-Flasher</a>, then use <a href="../install/">the installer</a> in Chrome or Edge on a computer.</li>
+<li>Turn MASTER low, and up as you play.</li>
+<li>For Wand and Hand, open <a href="../phone/">bestchickcorea.github.io/ThereWolf/phone/</a> in Chrome on an Android phone. Press <b>Connect</b> and choose <b>FM-1</b>.</li>
+<li>Press <b>SEL</b> to go from WAND to HAND to MINI.</li>
+</ol>
+<div class="box"><p><b>Teach it your reach.</b> Press REC, go to your lowest note and press REC, then to your highest and press REC. It works in all three.</p></div>
+<h2 id="wand">Wand</h2>
+<div class="page"><img src="img/screen-wand.png" alt="The screen in WAND: C sharp 4, a cursor on a ribbon of notes, 24 degrees"><div><p>Hold the phone like a wand. <b>Nose up is higher, nose down is lower.</b> Lay it face down and it’s silent.</p><p>The big letters are the note as it sounds, and how far from it you are in cents. The ribbon is your whole range, with the key note tall and gold.</p><p>Rolling the phone, shaking it and your thumb on the pad can each do a job: see <a href="#controls">movements as controls</a>.</p></div></div>
+<h2 id="hand">Hand</h2>
+<div class="page"><img src="img/screen-hand.png" alt="The screen in HAND: A3, with the hand at 46 centimeters"><div><p>Tap HAND on the phone, lay it down face up, and hold an open hand over it. <b>18 cm is the lowest note, 75 cm the highest.</b></p><p>Closing your hand fades the note. If it dips too low for the camera, the note holds a moment and fades.</p><p>The phone’s camera watches your hand inside the page. No picture is kept, and none leaves the phone. It needs some light, and answers a little later than Wand.</p></div></div>
+<h2 id="mini">Mini</h2>
+<div class="page"><img src="img/screen-mini.png" alt="The screen in MINI: a one-octave ribbon"><div><p>No phone. Press SEL until MINI lights, then <b>take your hand away for three seconds</b> while it learns the room. Now hover over the FM-1’s keys.</p><p>Touching is the lowest note, about 5 cm the highest, and farther is silence. It hears the mains hum your body carries, so <b>play it on a USB cable</b>. On battery it feels little until you touch the keys.</p><p>Eleven keys in the middle don’t play while MINI is on. The others do.</p></div></div>
+<h2 id="panel">Buttons and knobs</h2>
+<div class="tw"><table><thead><tr><th>Control</th><th>What it does</th></tr></thead><tbody>
+<tr><td>SEL</td><td>WAND, HAND, MINI</td></tr><tr><td>PLAY</td><td>Sound on or off</td></tr><tr><td>REC</td><td>Teaches your reach: lowest, then highest</td></tr><tr><td>PRESETS</td><td>The seven sounds. Your range, key, octave and reach stay</td></tr><tr><td>ALGORITHM</td><td>The voice</td></tr><tr><td>SELECT</td><td>The key</td></tr><tr><td>OCT − +</td><td>The lowest octave</td></tr><tr><td>SAVE</td><td>Keeps everything for next time. It’s lit when something isn’t kept yet</td></tr><tr><td>The keys</td><td>Play notes too, up to four at once</td></tr><tr><td>ARP, SEQ</td><td>Nothing yet</td></tr>
+</tbody></table></div>
+<h2 id="pages">The pages</h2>
+<p>HOME, EDIT, ENV, LFO, FX and GLO each open a page. Press the same button again for its next page. Knobs 1 to 4 are the four lines, top to bottom.</p>
+<div class="page"><img src="img/screen-notes.png" alt="The NOTES page"><div><h3>Notes (EDIT)</h3><ul><li><b>Key</b> and <b>low octave</b>.</li><li><b>Scale</b>: 16 scales, or FREE. KEYS HELD uses whichever keys you hold.</li><li><b>Pull to notes</b>: 0% glides freely, 50% leans towards the notes, 100% stands on them. It needs a scale.</li></ul></div></div>
+<div class="page"><img src="img/screen-glide.png" alt="The GLIDE page"><div><h3>Glide (EDIT, twice)</h3><ul><li><b>Glide up</b> and <b>glide down</b>: how long it takes to arrive. Lower is snappier.</li><li><b>Curve</b>: where in the movement the notes sit closer together.</li><li><b>Direction</b>: up is high, or up is low.</li></ul></div></div>
+<div class="page"><img src="img/screen-reach.png" alt="The REACH page"><div><h3>Reach (EDIT, three times)</h3><ul><li><b>Response</b>: SMOOTH is calmest, QUICK is the usual, FASTEST can overshoot a little when your hand stops.</li><li><b>Pitch from</b>: the AIR, or the KEYS. With the keys, the air shapes the sound instead.</li><li>The two ends you taught it with REC.</li></ul></div></div>
+<div class="page"><img src="img/screen-fade.png" alt="The FADE page"><div><h3>Fade (ENV)</h3><ul><li><b>Sound by</b>: always on, the thumb pad (Wand) or an open hand (Hand), or KEYS HAND: your other hand resting on the keys.</li><li><b>Fade in</b> and <b>fade out</b>.</li></ul></div></div>
+<div class="page"><img src="img/screen-vibrato.png" alt="The VIBRATO page"><div><h3>Vibrato (LFO)</h3><ul><li><b>Vibrato</b>: only your own wobble, WHEN STILL, or always.</li><li><b>Depth</b>, <b>rate</b>, and how long you hold still before it begins.</li></ul></div></div>
+<div class="page"><img src="img/screen-fx.png" alt="The ECHO and SPACE page"><div><h3>Echo and space (FX)</h3><ul><li><b>Echo</b> and its <b>time</b>.</li><li><b>Space</b>: a long, soft room.</li><li><b>Shimmer</b>: the room climbs an octave as it fades. Turn space up first.</li></ul></div></div>
+<div class="page"><img src="img/screen-sound.png" alt="The SOUND page"><div><h3>Sound (HOME, twice)</h3><ul><li><b>Bright</b> and <b>drive</b>.</li><li><b>Vowel</b>, for the singer.</li><li><b>Keys level</b>.</li></ul></div></div>
+<div class="page"><img src="img/screen-phone.png" alt="The PHONE page"><div><h3>Phone (GLO)</h3><ul><li><b>Phone</b>: the link, and how often it talks. 8 to 15 MS is good, 30 MS feels slower.</li><li><b>Engine</b>: how busy the FM-1 is.</li><li>In MINI, what it hears from your hand and from the room. REC here runs a 48 second test that a computer can read.</li></ul></div></div>
+<h2 id="controls">Movements as controls</h2>
+<div class="page"><img src="img/screen-controls.png" alt="The CONTROLS page: roll does space, 40 percent"><div><p>Press LFO twice. <b>Knob 1</b> picks a movement, <b>knob 2</b> what it does, <b>knob 3</b> how much, in either direction. The bar shows the movement as you make it.</p></div></div>
+<div class="tw"><table><thead><tr><th>Movement</th><th>Where</th></tr></thead><tbody><tr><td>Tilt or height</td><td>All three</td></tr><tr><td>Roll, shake, thumb</td><td>Wand</td></tr><tr><td>Hand open, side to side</td><td>Hand</td></tr><tr><td>Distance of the phone</td><td>Wand and Hand, roughly</td></tr><tr><td>Hand on the keys</td><td>Wand and Hand; strongest when it rests there. Eleven keys in the middle don’t play meanwhile</td></tr></tbody></table></div>
+<p>Each can turn volume, brightness, vowel, vibrato, bend, echo, space or shimmer.</p>
+<h2 id="sounds">Sounds and voices</h2>
+<p><b>Sounds</b> (PRESETS): {{SOUNDS}}. <b>Voices</b> (ALGORITHM): sine, valve, strings, singer, glass and reed. Any voice goes with any sound’s settings.</p>
+<h2 id="help">When it won’t howl</h2>
+<div class="tw"><table><thead><tr><th>You see or hear</th><th>Try</th></tr></thead><tbody>
+<tr><td>OPEN THE PHONE PAGE</td><td>Open the page on the phone and press Connect. Only Chrome on Android can</td></tr>
+<tr><td>FM-1 isn’t listed</td><td>Bring them closer, switch the FM-1 off and on, and close other apps that use it over Bluetooth</td></tr>
+<tr><td>It lags</td><td>Turn both glides down, set Response to QUICK or FASTEST, and look at the link on GLO</td></tr>
+<tr><td>HAND loses you</td><td>More light, fingers spread, and stay above 15 cm</td></tr>
+<tr><td>MINI jumps about</td><td>Plug in USB, lay the FM-1 on a table, use a scale with Pull to notes at 100%</td></tr>
+<tr><td>SOUND IS OFF</td><td>Press PLAY</td></tr></tbody></table></div>
+<p>Found something else? <a href="https://github.com/BestChickCorea/ThereWolf/issues">Open an issue</a>.</p>
+<footer>ThereWolf is unofficial firmware, not made or endorsed by M-VAVE. It has been played on one FM-1 so far. Installing is at your own risk.</footer>
+</main></div>
+</body></html>

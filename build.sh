@@ -20,17 +20,30 @@ cat tests/data/keys_battery_made.txt tests/data/keys_usb.txt tests/data/keys_bat
 TW_KEYS=build/keys_long.txt app/build/host/therewolf_host app/tests/mini_test.txt build > build/mini.log || { grep -v "  ok" build/mini.log; exit 1; }
 TW_USB=1 TW_KEYS=tests/data/keys_usb.txt app/build/host/therewolf_host app/tests/mini.txt build > build/mini.log || { grep -v "  ok" build/mini.log; exit 1; }
 echo "ok simulator"
-for s in mini5 high home notes hand controls fx; do cp build/$s.png docs/img/; done
+TW_USB=1 TW_KEYS=tests/data/keys_usb.txt app/build/host/therewolf_host app/tests/screens.txt build > /dev/null   # the guide's pictures
+for s in wand hand mini sound notes glide reach fade vibrato controls fx phone; do cp build/screen-$s.png docs/img/; done
 node tests/wand_test.mjs
 # (the simulator's live mode comes with companion, which the FM-1's own build leaves out: a copy with it on)
 mkdir -p build/serve && cp -r app/app.c app/app.h app/params.inc app/fm1.toml app/words.tsv app/dsp build/serve/ && sed -i 's/^ble = true.*/&\ncompanion = true/' build/serve/fm1.toml
 python3 base/tools/build.py build/serve --host > build/serve.log 2>&1 || { tail -20 build/serve.log; exit 1; }
 TW_KEYS=build/keys_long.txt node tests/mini_usb.mjs build/serve/build/host/therewolf_host
 rm -f app/build/*.fwsc                      # (a build that fails must not leave the last one to be taken for it)
-python3 base/tools/build.py app > build/device.log 2>&1 || { tail -30 build/device.log; exit 1; }
+# X.Y.Z in app/app.h is a release, with an identity of its own; with -dev after it a development build
+V=$(sed -n 's/^#define APP_VERSION "\(.*\)"/\1/p' app/app.h)
+case "$V" in
+*-*) python3 base/tools/build.py app > build/device.log 2>&1 || { tail -30 build/device.log; exit 1; } ;;
+*) python3 base/tools/build.py app --release "$V" > build/device.log 2>&1 || { tail -30 build/device.log; exit 1; }
+   mv "app/build/therewolf-$V.fwsc" app/build/therewolf.fwsc ;;
+esac
 grep "image " build/device.log
 cp app/build/therewolf.fwsc dist/
 cp web/wand.html dist/
 python3 tools/make_installer.py app/build/therewolf.fwsc dist
 if node -e "require('playwright')" 2>/dev/null || [ -n "$PLAYWRIGHT_FROM" ]; then node tests/installer.mjs; fi
+# the emulator and the web site (build/pages), where there is Zig 0.17 (ZIG, or base/tools/setup_toolchain.sh)
+if [ -n "$ZIG" ] || command -v zig > /dev/null || [ -x base/.toolchain/zig/zig ]; then
+    python3 base/tools/build.py app --web > build/web.log 2>&1 || { tail -20 build/web.log; exit 1; }
+    python3 tools/make_pages.py build/pages
+    # (then, in a browser: python3 -m http.server -d build/pages 8790 and node tests/site.mjs http://localhost:8790/)
+fi
 (cd dist && (sha256sum * 2>/dev/null || shasum -a 256 *) > ../build/SHA256SUMS && mv ../build/SHA256SUMS .)

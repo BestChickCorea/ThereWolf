@@ -4,10 +4,12 @@
   "name": "ThereWolf",
   "author": "BestChickCorea",
   "license": "MPL-2.0",
-  "tagline": "an air theremin: a bare hand over a phone, or the phone as a wand",
+  "tagline": "an air theremin: a phone as a wand, or a bare hand in the air",
   "description": "ThereWolf turns the M-VAVE FM-1 into an air theremin. Tilt an Android phone, or hold a bare hand over it, and play.",
   "tags": ["synth"],
+  "install": "https://bestchickcorea.github.io/ThereWolf/install/",
   "source": "https://github.com/BestChickCorea/ThereWolf",
+  "screenshot": "docs/img/screen-wand.png",
   "hardware": {
     "models": ["FM-1"],
     "flash": ["856014", "B36014"],

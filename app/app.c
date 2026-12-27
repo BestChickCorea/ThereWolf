@@ -109,6 +109,18 @@ static void phone_msg(uint32_t pkt)      /* web/wand.html's messages: docs/PROTO
     default: break;
     }
 }
+#ifdef PLAT_WEB                          /* the browser emulator: its page plays the phone, or holds a hand over the keys (web/emulator.html) */
+static int web_link, web_mm = -1;
+static int phone_on(void) { return web_link; }
+static int phone_near(void) { return web_link; }
+void tw_link(int on) { web_link = on; }
+void tw_pkt(uint32_t pkt) { phone_msg(pkt); }
+void tw_hand(int mm) { web_mm = mm; }
+int tw_mode(void);
+#else
+static int phone_on(void) { return plat_ble_connected(); }
+static int phone_near(void) { return plat_ble_linked(); }
+#endif
 static void to_phone(uint32_t cc, uint32_t v) { plat_midi_send(0x0Bu | 0xBFu << 8 | cc << 16 | v << 24, TO_BLE_HOST); }
 
 /* -------------------------------------------------------------------------------------------------- playing --- */
@@ -130,7 +142,9 @@ static volatile uint32_t ctl_i;
 static int uses(uint32_t s) { return P(P_M0 + 2 * s) != D_NONE && P(P_M0 + 2 * s + 1) != 0; }
 static int keys_hand(void) { return uses(SRC_KEYS) || (set.mode == M_WAND ? P(P_VOLW) : P(P_VOLH)) == 2 || set.mode == M_MINI; }
 
-#ifdef PLAT_HOST
+#ifdef PLAT_WEB
+static int on_usb(void) { return 1; }
+#elif defined PLAT_HOST
 #include <stdlib.h>
 static int on_usb(void) { return getenv("TW_USB") != 0; }
 #else
@@ -748,7 +762,7 @@ static void link_fast(uint32_t now)      /* Android goes back to 30 ms once it h
 {
     static uint32_t t_ask, tries;
     uint32_t v[7];
-    if (!plat_ble_connected()) {
+    if (!phone_on()) {
         tries = 0, link_iv = 0, t_ask = now;
         return;
     }
@@ -773,8 +787,8 @@ static const char *advice(void)          /* what to do now, when nothing sounds 
     if (!playing) return "SOUND IS OFF: PRESS PLAY";
     if (P(P_BY)) return "PLAY THE KEYS";
     if (set.mode == M_MINI) return pl.cal != 0.0f ? "HANDS OFF A MOMENT" : pl.here ? 0 : "HAND CLOSE TO THE KEYS";
-    if (!plat_ble_linked()) return "OPEN THE PHONE PAGE";
-    if (!plat_ble_connected() || !pl.fresh) return "WAITING FOR THE PHONE";
+    if (!phone_near()) return "OPEN THE PHONE PAGE";
+    if (!phone_on() || !pl.fresh) return "WAITING FOR THE PHONE";
     if (ph.talks && ph.hand != (set.mode == M_HAND)) return ph.hand ? "PHONE IS SET TO HAND" : "TAP HAND ON THE PHONE";
     if (ph.away && !pl.low) return set.mode == M_HAND ? "HOLD A HAND OVER IT" : "PHONE IS FACE DOWN";
     if (s == 2u && pl.src[SRC_KEYS] < 0.05f) return "REST A HAND ON THE KEYS";
@@ -926,8 +940,8 @@ static void draw(uint32_t part)          /* one strip a frame */
     } else if (ui.page == PG_PHONE) {
         const char *const NAME[4] = {"PHONE", set.mode == M_MINI ? "HAND / ROOM" : "SAYS", "ENGINE", "VERSION"};
         t[0] = 0;
-        if (i == 0u && plat_ble_connected() && link_iv) num((int32_t)((link_iv * 5u + 2u) / 4u), t), cat(t, " MS LINK");
-        else if (i == 0u) cat(t, plat_ble_connected() ? "LINKED" : plat_ble_linked() ? "LINKING" : "NOT LINKED");
+        if (i == 0u && phone_on() && link_iv) num((int32_t)((link_iv * 5u + 2u) / 4u), t), cat(t, " MS LINK");
+        else if (i == 0u) cat(t, phone_on() ? "LINKED" : phone_near() ? "LINKING" : "NOT LINKED");
         if (i == 1u && set.mode == M_MINI && pl.cal != 0.0f) cat(t, "HANDS OFF");
         else if (i == 1u && set.mode == M_MINI) num((int32_t)(pl.slow * 1000.0f), t), cat(t, " / "), num((int32_t)(pl.base * 1000.0f), t);
         else if (i == 1u) cat(t, !pl.fresh ? "NOTHING" : ph.talks ? ph.hand ? "HAND" : "WAND" : "OLD PAGE");
@@ -1004,7 +1018,7 @@ static void stream(void)
         host.r = w - 60u;
     begin(0x40);
     p1(host.seq++), p2(now), p1(now >> 14), p2(now >> 21);
-    p1(1u * (set.mode == M_WAND) | 2u * (host.play != 0u) | 8u * (uint32_t)(host.play == 1u ? rec.usb : on_usb()) | 16u * (uint32_t)(plat_ble_linked() != 0) | 32u * (uint32_t)(plat_ble_connected() != 0));
+    p1(1u * (set.mode == M_WAND) | 2u * (host.play != 0u) | 8u * (uint32_t)(host.play == 1u ? rec.usb : on_usb()) | 16u * (uint32_t)(phone_near() != 0) | 32u * (uint32_t)(phone_on() != 0));
     if (host.play == 1u) {
         n = rec.n - host.at < 24u ? rec.n - host.at : 24u;
         if (host.at % REC_STEP + n > REC_STEP)
@@ -1050,7 +1064,7 @@ void app_frame(void)
     input();
     play();
     link_fast(now);
-    if (plat_ble_connected()) {          /* who we are, every 2 s until the page has said its mode */
+    if (phone_on()) {          /* who we are, every 2 s until the page has said its mode */
         if (!ph.talks && (int32_t)(now - t_hi) >= 1000)
             t_hi = now, to_phone(103u, 1u);
         if (ph.talks && was_hand != ph.hand) {
@@ -1084,6 +1098,29 @@ void plat_ble_want_fast(int slower) { (void)slower; }
 void plat_field(int mode) { sim.field = mode; }
 void app_host_key(uint32_t k, uint32_t vel, uint32_t press) { (void)k, (void)vel, (void)press; }
 void app_host_tick(void) {}
+#ifdef PLAT_WEB
+int tw_mode(void) { return set.mode; }
+void app_host_ms(void)                   /* the hum measured on a real FM-1 by cable, a hand web_mm over the keys (-1 none) */
+{
+    static uint32_t acc, k;
+    static const float MM[5] = {0, 20, 50, 100, 200}, HUM[5] = {4.25f, 1.13f, 0.75f, 0.51f, 0.43f};
+    uint32_t n, i;
+    float a = 0.43f, w, m = (float)web_mm;
+    acc += 303u;
+    if (acc < 1000u)
+        return;
+    acc -= 1000u;
+    if (!sim.field)
+        return;
+    for (i = 0; i < 4u && web_mm >= 0; i++)
+        if (m >= MM[i] && m < MM[i + 1u])
+            a = HUM[i] * fm_powf(HUM[i + 1u] / HUM[i], (m - MM[i]) / (MM[i + 1u] - MM[i]));
+    w = (float)(k++ % 101u) * (20.0f / 101.0f);   /* 60 Hz in rounds of 3.3 ms */
+    w -= (float)(int32_t)w;
+    for (n = 0; n < 11u; n++)
+        app_field_sample((uint32_t)(431.0f + a * fm_sinf(w * 6.2831853f) + ((float)n + 0.5f) / 11.0f), n, 0);
+}
+#else
 void app_host_ms(void)                   /* the hum of a hand resting on the keys while any key is down */
 {
     static uint32_t acc;
@@ -1107,6 +1144,7 @@ void app_host_ms(void)                   /* the hum of a hand resting on the key
     if (acc >= 1000u)
         acc -= 1000u;
 }
+#endif
 int app_expect(const char *what, int *got)
 {
     uint32_t p;

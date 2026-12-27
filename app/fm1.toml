@@ -11,10 +11,13 @@ lcd_slow_newer = true          # the newer FM-1s' screens at M-VAVE's own 12 MHz
 o2 = ["dsp/air.c"]
 include = ["dsp"]
 words = "words.tsv"
-tagline = "an air theremin: a bare hand over a phone, or the phone as a wand"
+tagline = "an air theremin: a phone as a wand, or a bare hand in the air"
 repo = "https://github.com/BestChickCorea/ThereWolf"
 licence = "MPL-2.0"
 credits = ""
 author = "BestChickCorea"
 description = "ThereWolf turns the M-VAVE FM-1 into an air theremin. Tilt an Android phone, or hold a bare hand over it, and play."
 tags = ["synth"]
+install = "https://bestchickcorea.github.io/ThereWolf/install/"
+screenshot = "docs/img/screen-wand.png"
+web_cflags = ["-Wl,--export=tw_link", "-Wl,--export=tw_pkt", "-Wl,--export=tw_hand", "-Wl,--export=tw_mode"]   # (the emulator page plays the phone)

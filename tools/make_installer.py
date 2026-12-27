@@ -89,7 +89,7 @@ def main():
         html = one(html, page, mark, val)
     built = datetime.datetime.now(datetime.timezone.utc).strftime("%-d %b %Y, %H:%M UTC")
     box = (f'<div class="fwbox" role="note" aria-label="The firmware in this page"><p class="fwname">{NAME} {version}</p>'
-           f'<p>An air theremin, played with an Android phone as a wand or with a bare hand over its camera. New in 0.2.2: a 48 second test of MINI that a computer can read, and sudden jumps in its signal are left out. 0.2.1 ran on one FM-1; what is new here has not.</p>'
+           f'<p>An air theremin, played with an Android phone as a wand, a bare hand over its camera, or a hand close over the keys. New in 0.2.2: a 48 second test of MINI that a computer can read, and sudden jumps in its signal are left out. 0.2.1 ran on one FM-1; what is new here has not.</p>'
            f'<p class="small">Built {built}. Identity {product}, {len(raw):,} bytes, SHA-256 <code>{hashlib.sha256(raw).hexdigest()[:16]}</code>…</p></div>')
     html = one(html, page, f"<h1>Install {NAME}</h1>", f"<h1>Install {NAME}</h1>\n  {box}")
     html = one(html, page, "</style>", """  .fwbox { border: 2px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin: 0 0 20px; }
@@ -98,8 +98,8 @@ def main():
   .fwbox code { font-size: 12px; }
 </style>""")
     # (no guide page yet: the way back becomes what comes next)
-    html, n = re.subn(r'<p><a href="\.\./" data-t="manual">[^<]*</a></p>', '<h2>Once it is on</h2>\n  <p>On your Android phone, open <strong>bestchickcorea.github.io/therewolf/wand.html</strong> in Chrome, press Connect and choose FM-1. '
-                      'Turn MASTER low first. SEL switches between WAND and HAND; REC teaches it your lowest and highest note.</p>', html)
+    html, n = re.subn(r'<p><a href="\.\./" data-t="manual">[^<]*</a></p>', '<h2>Once it is on</h2>\n  <p>On your Android phone, open <a href="https://bestchickcorea.github.io/ThereWolf/phone/">bestchickcorea.github.io/ThereWolf/phone/</a> in Chrome, press Connect and choose FM-1. '
+                      'Turn MASTER low first. SEL switches between WAND, HAND and MINI; REC teaches it your lowest and highest note. <a href="https://bestchickcorea.github.io/ThereWolf/manual/">Read the guide</a>.</p>', html)
     if n != 1:
         raise SystemExit(f"{page}: its link back changed")
     html = one(html, page, "<head>", "<head>\n" + embed_fetch({pkg_name: raw, boot_name: boot.read_bytes()}))
@@ -108,9 +108,9 @@ def main():
     left = re.findall(r"\{\{[A-Z_]+\}\}", html)
     if left:
         raise SystemExit(f"installer: not filled in: {sorted(set(left))}")
-    # moonlight: contrast 4.5:1 or more, light and dark
-    for old, new in (("--bg: #faf4e8; --fg: #48392f; --dim: #6e5c4b; --accent: #b84a1e;", "--bg: #f4f6fc; --fg: #17203a; --dim: #4c5876; --accent: #2b4fa8;"),
-                     ("--bg: #1c1814; --fg: #f2e8d8; --dim: #b3a28e; --accent: #f28a5a; --on-accent: #2a140a;", "--bg: #0b1020; --fg: #eaf0ff; --dim: #b8c6ea; --accent: #96beff; --on-accent: #0b1020;")):
+    # claret, cream and gold, as ThereWolf's other pages: contrast 4.5:1 or more, light and dark
+    for old, new in (("--bg: #faf4e8; --fg: #48392f; --dim: #6e5c4b; --accent: #b84a1e;", "--bg: #fbf2df; --fg: #2e0b18; --dim: #6b4450; --accent: #8a1f44;"),
+                     ("--bg: #1c1814; --fg: #f2e8d8; --dim: #b3a28e; --accent: #f28a5a; --on-accent: #2a140a;", "--bg: #1f0911; --fg: #f8ead0; --dim: #d8b9a4; --accent: #f0ba5c; --on-accent: #2e0b18;")):
         if old not in html:                      # (the dark ones are there twice: chosen by hand, and by the computer)
             raise SystemExit(f"{page}: its colors changed")
         html = html.replace(old, new)

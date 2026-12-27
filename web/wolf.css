@@ -1,0 +1,16 @@
+/* ThereWolf's look, for all its pages: an Art Nouveau poster's claret, cream, old gold and sage. tools/make_pages.py puts the fonts and this in */
+:root { color-scheme: light dark; --claret: #6d1a36; --deep: #3a0d1e; --cream: #f8ead0; --gold: #d9a441; --sage: #8fa67a;
+  --page: #fbf2df; --card: #f4e4c4; --ink: #2e0b18; --dim: #6b4450; --line: #d9bd8a; --accent: #8a1f44; --code: #f1dfba; --go: #6d1a36; --on-go: #f8ead0; --bad: #a3180f; --focus: #8a1f44; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --page: #1f0911; --card: #33111f; --ink: #f8ead0; --dim: #d8b9a4; --line: #63303f; --accent: #f0ba5c; --code: #3d1726; --go: #d9a441; --on-go: #2e0b18; --bad: #ff9a85; --focus: #f0ba5c; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 19px/1.5 "Alegreya Sans", system-ui, sans-serif; }
+h1, h2, h3, .fed { font-family: Federo, "Alegreya Sans", serif; font-weight: 400; line-height: 1.08; text-wrap: balance; }
+a { color: var(--accent); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.go { display: inline-block; padding: 13px 24px 14px; background: var(--go); color: var(--on-go); font-weight: 700; text-decoration: none; border-radius: 22px 4px 22px 4px; }
+.go:hover { text-decoration: underline; }
+.go.two { background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
+.gos { display: flex; flex-wrap: wrap; gap: 12px; }
+.vine { display: block; width: min(100%, 900px); height: auto; margin: 0 auto; }
+.crumb { margin: 0 0 6px; }

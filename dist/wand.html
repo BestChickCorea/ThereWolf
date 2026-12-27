@@ -8,24 +8,24 @@
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#0b1020;color:#eaf0ff;font:18px/1.4 system-ui,sans-serif;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:#3a0d1e;color:#f8ead0;font:18px/1.4 system-ui,sans-serif;overscroll-behavior:none}
 body{display:flex;flex-direction:column;gap:12px;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
 h1{font-size:22px;margin:0}
 #say{min-height:3em;margin:0}
-button{font:600 20px/1 system-ui,sans-serif;padding:18px;border-radius:14px;border:2px solid #96beff;background:#96beff;color:#0b1020;width:100%}
+button{font:600 20px/1 system-ui,sans-serif;padding:18px;border-radius:20px 4px 20px 4px;border:2px solid #d9a441;background:#d9a441;color:#3a0d1e;width:100%}
 button:focus-visible{outline:4px solid #fff;outline-offset:2px}
-#pad{flex:1;min-height:160px;border:2px solid #4a5a86;border-radius:18px;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;font-size:20px;color:#b8c6ea;text-align:center}
-#pad.on{background:#1d2b52;color:#fff}
+#pad{flex:1;min-height:160px;border:2px solid #8a4a60;border-radius:18px;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;font-size:20px;color:#e0c2ae;text-align:center}
+#pad.on{background:#6d1a36;color:#fff}
 dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:0;font-variant-numeric:tabular-nums}
-dt{color:#b8c6ea}dd{margin:0}
+dt{color:#e0c2ae}dd{margin:0}
 .modes{display:flex;gap:10px}
-.modes button{padding:14px;background:none;color:#eaf0ff;border-color:#4a5a86}
-.modes button[aria-pressed=true]{background:#96beff;color:#0b1020;border-color:#96beff}
+.modes button{padding:14px;background:none;color:#f8ead0;border-color:#8a4a60}
+.modes button[aria-pressed=true]{background:#d9a441;color:#3a0d1e;border-color:#d9a441}
 [hidden]{display:none!important}
-#cam{flex:1;min-height:200px;position:relative;border:2px solid #4a5a86;border-radius:18px;overflow:hidden;background:#000}
+#cam{flex:1;min-height:200px;position:relative;border:2px solid #8a4a60;border-radius:18px;overflow:hidden;background:#000}
 #cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
 #big{position:absolute;left:14px;top:8px;font-size:44px;font-weight:700;text-shadow:0 0 8px #000,0 0 3px #000;font-variant-numeric:tabular-nums}
-.ends{display:flex;gap:10px}.ends button{padding:14px;font-size:17px;background:none;color:#eaf0ff}
+.ends{display:flex;gap:10px}.ends button{padding:14px;font-size:17px;background:none;color:#f8ead0}
 </style>
 </head>
 <body>
@@ -101,7 +101,7 @@ function found(res) {
   tilt = -45 + 105 * Math.max(0, Math.min(1, (cm - ends.low) / (ends.high - ends.low)));
   roll = open * 90; shake = cm;
   $('big').textContent = cut && m.cm < 20 ? `${cm.toFixed(0)} cm, a bit higher` : `${cm.toFixed(0)} cm`;
-  g.strokeStyle = '#96beff'; g.lineWidth = Math.max(3, w / 120); g.lineJoin = 'round';
+  g.strokeStyle = '#d9a441'; g.lineWidth = Math.max(3, w / 120); g.lineJoin = 'round';
   for (const l of LINES) { g.beginPath(); l.forEach((i, k) => g[k ? 'lineTo' : 'moveTo'](p[i].x * w, p[i].y * h)); g.stroke(); }
   pose();
 }
