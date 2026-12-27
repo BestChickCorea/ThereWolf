@@ -4,7 +4,9 @@ An air theremin for the M-VAVE FM-1. Still very new.
 
 - **No more distortion on loud notes.** SINGER, SLOW HOWL and CLASSIC with a chord held were the worst. A limiter now turns a peak down just before it comes, and the echo no longer cuts off loud sounds. DRIVE still growls when you ask it to.
 - **SINGER is as loud on every note.** Some notes used to ring out ten times stronger than others.
-- The six voices, and the ten sounds, are about as loud as each other. Most are a little quieter than in 0.3.0: turn MASTER up.
+- The six voices are about as loud as each other, and the ten sounds much closer than they were. Most are a little quieter than in 0.3.0: turn MASTER up.
+
+**Try this:** choose SINGER in HAND, press LFO twice, and send HAND OPEN to VOWEL. Your hand becomes the mouth.
 
 ### From 0.3.0: the arpeggiator
 
@@ -52,17 +54,17 @@ WAND and HAND need https://bestchickcorea.github.io/ThereWolf/phone/ open in Chr
 One FM-1, with an Android phone, on a USB cable:
 
 - 493 checks run over USB, all passed: every button and knob on every page in WAND, HAND and MINI, and a made-up phone and hand sent to every job in the mod matrix.
-- The engine takes 8 to 21 % of the chip with the built-in sounds, and at most 34 % with four keys, a full arpeggio and every effect. The phone's link stayed at 7.5 ms.
-- Played by hand: all 27 keys, a chord bent by tilting the phone, and a real hand rolled over the camera.
+- The engine takes 8 to 22 % of the chip with the built-in sounds, and at most 34 % with four keys, a full arpeggio and every effect. The phone's link stayed at 7.5 ms.
+- Played by hand: SINGER, with its vowel on an opening hand. In 0.3.0, all 27 keys, a chord bent by tilting the phone, and a real hand rolled over the camera.
 
-That was test build 9. This release is build 10 (GLO shows it), which adds one message, for a phone's page that is too old, checked in the simulator.
+This release is build 11 (GLO shows it), the one tested. Its loudness was measured in the simulator, not at the FM-1's output: the ten sounds, low to high and with four keys held, now peak at 0.89 where 0.3.0 went to 2.74 and squashed what was over 1.
 
 In the simulator, 3,588 comparisons of the sound found no lit control that does nothing, and no dim one that does something. Not tried on an FM-1: a MIDI clock from outside, and MINI on battery since 0.2.2.
 
 ### Known limits
 
 - MINI is good on a USB cable. On battery the signal is much weaker: it feels little until you touch the keys, and is not precise.
-- HAND answers a little later than WAND: a phone's camera looks about 12 times a second.
+- HAND answers a little later than WAND: it waits for the phone's camera, and for the page to find your hand in the picture.
 - Eleven keys in the middle don't play while MINI, or KEYS HAND, is on.
 - No looper, sequencer or MIDI out yet.
 

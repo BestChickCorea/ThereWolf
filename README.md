@@ -5,7 +5,7 @@
 
 An air theremin for the M-VAVE FM-1, played with an **Android phone**: hold it as a **WAND**, or lay it down and play over it with a bare **HAND**.
 Or with no phone at all: **MINI**, a hand close over the FM-1's own keys.
-0.3.0 has been tested and played on one FM-1, by its maker (see the release notes).
+0.3.1 has been tested and played on one FM-1, by its maker (see the release notes).
 
 <p><img src="docs/img/screen-wand.png" width="180" alt="The FM-1's screen in WAND: the note as it sounds, over a ribbon of notes">
 <img src="docs/img/screen-hand.png" width="180" alt="The FM-1's screen in HAND">
