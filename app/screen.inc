@@ -52,8 +52,11 @@ static int moved_by(uint32_t p)          /* the first movement sent to p, or -1 
             return (int)s;
     return -1;
 }
+static int old_page(void) { return set.mode == M_HAND && pl.here && !ph.turn; }        /* the phone's page is from before 0.3: it doesn't tell a hand's roll */
 static const char *dead(uint32_t s)      /* why movement s's job can't be heard now, or 0 */
 {
+    if (s == SRC_ROLL && old_page() && P(P_M0 + 2u * s) && P(P_M0 + 2u * s + 1u))
+        return "RELOAD THE PHONE'S PAGE";
     const uint32_t p = dest_p((uint32_t)P(P_M0 + 2u * s));
     return p == NONE || p == P_VDEPTH || !P(P_M0 + 2u * s + 1u) ? 0 : idle(p);     /* (a movement's vibrato is its own) */
 }
@@ -417,7 +420,8 @@ static void help(void)                   /* what was just turned, or what the pa
         const int32_t d = P(P_M0 + 2u * ui.src), a = P(P_M0 + 2u * ui.src + 1u);
         t[0] = 0;
         const char *fix = always(ui.src);
-        if (!d && fix) cat(t, src_name(ui.src)), cat(t, " PLAYS "), cat(t, fix), cat(t, where_set(ui.src)[0] == 'K' ? ". KNOB 4 CAN GIVE THEM TO THE KEYS." : ". KNOB 2 GIVES IT A SECOND JOB.");
+        if (ui.src == SRC_ROLL && old_page()) cat(t, "THE PHONE'S PAGE IS OLD. RELOAD IT TO USE HAND ROLL.");
+        else if (!d && fix) cat(t, src_name(ui.src)), cat(t, " PLAYS "), cat(t, fix), cat(t, where_set(ui.src)[0] == 'K' ? ". KNOB 4 CAN GIVE THEM TO THE KEYS." : ". KNOB 2 GIVES IT A SECOND JOB.");
         else if (!d && ui.src == SRC_MAIN && by_keys()) cat(t, src_name(SRC_MAIN)), cat(t, " IS FREE: THE KEYS PLAY THE NOTES. KNOB 2 GIVES IT A JOB.");
         else if (!d && two_way(ui.src)) cat(t, ui.src == SRC_SIDE ? "SLIDE YOUR HAND LEFT AND RIGHT" : set.mode == M_HAND ? "ROLL YOUR FLAT HAND LEFT AND RIGHT" : "ROLL THE PHONE LEFT AND RIGHT"), cat(t, ". KNOB 2 GIVES IT A JOB.");
         else if (!d) cat(t, SRC_SAY[ui.src]), cat(t, " KNOB 2 GIVES IT A JOB.");

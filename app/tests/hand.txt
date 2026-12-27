@@ -2270,3 +2270,112 @@ midi BLE E2 00 40
 midi BLE E3 1E 00
 wait 40
 expect level >90
+# a phone's page from before 0.3 says nothing of the hand's roll
+ble disconnect
+wait 600
+ble connect
+wait 100
+midi BLE B0 66 01
+midi BLE B0 40 00
+midi BLE E0 14 23
+midi BLE E1 7F 7F
+midi BLE E2 00 40
+midi BLE E3 01 00
+wait 40
+midi BLE E0 14 23
+midi BLE E1 7F 7F
+midi BLE E2 00 40
+midi BLE E3 02 00
+wait 40
+midi BLE E0 14 23
+midi BLE E1 7F 7F
+midi BLE E2 00 40
+midi BLE E3 03 00
+wait 40
+midi BLE E0 14 23
+midi BLE E1 7F 7F
+midi BLE E2 00 40
+midi BLE E3 04 00
+wait 40
+midi BLE E0 14 23
+midi BLE E1 7F 7F
+midi BLE E2 00 40
+midi BLE E3 05 00
+wait 40
+midi BLE E0 14 23
+midi BLE E1 7F 7F
+midi BLE E2 00 40
+midi BLE E3 06 00
+wait 40
+midi BLE E0 14 23
+midi BLE E1 7F 7F
+midi BLE E2 00 40
+midi BLE E3 07 00
+wait 40
+midi BLE E0 14 23
+midi BLE E1 7F 7F
+midi BLE E2 00 40
+midi BLE E3 08 00
+wait 40
+midi BLE E0 14 23
+midi BLE E1 7F 7F
+midi BLE E2 00 40
+midi BLE E3 09 00
+wait 40
+midi BLE E0 14 23
+midi BLE E1 7F 7F
+midi BLE E2 00 40
+midi BLE E3 0A 00
+wait 40
+midi BLE E0 14 23
+midi BLE E1 7F 7F
+midi BLE E2 00 40
+midi BLE E3 0B 00
+wait 40
+midi BLE E0 14 23
+midi BLE E1 7F 7F
+midi BLE E2 00 40
+midi BLE E3 0C 00
+wait 40
+midi BLE E0 14 23
+midi BLE E1 7F 7F
+midi BLE E2 00 40
+midi BLE E3 0D 00
+wait 40
+midi BLE E0 14 23
+midi BLE E1 7F 7F
+midi BLE E2 00 40
+midi BLE E3 0E 00
+wait 40
+midi BLE E0 14 23
+midi BLE E1 7F 7F
+midi BLE E2 00 40
+midi BLE E3 0F 00
+wait 40
+midi BLE E0 14 23
+midi BLE E1 7F 7F
+midi BLE E2 00 40
+midi BLE E3 10 00
+wait 40
+midi BLE E0 14 23
+midi BLE E1 7F 7F
+midi BLE E2 00 40
+midi BLE E3 11 00
+wait 40
+midi BLE E0 14 23
+midi BLE E1 7F 7F
+midi BLE E2 00 40
+midi BLE E3 12 00
+wait 40
+midi BLE E0 14 23
+midi BLE E1 7F 7F
+midi BLE E2 00 40
+midi BLE E3 13 00
+wait 40
+turn K1 -9
+wait 20
+turn K1 1
+midi BLE E0 14 23
+midi BLE E3 20 00
+wait 60
+shot screen-old.png

@@ -1245,7 +1245,7 @@ void app_frame(void)
         }
     } else {
         if (!testing(1))
-            ph.talks = 0, ph.n = 0;
+            ph.talks = 0, ph.n = 0, ph.turn = 0;
         was_hand = 2;
     }
     if (rec.on && rec.n >= REC_N) {
