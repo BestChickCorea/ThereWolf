@@ -790,6 +790,10 @@ static void pval(uint32_t p, char *t)
         num(v, t), cat(t, " OCT");
         return;
     }
+    if (p == P_VOWEL) {                  /* the letter it is nearest to, and where between */
+        cat(t, (const char *const[]){"A", "E", "I", "O", "U"}[(v + 12) / 25]), cat(t, "  "), num(v, t);
+        return;
+    }
     switch (PAR[p].fmt) {
     case F_LIST: cat(t, p == P_BY && (!v || (v == 1 && set.mode == M_MINI)) ? src_name(SRC_MAIN) : PAR[p].list[v]); break;
     case F_PCT: if (v) { num(v, t); cat(t, "%"); } else cat(t, "OFF"); break;
