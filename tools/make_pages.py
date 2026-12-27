@@ -35,7 +35,7 @@ def screen(name):
 
 
 def put(path, html):
-    left = re.findall(r"\{\{[A-Z_0-9]+\}\}|/\*WOLF\*/|<!--QR-->", html)
+    left = re.findall(r"\{\{[A-Z_0-9]+\}\}|/\*WOLF\*/|<!--QR-->|/\*FINGERS\*/", html)
     if left:
         raise SystemExit(f"{path}: not filled in: {sorted(set(left))}")
     (out / path).parent.mkdir(parents=True, exist_ok=True)
@@ -59,6 +59,8 @@ if page.count("<h1>Install ThereWolf</h1>") != 1 or f">ThereWolf {version}<" not
 HEADS = "<style>\n" + FONTS.split("}\n")[0] + "}\nh1,h2,.fwname{font-family:Federo,serif;font-weight:400!important;line-height:1.1}\n%s</style>\n</head>"
 put("install/index.html", page.replace("</head>", HEADS % "h1{font-size:46px!important}h2{font-size:30px!important}.fwbox .fwname{font-size:28px!important}.fwbox{border-radius:26px 4px 26px 4px!important}body{border-top:14px solid #6d1a36}", 1).replace("<h1>Install ThereWolf</h1>", '<p><a href="../">ThereWolf home</a></p>\n  <h1>Install ThereWolf</h1>'))
 put("phone/index.html", read("web/wand.html").replace("</head>", HEADS % "h1{font-size:34px!important}", 1))
+# the finger test: nothing links to it until fingers play something
+put("shapes/index.html", read("web/shapes.html").replace("/*FINGERS*/", read("web/fingers.js")).replace("</head>", HEADS % "h1{font-size:34px!important}", 1))
 (out / "firmware").mkdir()
 shutil.copy(root / "dist/therewolf.fwsc", out / "firmware" / pkg)
 (out / "img").mkdir()

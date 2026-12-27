@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>ThereWolf: finger test</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:#3a0d1e;color:#f8ead0;font:19px/1.4 system-ui,sans-serif}
+body{min-height:100dvh;display:flex;flex-direction:column;gap:12px;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+h1{font-size:24px;margin:0}
+p{margin:0}
+button{font:600 20px/1.1 system-ui,sans-serif;padding:18px 10px;border-radius:20px 4px 20px 4px;border:2px solid #d9a441;background:#d9a441;color:#3a0d1e;width:100%}
+button.two{background:none;color:#f8ead0}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.row{display:flex;gap:10px}
+[hidden]{display:none!important}
+#cam{flex:1;min-height:300px;position:relative;border:2px solid #8a4a60;border-radius:18px;overflow:hidden;background:#000}
+#cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
+#ask,#sees{position:absolute;left:0;right:0;text-align:center;font-weight:700;line-height:1.05;text-shadow:0 0 10px #000,0 0 4px #000}
+#ask{top:12px;font-size:clamp(38px,13vw,72px);color:#ffcf6b}
+#ask small{display:block;font-size:20px;color:#fff}
+#sees{bottom:12px;font-size:clamp(38px,13vw,72px);color:#fff}
+#sees small{display:block;font-size:20px;color:#f8ead0}
+#sees.yes{color:#9dffb0}#sees.no{color:#ffb3a6}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 4px;border-bottom:1px solid #8a4a60}td+td,th+th{text-align:right}
+#verdict{font-size:26px;font-weight:700}
+</style>
+</head>
+<body>
+<h1>Finger test</h1>
+<p id="say" role="status">Which hand shapes can your phone see? Lay it on the table face up, in good light, and press Start.</p>
+<button id="go">Start the camera</button>
+<div id="cam" hidden><video id="vid" playsinline muted></video><canvas id="ink"></canvas><div id="ask"></div><div id="sees"></div></div>
+<div class="row" id="menu" hidden><button id="test">Begin the test</button><button id="clear" class="two">Clear the line</button></div>
+<button id="stop" class="two" hidden>Stop the test</button>
+<div id="out" hidden><p id="verdict"></p><table id="tab"></table><p id="more"></p></div>
+<div class="row" id="give" hidden><button id="share">Send the results</button><button id="copy" class="two">Copy them</button></div>
+<script>/*FINGERS*/</script>
+<script>
+'use strict';
+/* The finger test: calls out a shape, looks, and counts. No picture is kept or sent. The results are the counts and the 21 points of
+ * the hand at each try, and they stay on the phone until Send or Copy is pressed. */
+const $ = id => document.getElementById(id), say = t => { $('say').textContent = t; }, wait = ms => new Promise(r => setTimeout(r, ms)), now = () => performance.now();
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/', PALM = 9.0, KEY = 'therewolf-shapes-1';
+const SHAPES = ['fist', '1', '2', '3', '4', 'open', 'pinch'], NAMES = FINGERS.NAMES;
+const SPOKEN = { fist: 'Fist', 1: 'One finger', 2: 'Two fingers', 3: 'Three fingers', 4: 'Four fingers, thumb in', open: 'Open hand', pinch: 'Pinch, other fingers up' };
+const HINT = { 4: 'thumb folded in', open: 'thumb out too', pinch: 'thumb and pointing finger touch, others up' };
+const HEIGHTS = [{ name: 'low', about: 25, from: 18, to: 34, tries: 3 }, { name: 'middle', about: 45, from: 34, to: 57, tries: 4 }, { name: 'high', about: 70, from: 57, to: 95, tries: 3 }];
+const quick = new URLSearchParams(location.search).has('quick') ? 0.25 : 1;       // (for tests/shapes_page.py)
+const read = FINGERS.reader();
+let cm = 0, seen = -1e9, shape = null, looks = 0, lookMs = 0, rate = 0, testing = false, watch = null, trail = [], result = null, pen = null;
+
+function voice(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; speechSynthesis.speak(u); } catch (_) { /* no voice: the big words are there */ } }
+const LINES = [[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
+function found(res) {
+  const p = res.multiHandLandmarks?.[0], v = $('vid'), ink = $('ink'), g = ink.getContext('2d'), w = v.videoWidth, h = v.videoHeight, t = now();
+  if (ink.width !== w) { ink.width = w; ink.height = h; }
+  g.clearRect(0, 0, w, h); looks++;
+  const line = () => { g.strokeStyle = '#ffcf6b'; g.lineWidth = Math.max(5, w / 80); g.lineJoin = g.lineCap = 'round'; for (const s of trail) { g.beginPath(); s.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](q[0], q[1])); g.stroke(); } };
+  if (!p || !w) { if (t - seen > 300) { shape = null; read.lost(); pen = null; } watch?.push(null); show(); line(); return; }
+  const px = p.map(q => ({ x: q.x * w, y: q.y * h, z: q.z * w })), cut = p.some(q => q.x < 0.01 || q.x > 0.99 || q.y < 0.01 || q.y > 0.99);
+  const palm = FINGERS.measure(px).palm, c = 0.8 * Math.max(w, h) * PALM / palm;      // (0.8: a front camera's usual width of view, as on the phone page)
+  cm = t - seen > 500 ? c : cm + 0.35 * (c - cm); seen = t;
+  let r = null; if (!cut) { r = read.see(px); shape = String(r.shape); }               // (fingers out of the picture: the last shape stands)
+  watch?.push({ t, s: shape, raw: r && String(r.raw), cm: Math.round(c), cut, p: r && p.map(q => [q.x, q.y, q.z].map(x => Math.round(x * 1000))).flat() });
+  if (!testing) {                                                                      // (one finger draws)
+    if (shape === '1' && r && r.raw === 1) { const q = [px[8].x, px[8].y]; if (!pen) trail.push(pen = []); const l = pen.at(-1); pen.push(l ? [l[0] + 0.6 * (q[0] - l[0]), l[1] + 0.6 * (q[1] - l[1])] : q); if (trail.length > 30) trail.shift(); } else pen = null;
+  }
+  g.strokeStyle = 'rgba(217,164,65,.75)'; g.lineWidth = Math.max(2, w / 160); g.lineJoin = 'round';
+  for (const l of LINES) { g.beginPath(); l.forEach((i, k) => g[k ? 'lineTo' : 'moveTo'](px[i].x, px[i].y)); g.stroke(); }
+  line(); show();
+}
+let hold = 0;                                                                          // (a right or wrong stays up until then)
+function show() {
+  if (now() < hold) return;
+  $('sees').className = ''; $('sees').innerHTML = shape ? `<small>${cm.toFixed(0)} cm${testing ? '' : ', I see'}</small>${NAMES[shape]}` : '<small>no hand seen</small>';
+}
+const script = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.crossOrigin = 'anonymous'; e.onload = ok; e.onerror = () => no(new Error('the hand tracker did not load. Is the phone online?')); document.head.append(e); });
+$('go').onclick = async () => {
+  $('go').disabled = true; let stream = null;
+  try {
+    say('Starting the camera…');
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } });
+    $('vid').srcObject = stream; await $('vid').play(); $('cam').hidden = false;
+    say('Loading the hand tracker, about 15 MB the first time…');
+    if (!window.Hands) await script(MP + 'hands.js');
+    const h = new window.Hands({ locateFile: f => MP + f });
+    h.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.5 });
+    h.onResults(found); await h.initialize();
+    navigator.wakeLock?.request('screen').catch(() => {});
+    $('go').hidden = true; $('menu').hidden = false; home();
+    setInterval(() => { rate = looks; looks = 0; }, 1000);
+    for (;;) {
+      const t = now(); if ($('vid').readyState >= 2 && !document.hidden) await h.send({ image: $('vid') }); lookMs = now() - t;
+      await wait(lookMs > 36 ? 0 : 33 - Math.min(33, lookMs));
+    }
+  } catch (e) { stream?.getTracks().forEach(t => t.stop()); $('cam').hidden = $('menu').hidden = true; $('go').hidden = false; $('go').disabled = false; testing = false; say(e.name === 'NotAllowedError' ? 'The camera was not allowed. Allow it for this site, then press Start again.' : `That didn't work: ${e.message}`); }
+};
+const home = () => say('Try some shapes over the phone. One finger draws a line. When you’re ready, begin the test: about 5 minutes, and a voice tells you what to do.');
+$('clear').onclick = () => { trail = []; pen = null; };
+
+const ask = (big, small) => { $('ask').textContent = big; if (small) { const s = document.createElement('small'); s.textContent = small; $('ask').append(s); } };
+/* the shape seen most in a stretch of looks */
+const most = a => { const n = {}; for (const l of a) { const s = l ? l.s : null; n[s] = (n[s] || 0) + 1; } const b = Object.entries(n).sort((x, y) => y[1] - x[1])[0]; return b ? { s: b[0] === 'null' ? null : b[0], part: b[1] / a.length } : { s: null, part: 0 }; };
+const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+async function run() {
+  testing = true; trail = []; $('menu').hidden = $('out').hidden = $('give').hidden = true; $('stop').hidden = false;
+  const tries = [], began = new Date().toISOString(); let rates = [];
+  say('Make the shape you hear and hold it until the answer shows.');
+  for (const H of HEIGHTS) {
+    if (!testing) break;
+    /* to the right height: open hand, one second inside it */
+    voice(`Open hand, ${H.name}. About ${H.about} centimeters.`); ask(`${H.about} cm`, `open hand, ${H.name}`);
+    for (let since = 0, told = now(); testing;) {
+      await wait(80); const ok = now() - seen < 300 && cm >= H.from && cm <= H.to;
+      if (!ok) { since = 0; if (now() - told > 6000) { told = now(); voice(now() - seen > 1000 ? 'I can’t see your hand.' : cm < H.from ? 'Higher.' : 'Lower.'); } } else if (!since) since = now(); else if (now() - since > 1000 * quick) break;
+    }
+    let last = 'open';
+    for (let k = 0; k < H.tries && testing; k++) {
+      let order = mix(SHAPES); while (order[0] === last) order = mix(SHAPES);
+      for (const s of order) {
+        if (!testing) break;
+        last = s; ask(NAMES[s], HINT[s]); voice(SPOKEN[s]); const at = now(); watch = [];
+        await wait(2400 * quick);                                                      // (to hear it and make it)
+        const from = watch.length; await wait(1100 * quick); if (!testing) break;
+        const all = watch; watch = null; const end = all.slice(from), m = most(end), good = m.s === s;
+        const first = all.find((l, i) => l && l.s === s && all.slice(i, i + 3).every(x => x && x.s === s));
+        const mid = end.filter(l => l && l.p).at(Math.floor(end.length / 2)) || end.filter(l => l && l.p).at(-1);
+        tries.push({ h: H.name, want: s, got: m.s, sure: Math.round(m.part * 100), cm: mid?.cm ?? null, ms: first ? Math.round(first.t - at) : null, looks: end.length, cut: end.filter(l => l?.cut).length, p: mid?.p ?? null });
+        rates.push(rate); hold = now() + 700 * quick; $('sees').className = good ? 'yes' : 'no'; $('sees').textContent = good ? '✓ ' + NAMES[s] : m.s ? `✗ ${NAMES[m.s]}` : '✗ no hand'; navigator.vibrate?.(good ? 30 : [60, 60, 60]);
+        await wait(700 * quick);
+      }
+    }
+  }
+  const whole = testing; testing = false; watch = null; ask(''); $('stop').hidden = true; $('menu').hidden = false; $('test').textContent = 'Test again';
+  if (!tries.length) return home();
+  rates.sort((a, b) => a - b);
+  result = { what: 'ThereWolf finger test', v: 1, began, whole, phone: navigator.userAgent, camera: `${$('vid').videoWidth}x${$('vid').videoHeight}`, looksASecond: rates[rates.length >> 1], tries };
+  try { localStorage.setItem(KEY, JSON.stringify(result)); } catch (_) { /* private tab: until the page closes */ }
+  if (whole) voice('Done. Thank you.'); report();
+}
+$('test').onclick = run; $('stop').onclick = () => { testing = false; try { speechSynthesis.cancel(); } catch (_) { /* none */ } };
+
+function sums(r) { return SHAPES.map(s => { const a = r.tries.filter(t => t.want === s), bad = {}; for (const t of a) if (t.got !== s) bad[t.got] = (bad[t.got] || 0) + 1; return { s, n: a.length, ok: a.filter(t => t.got === s).length, by: HEIGHTS.map(H => { const b = a.filter(t => t.h === H.name); return `${b.filter(t => t.got === s).length}/${b.length}`; }), bad: Object.entries(bad).map(([k, n]) => `${k === 'null' ? 'no hand' : NAMES[k]}${n > 1 ? ' ×' + n : ''}`).join(', ') }; }); }
+function report() {
+  const S = sums(result), n = result.tries.length, ok = S.reduce((a, x) => a + x.ok, 0);
+  $('verdict').textContent = `${ok} of ${n} right`;
+  $('tab').innerHTML = '<tr><th>Shape</th><th>Right</th><th>Taken for</th></tr>' + S.map(x => `<tr><td>${NAMES[x.s]}</td><td>${x.ok} of ${x.n}</td><td>${x.bad || '–'}</td></tr>`).join('');
+  $('more').textContent = `${result.looksASecond} looks a second.${result.whole ? '' : ' Stopped early.'}`;
+  $('out').hidden = $('give').hidden = false; say('Here is how it went. Send makes a small file: numbers only, no pictures.');
+  $('out').scrollIntoView({ behavior: 'smooth' });
+}
+const text = () => { const S = sums(result); return `ThereWolf finger test, ${result.began}${result.whole ? '' : ' (stopped early)'}\n${result.phone}\ncamera ${result.camera}, ${result.looksASecond} looks a second\n\n` + S.map(x => `${NAMES[x.s]}: ${x.ok} of ${x.n} (low ${x.by[0]}, middle ${x.by[1]}, high ${x.by[2]})${x.bad ? '; taken for ' + x.bad : ''}`).join('\n') + '\n\nThe numbers:\n' + JSON.stringify(result.tries); };
+$('share').onclick = async () => {
+  const f = new File([text()], 'therewolf-finger-test.txt', { type: 'text/plain' });
+  try { if (navigator.canShare?.({ files: [f] })) return await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); say('Saved as therewolf-finger-test.txt in your downloads.');
+};
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText(text()); say('Copied. Now paste it where you want it.'); } catch (_) { say('Copying was not allowed. Use Send instead.'); } };
+/* the last test, if the page was closed before it was sent */
+try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.v === 1 && r.tries.length) { result = r; report(); say('Your last test is still here, ready to send. Or press Start for another.'); scrollTo(0, 0); } } catch (_) { /* none kept */ }
+</script>
+</body>
+</html>
