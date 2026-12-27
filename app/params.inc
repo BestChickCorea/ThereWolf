@@ -36,7 +36,7 @@ static const char *const AAIR_NAME[] = {"THE NOTES", "THE SPEED"};
 static const par_t PAR[P_N] = {
     [P_VOICE] = {"VOICE", VOICE_NAME, 0, V_N - 1, V_VALVE, F_LIST, 1}, [P_BRIGHT] = {"BRIGHT", 0, 0, 100, 40, F_PCT, 2},
     [P_VOWEL] = {"VOWEL", 0, 0, 100, 0, F_PCT, 2}, [P_DRIVE] = {"DRIVE", 0, 0, 100, 0, F_PCT, 2},
-    [P_RANGE] = {"RANGE", RANGE_NAME, 0, 6, 4, F_LIST, 1}, [P_KEY] = {"KEY", NOTE, 0, 11, 9, F_LIST, 1}, [P_OCT] = {"LOW OCTAVE", 0, 1, 5, 2, F_INT, 1},
+    [P_RANGE] = {"RANGE", RANGE_NAME, 0, 6, 4, F_LIST, 1}, [P_KEY] = {"KEY", NOTE, 0, 11, 9, F_LIST, 1}, [P_OCT] = {"OCTAVE", 0, 1, 5, 2, F_INT, 1},
     [P_SCALE] = {"SCALE", SCALE_NAME, 0, SCALE_N - 1, 0, F_LIST, 1}, [P_PULL] = {"PULL TO NOTES", 0, 0, 100, 50, F_PCT, 5},
     [P_GLUP] = {"GLIDE UP", 0, 0, 1000, 40, F_MS, 10}, [P_GLDN] = {"GLIDE DOWN", 0, 0, 1000, 40, F_MS, 10},
     [P_CURVE] = {"CURVE", CURVE_NAME, 0, 4, 2, F_LIST, 1}, [P_DIR] = {"DIRECTION", DIR_NAME, 0, 1, 0, F_LIST, 1}, [P_BY] = {"NOTES BY", BY_NAME, 0, 1, 0, F_LIST, 1},
@@ -49,7 +49,7 @@ static const par_t PAR[P_N] = {
     [P_RESP] = {"RESPONSE", RESP_NAME, 0, 2, 1, F_LIST, 1}, [P_MRANGE] = {"RANGE", RANGE_NAME, 0, 6, 3, F_LIST, 1},
     [P_MLO] = {"", 0, 0, 600, 310, F_INT, 1}, [P_MHI] = {"", 0, 0, 600, 75, F_INT, 1},   /* (measured: touching, and at 5 cm) */
     [P_APAT] = {"PATTERN", APAT_NAME, 0, ARP_N - 1, 0, F_LIST, 1}, [P_ASPD] = {"STEPS", ASPD_NAME, 0, 5, 1, F_LIST, 1},
-    [P_ACHD] = {"CHORD", ACHD_NAME, 0, CH_N - 1, 0, F_LIST, 1}, [P_AOCT] = {"OCTAVES", 0, 1, 3, 2, F_INT, 1},
+    [P_ACHD] = {"CHORD", ACHD_NAME, 0, CH_N - 1, 0, F_LIST, 1}, [P_AOCT] = {"ARP SPAN", 0, 1, 3, 2, F_INT, 1},
     [P_ATMP] = {"TEMPO", 0, 40, 240, 120, F_BPM, 1}, [P_ALEN] = {"LENGTH", 0, 5, 200, 60, F_PCT, 5}, [P_ASWG] = {"SWING", 0, 0, 100, 0, F_PCT, 5},
     [P_AAIR] = {"AIR SETS", AAIR_NAME, 0, 1, 0, F_LIST, 1},
     [P_ALEV] = {"ARP LEVEL", 0, 0, 100, 70, F_PCT, 2}, [P_ALEAD] = {"AIR VOICE", 0, 0, 100, 0, F_PCT, 2}, [P_ARING] = {"RING", 0, 20, 3000, 250, F_MS, 20},

@@ -576,3 +576,28 @@ expect bend >-25
 expect bend <25
 turn K4 -1
 expect p13 0
+# one octave for hand and keys: OCT+ moves the keys and the arpeggio; MINI is always by height
+turn K4 1
+key 0 down
+wait 300
+expect key0 53
+tap OCT+
+wait 300
+expect p6 3
+expect key0 65
+key 0 up
+tap OCT-
+wait 100
+expect p6 2
+tap SEL
+tap SEL
+wait 200
+expect mode 2
+expect bykeys 0
+# the matrix says when a job can't be heard, and when two share one
+tap SEL
+wait 100
+expect mode 0
+tap LFO
+wait 100
+shot keys-page.png

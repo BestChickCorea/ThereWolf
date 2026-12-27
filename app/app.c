@@ -140,7 +140,9 @@ static air_ctl_t ctl[2];                 /* the render reads ctl[ctl_i]; the mai
 static volatile uint32_t ctl_i;
 
 static int uses(uint32_t s) { return P(P_M0 + 2 * s) != D_NONE && P(P_M0 + 2 * s + 1) != 0; }
-static int keys_hand(void) { return uses(SRC_KEYS) || (set.mode == M_WAND ? P(P_VOLW) : P(P_VOLH)) == 2 || set.mode == M_MINI; }
+static int by_keys(void) { return P(P_BY) && set.mode != M_MINI; }        /* the keys play the notes. (MINI's hand is over the keys: always by height) */
+static int32_t key_note(uint32_t k) { return 53 + (int32_t)k + 12 * (P(P_OCT) - 2); }   /* OCT moves the keys with the hand's range: one octave setting for both */
+static int keys_hand(void) { return uses(SRC_KEYS) || (!by_keys() && (set.mode == M_WAND ? P(P_VOLW) : P(P_VOLH)) == 2) || set.mode == M_MINI; }
 
 #ifdef PLAT_WEB
 static int on_usb(void) { return 1; }
@@ -413,7 +415,7 @@ static void notes(float dt)
     gate = set.mode == M_MINI ? fm_clampf((pl.raw - (on_usb() ? 0.45f : 0.4f)) * 2.3f, 0.0f, 1.0f) : s == 0u ? 1.0f : s == 2u ? pl.src[SRC_KEYS] : set.mode == M_WAND ? (float)ph.thumb : fm_clampf((pl.src[SRC_OPEN] - 0.15f) * 3.0f, 0.0f, 1.0f);
     vib = P(P_VMODE) == 1 ? 1.0f : P(P_VMODE) == 2 ? fm_clampf((pl.still - (float)P(P_VWAIT) * 0.001f) / 0.5f, 0.0f, 1.0f) : 0.0f;
     c->note = n;
-    if (P(P_BY))                         /* the keys play the notes: an arpeggio sounds while one is held, hand or no hand */
+    if (by_keys())                         /* the keys play the notes: an arpeggio sounds while one is held, hand or no hand */
         c->level = playing && P(P_APAT) && keys_held ? vol * vol : 0.0f;
     else
         c->level = playing && (pl.here || pl.low) ? gate * vol * vol : 0.0f;
@@ -426,7 +428,7 @@ static void notes(float dt)
     c->bright = DEST(P_BRIGHT, D_BRIGHT), c->vowel = DEST(P_VOWEL, D_VOWEL), c->drive = PF(P_DRIVE);
     c->echo = DEST(P_ECHO, D_ECHO), c->space = DEST(P_SPACE, D_SPACE), c->shimmer = DEST(P_SHIM, D_SHIM);
     c->echo_s = (float)P(P_ETIME) * 0.001f;
-    c->keys = PF(P_KEYS) * (P(P_BY) ? 1.6f * vol * vol : 1.0f);
+    c->keys = PF(P_KEYS) * (by_keys() ? 1.6f * vol * vol : 1.0f);
     c->voice = P(P_VOICE);
     {   /* the arpeggio: its chord stands on the air's note, held to the scale; or on a key, when the air sets the speed */
         static uint8_t last_key;
@@ -438,8 +440,10 @@ static void notes(float dt)
         c->arp.key = P(P_SCALE) == SCALE_N - 1 ? 0 : P(P_KEY), c->arp.scale = scale;
         if (P(P_AAIR))
             hurry += pl.x * 3.0f - 1.0f;     /* half as fast at the low end, four times at the high */
-        if (P(P_AAIR) || P(P_BY))
-            n = last_key ? (float)(52 + last_key) : (float)(low + 12);
+        if (P(P_AAIR) || by_keys())
+            n = last_key ? (float)key_note(last_key - 1u) : (float)(low + 12);
+        if (by_keys())
+            c->note = n;                 /* (the voice under an arpeggio stays with the key, not the free hand) */
         c->arp.root = scale & 0xFFFu ? air_pull(n, scale, c->arp.key, 1.0f, &pl.arp_on) : n;
         step = 60.0f / ((air_clock_bpm() > 0.0f ? air_clock_bpm() : (float)P(P_ATMP)) * (float)ASPD_N[P(P_ASPD)]) * fm_exp2f(-hurry);
         c->arp.step_s = fm_clampf(step, 0.02f, 4.0f);
@@ -450,7 +454,7 @@ static void notes(float dt)
     }
     for (s = 0; s < AIR_KEYS; s++) {
         const uint32_t k = k_slot[s];
-        c->held[s] = k && (keys_held >> (k - 1u) & 1u) ? 0x100u | (52u + k) : c->held[s] & 0x7Fu;
+        c->held[s] = k && (keys_held >> (k - 1u) & 1u) ? 0x100u | (uint32_t)key_note(k - 1u) : c->held[s] & 0x7Fu;
         ctl[!w].held[s] = c->held[s];
     }
     ctl_i = w;
@@ -629,6 +633,13 @@ static uint32_t knob(uint32_t k)         /* what knob k does on this page: a par
     return p == P_RANGE ? RANGE_P : p;
 }
 static const char *pname(uint32_t p) { return ISMOD(p) ? ((p - P_M0) & 1u ? "AMOUNT" : "TO") : PAR[p].name; }
+static void note_name(float n, char *t)
+{
+    int32_t i = (int32_t)(n + 0.5f);
+    t[0] = 0;
+    cat(t, NOTE[i % 12]);
+    num(i / 12 - 1, t);
+}
 static void pval(uint32_t p, char *t)
 {
     const int32_t v = P(p);
@@ -643,8 +654,16 @@ static void pval(uint32_t p, char *t)
         }
         return;
     }
+    if (p == P_OCT) {                    /* as the note it starts from, whoever plays */
+        note_name((float)(by_keys() ? key_note(0) : 12 * (v + 1) + P(P_KEY)), t);
+        return;
+    }
+    if (p == P_AOCT) {
+        num(v, t), cat(t, " OCT");
+        return;
+    }
     switch (PAR[p].fmt) {
-    case F_LIST: cat(t, p == P_BY && !v ? src_name(SRC_MAIN) : PAR[p].list[v]); break;
+    case F_LIST: cat(t, p == P_BY && (!v || set.mode == M_MINI) ? src_name(SRC_MAIN) : PAR[p].list[v]); break;
     case F_PCT: if (v) { num(v, t); cat(t, "%"); } else cat(t, "OFF"); break;
     case F_MS:
         if (v >= 1000) { num(v / 1000, t); cat(t, "."); num(v % 1000 / 100, t); cat(t, " S"); }
@@ -656,16 +675,15 @@ static void pval(uint32_t p, char *t)
     default: num(v, t); break;
     }
 }
-static void note_name(float n, char *t)
-{
-    int32_t i = (int32_t)(n + 0.5f);
-    t[0] = 0;
-    cat(t, NOTE[i % 12]);
-    num(i / 12 - 1, t);
-}
 /* a control turned: large, for a moment, wherever it is; and why it can't be heard now, if it can't */
 static const char *idle(uint32_t p)
 {
+    if (p == P_BY && set.mode == M_MINI) return "MINI PLAYS BY HEIGHT";
+    if (by_keys()) {                     /* what only the hand's own notes use; the scale and the fades serve an arpeggio too */
+        if (p == P_RANGE || p == P_PULL || p == P_CURVE || p == P_GLUP || p == P_GLDN || p == P_VOLW || p == P_VOLH || (p == P_AAIR && !P(P_AAIR)))
+            return "THE KEYS PLAY THE NOTES";
+        if (!P(P_APAT) && (p == P_SCALE || p == P_KEY || p == P_RISE || p == P_FALL)) return "THE KEYS PLAY THE NOTES";
+    }
     if (p == P_VOWEL && P(P_VOICE) != V_SINGER) return "ONLY SINGER HAS VOWELS";
     if (p == P_BRIGHT && P(P_VOICE) == V_SINE) return "A SINE HAS NO BRIGHTNESS";
     if (p == P_PULL && P(P_SCALE) == 0) return "CHOOSE A SCALE FIRST";
@@ -885,7 +903,7 @@ static const char *advice(void)          /* what to do now, when nothing sounds 
 {
     const uint32_t s = (uint32_t)(set.mode == M_WAND ? P(P_VOLW) : P(P_VOLH));
     if (!playing) return "SOUND IS OFF: PRESS PLAY";
-    if (P(P_BY)) return "PLAY THE KEYS";
+    if (by_keys()) return "PLAY THE KEYS";
     if (set.mode == M_MINI) return pl.cal != 0.0f ? "HANDS OFF A MOMENT" : pl.here ? 0 : "HAND CLOSE TO THE KEYS";
     if (!phone_near()) return "OPEN THE PHONE PAGE";
     if (!phone_on() || !pl.fresh) return "WAITING FOR THE PHONE";
@@ -1275,6 +1293,8 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "bright")) *got = (int)(ctl[ctl_i].bright * 100.0f + 0.5f);
     else if (!strcmp(what, "vowel")) *got = (int)(ctl[ctl_i].vowel * 100.0f + 0.5f);
     else if (!strcmp(what, "bend")) *got = (int)(ctl[ctl_i].bend * 100.0f + (ctl[ctl_i].bend < 0.0f ? -0.5f : 0.5f));
+    else if (!strcmp(what, "key0")) *got = (int)(ctl[ctl_i].held[0] & 0x7Fu);
+    else if (!strcmp(what, "bykeys")) *got = by_keys();
     else if (!strcmp(what, "vib")) *got = (int)(ctl[ctl_i].vib_st * 100.0f + 0.5f);
     else if (!strcmp(what, "field")) *got = pl.field;
     else if (!strcmp(what, "sound")) *got = set.sound;

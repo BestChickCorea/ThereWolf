@@ -42,7 +42,7 @@ Claude's helper on a computer (`tools/therewolf-mcp`) reads it over USB as a SEN
 | REC | teach the reach: go to your lowest note, REC, your highest, REC |
 | PRESETS | the built-in sounds. Your range, key, octave and reach stay |
 | ALGORITHM, SELECT | the voice, the key |
-| OCT − + | the lowest octave |
+| OCT − + | the octave, of your hand's range and of the keys together |
 | SAVE | keeps everything for the next time (lit when something isn't kept) |
 
 Buttons with pages; press again for the next. The four boxes on the screen are knobs 1 to 4, left to right. Hold GLO for large print.
@@ -50,11 +50,11 @@ Buttons with pages; press again for the next. The four boxes on the screen are k
 | | |
 | --- | --- |
 | HOME | PLAY: voice, range, scale, pull. SOUND: brightness, vowel, drive, the keys' level |
-| EDIT | NOTES: key, octave, scale, pull to notes. GLIDE: up, down, curve, direction. REACH: RESPONSE (SMOOTH, QUICK, FASTEST), pitch from the air or the keys |
+| EDIT | NOTES: key, octave, scale, pull to notes. GLIDE: up, down, curve, direction. REACH: RESPONSE (SMOOTH, QUICK, FASTEST), notes by your hand or the keys |
 | ENV | FADE: what makes the sound (always, the thumb pad or an open hand, the other hand on the keys), fade in and out |
 | LFO | VIBRATO: your own, always, or when you hold still. MOD MATRIX: K1 picks a movement, K2 what it changes, K3 how much |
 | FX | echo, space, shimmer |
-| ARP | ARPEGGIO: pattern, steps, chord, octaves. TIME: tempo, length, swing, rhythm. MIX: its level, the gliding voice's, ring, accent. AIR: whether your hand sets the notes or the speed |
+| ARP | ARPEGGIO: pattern, steps, chord, span (in octaves). TIME: tempo, length, swing, rhythm. MIX: its level, the gliding voice's, ring, accent. AIR: whether your hand sets the notes or the speed |
 | GLO | large print, the screen's color, the phone's link and how often it talks (30 MS is slow, 8 to 15 good), how busy the FM-1 is, the version |
 
 **RESPONSE**: QUICK is the usual. FASTEST overshoots a little when a HAND stops suddenly. GLIDE (EDIT) adds its own time on top.

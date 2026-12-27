@@ -15,14 +15,14 @@ static const char *const PAGE_SAY[PG_N] = {
 static const char *const SAY_[P_N] = {
     [P_VOICE] = "WHAT MAKES THE SOUND. ALGORITHM TURNS IT TOO, ON EVERY PAGE.", [P_BRIGHT] = "HOW MANY OVERTONES YOU HEAR: DARK TO BRIGHT.", [P_VOWEL] = "THE SINGER'S MOUTH: A, E, I, O, U.",
     [P_DRIVE] = "PUSHES THE SOUND HARDER, UNTIL IT GROWLS.", [P_RANGE] = "HOW MANY NOTES FIT IN YOUR REACH. LESS IS EASIER TO PLAY.", [P_MRANGE] = "HOW MANY NOTES FIT OVER THE KEYS. LESS IS EASIER TO PLAY.",
-    [P_KEY] = "THE NOTE THE SCALE STARTS ON. SELECT TURNS IT TOO.", [P_OCT] = "WHERE YOUR LOWEST NOTE IS. OCT- AND OCT+ TURN IT TOO.", [P_SCALE] = "THE NOTES THAT BELONG. FREE HAS NONE: A TRUE THEREMIN.",
+    [P_KEY] = "THE NOTE THE SCALE STARTS ON. SELECT TURNS IT TOO.", [P_OCT] = "THE LOWEST NOTE, FOR HAND AND KEYS ALIKE. SAME AS OCT- AND OCT+.", [P_SCALE] = "THE NOTES THAT BELONG. FREE HAS NONE: A TRUE THEREMIN.",
     [P_PULL] = "OFF GLIDES FREELY. 50% LEANS TO THE NOTES. 100% STANDS ON THEM.", [P_GLUP] = "HOW LONG THE PITCH TAKES TO RISE TO YOUR HAND.", [P_GLDN] = "HOW LONG THE PITCH TAKES TO FALL TO YOUR HAND.",
     [P_CURVE] = "MORE ROOM FOR THE LOW NOTES, OR FOR THE HIGH ONES.", [P_DIR] = "WHICH WAY IS HIGHER.", [P_BY] = "WHO PLAYS THE NOTES. GIVE THEM TO THE KEYS, AND YOUR HAND IS FREE.",
     [P_VMODE] = "YOUR OWN WAVER, ONE THAT'S ALWAYS THERE, OR WHEN YOU HOLD STILL.", [P_VDEPTH] = "HOW FAR IT WAVERS. 100 CENTS IS ONE KEY.", [P_VRATE] = "HOW FAST IT WAVERS.", [P_VWAIT] = "HOW LONG YOU HOLD STILL BEFORE IT STARTS.",
     [P_VOLW] = "WHAT LETS THE SOUND OUT: ALWAYS, YOUR THUMB, OR A HAND ON THE KEYS.", [P_VOLH] = "WHAT LETS THE SOUND OUT: ALWAYS, AN OPEN HAND, OR ONE ON THE KEYS.", [P_RISE] = "HOW SLOWLY THE SOUND COMES IN.", [P_FALL] = "HOW SLOWLY THE SOUND GOES AWAY.",
     [P_ECHO] = "HOW LOUD THE REPEATS ARE.", [P_ETIME] = "THE TIME BETWEEN REPEATS.", [P_SPACE] = "A SMALL ROOM, UP TO A CATHEDRAL.", [P_SHIM] = "THE SPACE RINGS ON AN OCTAVE HIGHER, AGAIN AND AGAIN.", [P_KEYS] = "HOW LOUD NOTES YOU PLAY ON THE KEYS ARE.",
     [P_RESP] = "SMOOTH IS CALM. FASTEST CAN OVERSHOOT WHEN YOU STOP SHORT.",
-    [P_APAT] = "THE ORDER THE CHORD'S NOTES COME IN.", [P_ASPD] = "HOW MANY NOTES TO A BEAT.", [P_ACHD] = "BUILT FROM YOUR SCALE, SO IT FITS WHEREVER YOU ARE.", [P_AOCT] = "HOW FAR IT CLIMBS.",
+    [P_APAT] = "THE ORDER THE CHORD'S NOTES COME IN.", [P_ASPD] = "HOW MANY NOTES TO A BEAT.", [P_ACHD] = "BUILT FROM YOUR SCALE, SO IT FITS WHEREVER YOU ARE.", [P_AOCT] = "HOW MANY OCTAVES THE CHORD CLIMBS. OCT- AND OCT+ MOVE IT ALL.",
     [P_ATMP] = "BEATS A MINUTE. OR HOLD ARP AND TAP PLAY IN TIME.", [P_ALEN] = "SHORT AND DRY, UP TO NOTES THAT RUN TOGETHER.", [P_ASWG] = "LONG, SHORT, LONG, SHORT.", [P_ARHY] = "SOME STEPS REST. 3 OF 8 PLAYS THREE, SPREAD OUT EVENLY.",
     [P_AAIR] = "WITH THE SPEED, A KEY CHOOSES THE CHORD'S NOTE.", [P_ALEV] = "HOW LOUD THE ARPEGGIO IS.", [P_ALEAD] = "HOW MUCH OF THE GLIDING VOICE PLAYS ALONG.", [P_ARING] = "HOW LONG A NOTE RINGS AFTER IT IS LET GO.", [P_AACC] = "HOW MUCH THE FIRST NOTE OF A ROUND STANDS OUT.",
     [P_PRINT] = "LARGE SHOWS FEWER THINGS, MUCH BIGGER. HOLDING GLO DOES IT TOO.", [P_COLOR] = "THE COLOR OF THE SCREEN."};
@@ -30,13 +30,13 @@ static const char *const SRC_SAY[SRC_N] = {"", "TURN YOUR WRIST, LEFT OR RIGHT."
     "SHAKE THE PHONE.", "OPEN YOUR HAND, OR CLOSE IT.", "YOUR HAND, LEFT TO RIGHT.", "YOUR OTHER HAND, RESTING ON THE FM-1'S KEYS."};
 static const char *short_name(uint32_t p)
 {
-    return p == P_PULL ? "PULL" : p == P_OCT ? "LOW OCT" : p == P_GLDN ? "GLIDE DN" : p == P_DIR ? "WHICH WAY" : p == P_KEYS ? "KEYS" : pname(p);
+    return p == P_PULL ? "PULL" : p == P_GLDN ? "GLIDE DN" : p == P_DIR ? "WHICH WAY" : p == P_KEYS ? "KEYS" : pname(p);
 }
 /* which control a matrix job moves, so its box can show it */
 static const char *always(uint32_t s)    /* what a movement does by a setting outside its row */
 {
     const int32_t by = set.mode == M_WAND ? P(P_VOLW) : P(P_VOLH);
-    return s == SRC_MAIN ? P(P_APAT) && P(P_AAIR) ? "ARP SPEED" : P(P_BY) ? 0 : "THE NOTES" : (s == SRC_KEYS && by == 2) || (s == SRC_OPEN && by == 1) ? "THE SOUND" : 0;
+    return s == SRC_MAIN ? P(P_APAT) && P(P_AAIR) ? "ARP SPEED" : by_keys() ? 0 : "THE NOTES" : !by_keys() && ((s == SRC_KEYS && by == 2) || (set.mode == M_HAND && s == SRC_OPEN && by == 1)) ? "THE SOUND" : 0;
 }
 static const char *where_set(uint32_t s) { return s != SRC_MAIN ? "SEE ENV" : P(P_APAT) && P(P_AAIR) ? "SEE ARP" : "KNOB 4"; }
 static uint32_t dest_p(uint32_t d)
@@ -50,6 +50,19 @@ static int moved_by(uint32_t p)          /* the first movement sent to p, or -1 
     for (s = 0; s < SRC_N; s++)
         if (src_has(s) && P(P_M0 + 2u * s + 1u) && P(P_M0 + 2u * s) && dest_p((uint32_t)P(P_M0 + 2u * s)) == p)
             return (int)s;
+    return -1;
+}
+static const char *dead(uint32_t s)      /* why movement s's job can't be heard now, or 0 */
+{
+    const uint32_t p = dest_p((uint32_t)P(P_M0 + 2u * s));
+    return p == NONE || p == P_VDEPTH || !P(P_M0 + 2u * s + 1u) ? 0 : idle(p);     /* (a movement's vibrato is its own) */
+}
+static int shares(uint32_t s)            /* another movement with the same job, or -1 */
+{
+    uint32_t k;
+    for (k = 0; k < SRC_N; k++)
+        if (k != s && src_has(k) && P(P_M0 + 2u * k + 1u) && P(P_M0 + 2u * k) && P(P_M0 + 2u * k) == P(P_M0 + 2u * s))
+            return (int)k;
     return -1;
 }
 static float live(uint32_t p)            /* p as it sounds now, moved: 0..1 of its box's bar, or -1 */
@@ -125,9 +138,9 @@ static void ribbon(int32_t y, int32_t h)  /* the reach as a line: the scale's no
         x = 8 + n * 224 / span;
         cv_rect(x - (home ? 1 : 0), home ? y + 2 : y + h / 3, home ? 3 : 1, home ? h - 4 : h - 2 * (h / 3), home ? C_AMB : C_GRAY);
     }
-    if (P(P_BY)) {                       /* the keys play: the notes they hold */
+    if (by_keys()) {                       /* the keys play: the notes they hold */
         for (n = 0; n < (int32_t)NKEYS; n++) {
-            int32_t q = 53 + n;
+            int32_t q = key_note((uint32_t)n);
             for (; q > low + span; q -= 12)
                 ;
             for (; q < low; q += 12)
@@ -205,7 +218,7 @@ static void picture(int32_t H)
         int32_t w = 0, pass;
         for (pass = 0; pass < 2; pass++)
             for (i = 0, w = 0; i < 12; i++) {
-                const int on = sc >> ((i - key + 12) % 12) & 1u, here = (pl.here || pl.low) && i == now_n;
+                const int on = sc >> ((i - key + 12) % 12) & 1u, here = by_keys() ? (int)((uint32_t)held_scale() >> i & 1u) : (pl.here || pl.low) && i == now_n;
                 if (!BLK[i]) {
                     if (!pass) {
                         cv_rect(8 + w * 32, 4, 30, H - 8, here ? C_WHITE : on ? C_HI : C_DIM);
@@ -288,7 +301,7 @@ static void picture(int32_t H)
                 sel = s == ui.src ? n : sel, n++;
         top = sel > 4u ? sel - 4u : 0u;
         for (s = 0; s < SRC_N; s++) {
-            const int32_t d = P(P_M0 + 2u * s), a = P(P_M0 + 2u * s + 1u), on = d && a, tied = on || always(s), me = s == ui.src;
+            const int32_t d = P(P_M0 + 2u * s), a = P(P_M0 + 2u * s + 1u), on = d && a && !dead(s), tied = on || always(s), me = s == ui.src;
             const float v = pl.src[s];
             if (!src_has(s) || k++ < top || k > top + 5u)
                 continue;
@@ -302,7 +315,7 @@ static void picture(int32_t H)
             else
                 cv_rect(88, y + 5, (int32_t)(v * 40.0f), 5, tied || me ? C_HI : C_GRAY);
             cv_line(134, y + 7, 144, y + 7, tied ? C_HI : me ? C_GRAY : C_DIM), cv_line(141, y + 4, 144, y + 7, tied ? C_HI : me ? C_GRAY : C_DIM), cv_line(141, y + 10, 144, y + 7, tied ? C_HI : me ? C_GRAY : C_DIM);
-            if (always(s) && !on) {      /* (and where that is changed) */
+            if (always(s) && !(d && a)) {      /* (and where that is changed) */
                 cv_text(150, y + 1, &FONT_T, always(s), C_WHITE);
                 cv_text(234 - text_w(&FONT_T, where_set(s)), y + 1, &FONT_T, where_set(s), me ? C_WHITE : C_GRAY);
                 continue;
@@ -378,8 +391,8 @@ static void picture(int32_t H)
         break;
     }
     case PG_AAIR:
-        mid(6, &FONT_B, P(P_AAIR) ? "HAND: THE SPEED" : "HAND: THE CHORD'S NOTE", C_HI);
-        mid(28, &FONT_XS, P(P_AAIR) ? "PRESS A KEY FOR THE CHORD'S NOTE" : "UP AND DOWN YOUR SCALE", C_WHITE);
+        mid(6, &FONT_B, P(P_AAIR) ? "HAND: THE SPEED" : by_keys() ? "KEYS: THE CHORD'S NOTE" : "HAND: THE CHORD'S NOTE", C_HI);
+        mid(28, &FONT_XS, P(P_AAIR) ? "PRESS A KEY FOR THE CHORD'S NOTE" : by_keys() ? "IT PLAYS WHILE YOU HOLD ONE" : "UP AND DOWN YOUR SCALE", C_WHITE);
         mid(48, &FONT_XS, "ROLL OR THUMB: SEE MOD MATRIX (LFO)", C_GRAY);
         break;
     default: break;
@@ -389,7 +402,9 @@ static void help(void)                   /* what was just turned, or what the pa
 {
     const uint32_t now = plat_ms();
     char t[120];
-    const char *s = PAGE_SAY[ui.page];
+    const char *s = !by_keys() ? PAGE_SAY[ui.page]
+        : ui.page == PG_ARP ? "HOLD A KEY, AND ITS CHORD PLAYS. HOLD ARP TO STOP IT."
+        : ui.page == PG_HOME || ui.page == PG_NOTES || ui.page == PG_GLIDE ? "THE KEYS PLAY THE NOTES. YOUR HAND'S JOB: MOD MATRIX (LFO, TWICE)." : PAGE_SAY[ui.page];
     uint16_t c = C_GRAY;
     if (ui.until && (int32_t)(ui.until - now) > 0 && !ui.big) {      /* a message */
         t[0] = 0;
@@ -402,9 +417,11 @@ static void help(void)                   /* what was just turned, or what the pa
         t[0] = 0;
         const char *fix = always(ui.src);
         if (!d && fix) cat(t, src_name(ui.src)), cat(t, " PLAYS "), cat(t, fix), cat(t, where_set(ui.src)[0] == 'K' ? ". KNOB 4 CAN GIVE THEM TO THE KEYS." : ". KNOB 2 GIVES IT A SECOND JOB.");
-        else if (!d && ui.src == SRC_MAIN && P(P_BY)) cat(t, src_name(SRC_MAIN)), cat(t, " IS FREE: THE KEYS PLAY THE NOTES. KNOB 2 GIVES IT A JOB.");
+        else if (!d && ui.src == SRC_MAIN && by_keys()) cat(t, src_name(SRC_MAIN)), cat(t, " IS FREE: THE KEYS PLAY THE NOTES. KNOB 2 GIVES IT A JOB.");
         else if (!d) cat(t, src_name(ui.src)), cat(t, " DOES NOTHING YET. KNOB 2 GIVES IT A JOB.");
         else if (!a) cat(t, "KNOB 3 SETS HOW MUCH "), cat(t, src_name(ui.src)), cat(t, " MOVES "), cat(t, D_NAME[d]), cat(t, ".");
+        else if (dead(ui.src)) cat(t, D_NAME[d]), cat(t, " CAN'T BE HEARD NOW: "), cat(t, dead(ui.src)), cat(t, ".");
+        else if (shares(ui.src) >= 0) cat(t, src_name(ui.src)), cat(t, " AND "), cat(t, src_name((uint32_t)shares(ui.src))), cat(t, " BOTH MOVE "), cat(t, D_NAME[d]), cat(t, ". THEY ADD UP.");
         else if (ui.src == SRC_KEYS && !pl.field) cat(t, SRC_SAY[ui.src]);
         else cat(t, src_name(ui.src)), cat(t, a > 0 ? " MORE, " : " MORE, LESS "), cat(t, a > 0 ? "MORE " : ""), cat(t, D_NAME[d]), cat(t, ". "), cat(t, SRC_SAY[ui.src]);
         s = t, c = C_AMB;
@@ -447,8 +464,9 @@ static void draw_page(uint32_t part)     /* one strip a frame */
             cat(t, " "), num((int32_t)k, t), cat(t, "/"), num((int32_t)n, t);
         cv_text(234 - text_w(&FONT_XS, t), 18, &FONT_XS, t, C_GRAY);
         x = cv_text(6, 33, &FONT_T, "ALGORITHM ", C_GRAY), x = cv_text(x, 33, &FONT_T, PAR[P_VOICE].list[P(P_VOICE)], C_WHITE);
-        cv_text(130, 33, &FONT_T, "SELECT ", C_GRAY), t[0] = 0, cat(t, "KEY "), cat(t, NOTE[P(P_KEY)]);
-        cv_text(130 + text_w(&FONT_T, "SELECT "), 33, &FONT_T, t, C_WHITE);
+        pval(P_OCT, t), cv_text(234 - text_w(&FONT_T, t), 33, &FONT_T, t, C_WHITE), cv_text(234 - text_w(&FONT_T, t) - text_w(&FONT_T, "OCT "), 33, &FONT_T, "OCT ", C_GRAY);
+        cv_text(112, 33, &FONT_T, "SELECT ", C_GRAY), t[0] = 0, cat(t, "KEY "), cat(t, NOTE[P(P_KEY)]);
+        cv_text(112 + text_w(&FONT_T, "SELECT "), 33, &FONT_T, t, C_WHITE);
     } else if (part == 1u) {
         if (rec.on) {
             const uint32_t r = rec.n < REC_N ? rec.n : REC_N - 1u, st = r / REC_STEP, in = r % REC_STEP;
@@ -487,7 +505,7 @@ static void draw_page(uint32_t part)     /* one strip a frame */
         if (ui.page != PG_HOME)
             ribbon(0, 15);
         t[0] = 0;
-        if (P(P_BY))
+        if (by_keys())
             cat(t, "KEYS");
         else if (pl.here || pl.low)
             where(t);
