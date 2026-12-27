@@ -45,7 +45,7 @@ h1{font-size:34px!important}</style>
 'use strict';
 /* The phone's half of the wand: each reading of its motion, about 60 a second, as Bluetooth MIDI pitch bends (14 bits), written straight to the FM-1.
  * Channel 1 tilt, 2 roll, 3 shake, 4 the pose's number (last: it closes a pose), 5 the last round trip, 6 and 7 the thumb,
- * 8 (HAND) how fast the hand moves.
+ * 8 (HAND) how fast the hand moves, 9 (HAND) how far it is rolled.
  * The FM-1 sends one number in eight back on channel 16. Nothing leaves the phone but this (in HAND too). */
 const $ = id => document.getElementById(id), say = t => { $('say').textContent = t; };
 const SERVICE = '03b80e5a-ede8-4b33-a751-6ce34ec4c700', IO = '7772e5db-3868-4112-a1a9-f2669d106bf3';
@@ -93,6 +93,27 @@ function measure(p, w, h) {
   const reach = [8, 12, 16, 20].reduce((s, i) => s + d(0, i), 0) / 4 / palm;                        // (a fist about 1, spread about 1.9)
   return { cm: 0.8 * Math.max(w, h) * PALM / palm, open: Math.max(0, Math.min(1, (reach - 1.05) / 0.75)) };   // (0.8: a front camera's usual width of view)
 }
+/* the hand's roll about its own length, in degrees: 0 flat over the phone, + its right edge down, as a phone rolled right. Which way comes
+ * from depth (rough, but its sign is sure once the hand has turned a little); how far, from how narrow the palm has become. Which
+ * edge is the right one is settled while the hand is flat, and kept, so that it can turn past upright */
+let turn = 0, edge = 0, flipAt = 0, flat = 0, flatAt = 0, flatFor = 0, widest = 0.5;
+function rolled(p, w, h, t) {
+  const v = (a, b) => [(p[a].x - p[b].x) * w, (p[a].y - p[b].y) * h, (p[a].z - p[b].z) * w], u = v(9, 0), a = v(5, 17), ul = Math.hypot(u[0], u[1]) || 1;
+  const across = (a[0] * u[1] - a[1] * u[0]) / ul, wide = Math.hypot(across, a[2]) || 1;             // (+: from the hand's left edge to its right)
+  if (!edge && Math.abs(across) > 0.6 * wide) edge = Math.sign(across);
+  if (!edge) return null;
+  if (across * edge < -0.6 * wide) { if (!flipAt) flipAt = t; if (t - flipAt > 1500) { edge = -edge; flipAt = 0; } } else flipAt = 0;   // (upside down for long: it is another hand)
+  const by = Math.atan2(-a[2] * edge, Math.max(0, across * edge)) * 180 / Math.PI, wideness = Math.abs(across) / (Math.hypot(...u) || 1);
+  /* the tracker sees a flat hand as leaning, by up to 30 degrees: flat is what it says while the palm is at its widest. Learned in the
+   * hand's first half second, then slowly */
+  const dt = Math.min(0.2, Math.max(0, (t - flatAt) / 1000)); flatAt = t;
+  widest = Math.min(1.1, Math.max(0.5, wideness, widest * (1 - 0.01 * dt)));
+  const thin = Math.acos(Math.min(1, wideness / widest)) * 180 / Math.PI;
+  if (thin < 25 && Math.abs(by) < 50) { flat += (by - flat) * dt / (dt + (flatFor < 0.5 ? 0.12 : 8)); flatFor += dt; }
+  const lean = by - flat, sure = Math.max(0, Math.min(1, (Math.abs(lean) - 8) / 15));
+  return Math.max(-90, Math.min(90, Math.sign(lean) * (Math.abs(lean) + sure * Math.max(0, thin - Math.abs(lean)))));
+}
+const calmTurn = euro(1.5, 0.02);
 const LINES = [[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
 function found(res) {
   const p = res.multiHandLandmarks?.[0], v = $('vid'), ink = $('ink'), g = ink.getContext('2d'), w = v.videoWidth, h = v.videoHeight, t = performance.now();
@@ -101,7 +122,7 @@ function found(res) {
   if (!p || !w) { vel = 0; if (t - seen > 250) { faceDown = true; $('big').textContent = 'no hand'; } return; }
   const m = measure(p, w, h);
   const cut = p.some(q => q.x < 0.01 || q.x > 0.99 || q.y < 0.01 || q.y > 0.99);        // fingers out of the picture: how open it is can't be told
-  cm = calm(m.cm, t); speed(m.cm, t); if (!cut) open = calmOpen(m.open, t); side = 1 - (p[0].x + p[9].x) / 2; seen = t; seenN++; faceDown = false;
+  cm = calm(m.cm, t); speed(m.cm, t); if (!cut) open = calmOpen(m.open, t); side = 1 - (p[0].x + p[9].x) / 2; if (t - seen > 500) edge = flipAt = flatFor = 0; const r = rolled(p, w, h, t); if (r !== null) turn = calmTurn(r, t); seen = t; seenN++; faceDown = false;
   tilt = -45 + 105 * Math.max(0, Math.min(1, (cm - ends.low) / (ends.high - ends.low)));
   roll = open * 90; shake = cm;
   $('big').textContent = cut && m.cm < 20 ? `${cm.toFixed(0)} cm, a bit higher` : `${cm.toFixed(0)} cm`;
@@ -170,7 +191,7 @@ async function pose() {
       thumbSent = th;
     }
     if (extra.length) await chr.writeValueWithoutResponse(packet(extra));                    // (17 bytes at most, as below)
-    if (fw && mode === 'hand') await chr.writeValueWithoutResponse(packet([bend(7, u14(8192 + 20 * (performance.now() - seen < 200 ? vel : 0)))]));
+    if (fw && mode === 'hand') await chr.writeValueWithoutResponse(packet([bend(7, u14(8192 + 20 * (performance.now() - seen < 200 ? vel : 0))), bend(8, u14(8192 + turn / 90 * 8191))]));
     if (rtt) { const was = rtt; rtt = 0; await chr.writeValueWithoutResponse(packet([bend(4, u14(was))])); }   // (cleared first: a new one may come during the write)
     sentAt.set(s, performance.now());
     if (sentAt.size > 200) sentAt.delete(sentAt.keys().next().value);
@@ -224,7 +245,7 @@ pad.onpointermove = e => { if (thumb) at(e); };
 pad.onpointerup = pad.onpointercancel = () => { thumb = null; pad.classList.remove('on'); };
 setInterval(() => {
   if (mode === 'hand') {
-    $('tilt').textContent = performance.now() - seen < 500 ? `${cm.toFixed(1)} cm, ${seenN} looks a second, ${lookMs.toFixed(0)} ms each` : 'no hand seen'; $('roll').textContent = `${(open * 100).toFixed(0)}%`; seenN = 0;
+    $('tilt').textContent = performance.now() - seen < 500 ? `${cm.toFixed(1)} cm, ${seenN} looks a second, ${lookMs.toFixed(0)} ms each` : 'no hand seen'; $('roll').textContent = `${(open * 100).toFixed(0)}%, rolled ${Math.abs(turn) < 5 ? 'flat' : Math.abs(turn).toFixed(0) + '° ' + (turn > 0 ? 'right' : 'left')}, ${(side * 100).toFixed(0)}% across`; seenN = 0;
   } else {
     $('tilt').textContent = tilt === null ? 'no motion yet' : `${tilt.toFixed(0)}°`;
     $('roll').textContent = tilt === null ? '–' : `${roll.toFixed(0)}°`;
