@@ -1,0 +1,578 @@
+# NOTES BY THE KEYS: tilt is free for another job; an arpeggio plays while a key is held, with no phone at all
+wait 1500
+tap ARP
+wait 200
+tap LFO
+wait 100
+tap LFO
+wait 100
+turn K4 1
+expect p13 1
+wait 200
+expect level 0
+key 7 down
+wait 300
+expect level 100
+expect arp >50
+key 7 up
+wait 200
+expect level 0
+# a first job starts at 40%; with no phone it does nothing yet
+turn K2 1
+expect p27 1
+expect p28 40
+key 7 down
+wait 200
+expect level 100
+key 7 up
+# bend: centred on the middle of the reach (-45 to 60 degrees)
+turn K2 4
+expect p27 5
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 00 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 01 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 02 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 03 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 04 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 05 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 06 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 07 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 08 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 09 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 0A 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 0B 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 0C 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 0D 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 0E 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 0F 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 10 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 11 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 12 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 13 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 14 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 15 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 16 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 17 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 18 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 19 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 1A 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 1B 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 1C 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 54 6A
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 1D 02
+wait 40
+expect bend >440
+expect bend <490
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 1E 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 1F 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 20 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 21 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 22 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 23 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 24 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 25 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 26 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 27 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 28 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 29 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 2A 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 2B 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 2C 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 2D 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 2E 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 2F 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 30 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 31 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 32 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 33 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 34 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 35 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 36 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 37 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 38 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 39 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 3A 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 00 20
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 3B 02
+wait 40
+expect bend >-490
+expect bend <-440
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 3C 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 3D 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 3E 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 3F 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 40 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 41 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 42 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 43 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 44 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 45 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 46 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 47 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 48 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 49 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 4A 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 4B 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 4C 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 4D 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 4E 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 4F 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 50 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 51 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 52 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 53 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 54 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 55 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 56 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 57 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 58 02
+wait 40
+midi BLE B0 66 00
+midi BLE E0 2A 45
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 59 02
+wait 40
+expect bend >-25
+expect bend <25
+turn K4 -1
+expect p13 0

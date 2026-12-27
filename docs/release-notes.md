@@ -12,6 +12,7 @@ An air theremin for the M-VAVE FM-1. Still very new.
 
 - Laid out as Subtract 101 and FM 101: four boxes for the four knobs, a live picture of what they shape, and a plain line saying what each one does.
 - The mod matrix on one page: each movement, what it changes and by how much. A gold corner on a box shows that a movement works it.
+- The keys can play the notes while your tilt or height does another job: bend, volume, brightness. KNOB 4 on the mod matrix.
 - Large print is a choice now: hold GLO for a second and a half. Five colors.
 
 **Try it in the browser, no FM-1 needed:** https://bestchickcorea.github.io/ThereWolf/emu/ ·

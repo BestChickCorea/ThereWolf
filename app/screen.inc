@@ -17,7 +17,7 @@ static const char *const SAY_[P_N] = {
     [P_DRIVE] = "PUSHES THE SOUND HARDER, UNTIL IT GROWLS.", [P_RANGE] = "HOW MANY NOTES FIT IN YOUR REACH. LESS IS EASIER TO PLAY.", [P_MRANGE] = "HOW MANY NOTES FIT OVER THE KEYS. LESS IS EASIER TO PLAY.",
     [P_KEY] = "THE NOTE THE SCALE STARTS ON. SELECT TURNS IT TOO.", [P_OCT] = "WHERE YOUR LOWEST NOTE IS. OCT- AND OCT+ TURN IT TOO.", [P_SCALE] = "THE NOTES THAT BELONG. FREE HAS NONE: A TRUE THEREMIN.",
     [P_PULL] = "OFF GLIDES FREELY. 50% LEANS TO THE NOTES. 100% STANDS ON THEM.", [P_GLUP] = "HOW LONG THE PITCH TAKES TO RISE TO YOUR HAND.", [P_GLDN] = "HOW LONG THE PITCH TAKES TO FALL TO YOUR HAND.",
-    [P_CURVE] = "MORE ROOM FOR THE LOW NOTES, OR FOR THE HIGH ONES.", [P_DIR] = "WHICH WAY IS HIGHER.", [P_BY] = "THE KEYS CAN PLAY THE NOTES, AND YOUR HAND THE LOUDNESS.",
+    [P_CURVE] = "MORE ROOM FOR THE LOW NOTES, OR FOR THE HIGH ONES.", [P_DIR] = "WHICH WAY IS HIGHER.", [P_BY] = "WHO PLAYS THE NOTES. GIVE THEM TO THE KEYS, AND YOUR HAND IS FREE.",
     [P_VMODE] = "YOUR OWN WAVER, ONE THAT'S ALWAYS THERE, OR WHEN YOU HOLD STILL.", [P_VDEPTH] = "HOW FAR IT WAVERS. 100 CENTS IS ONE KEY.", [P_VRATE] = "HOW FAST IT WAVERS.", [P_VWAIT] = "HOW LONG YOU HOLD STILL BEFORE IT STARTS.",
     [P_VOLW] = "WHAT LETS THE SOUND OUT: ALWAYS, YOUR THUMB, OR A HAND ON THE KEYS.", [P_VOLH] = "WHAT LETS THE SOUND OUT: ALWAYS, AN OPEN HAND, OR ONE ON THE KEYS.", [P_RISE] = "HOW SLOWLY THE SOUND COMES IN.", [P_FALL] = "HOW SLOWLY THE SOUND GOES AWAY.",
     [P_ECHO] = "HOW LOUD THE REPEATS ARE.", [P_ETIME] = "THE TIME BETWEEN REPEATS.", [P_SPACE] = "A SMALL ROOM, UP TO A CATHEDRAL.", [P_SHIM] = "THE SPACE RINGS ON AN OCTAVE HIGHER, AGAIN AND AGAIN.", [P_KEYS] = "HOW LOUD NOTES YOU PLAY ON THE KEYS ARE.",
@@ -33,11 +33,12 @@ static const char *short_name(uint32_t p)
     return p == P_PULL ? "PULL" : p == P_OCT ? "LOW OCT" : p == P_GLDN ? "GLIDE DN" : p == P_DIR ? "WHICH WAY" : p == P_KEYS ? "KEYS" : pname(p);
 }
 /* which control a matrix job moves, so its box can show it */
-static const char *always(uint32_t s)    /* what a movement does whatever the matrix says */
+static const char *always(uint32_t s)    /* what a movement does by a setting outside its row */
 {
     const int32_t by = set.mode == M_WAND ? P(P_VOLW) : P(P_VOLH);
     return s == SRC_MAIN ? P(P_APAT) && P(P_AAIR) ? "ARP SPEED" : P(P_BY) ? 0 : "THE NOTES" : (s == SRC_KEYS && by == 2) || (s == SRC_OPEN && by == 1) ? "THE SOUND" : 0;
 }
+static const char *where_set(uint32_t s) { return s != SRC_MAIN ? "SEE ENV" : P(P_APAT) && P(P_AAIR) ? "SEE ARP" : "KNOB 4"; }
 static uint32_t dest_p(uint32_t d)
 {
     static const uint8_t DP[D_N] = {NONE, NONE, P_BRIGHT, P_VOWEL, P_VDEPTH, NONE, P_ECHO, P_SPACE, P_SHIM, P_ASPD, P_ALEN};
@@ -124,7 +125,17 @@ static void ribbon(int32_t y, int32_t h)  /* the reach as a line: the scale's no
         x = 8 + n * 224 / span;
         cv_rect(x - (home ? 1 : 0), home ? y + 2 : y + h / 3, home ? 3 : 1, home ? h - 4 : h - 2 * (h / 3), home ? C_AMB : C_GRAY);
     }
-    if (pl.here || pl.low) {
+    if (P(P_BY)) {                       /* the keys play: the notes they hold */
+        for (n = 0; n < (int32_t)NKEYS; n++) {
+            int32_t q = 53 + n;
+            for (; q > low + span; q -= 12)
+                ;
+            for (; q < low; q += 12)
+                ;
+            if (keys_held >> n & 1u && q <= low + span)
+                cv_rect(8 + (q - low) * 224 / span - 2, y, 5, h, C_WHITE);
+        }
+    } else if (pl.here || pl.low) {
         float q = air_arp_now();
         for (; q > (float)(low + span) + 0.5f; q -= 12.0f)
             ;
@@ -290,10 +301,10 @@ static void picture(int32_t H)
                 cv_rect(108 + (v < 0.0f ? (int32_t)(v * 20.0f) : 0), y + 5, (int32_t)(fm_fabsf(v) * 20.0f) + 1, 5, tied || me ? C_HI : C_GRAY);
             else
                 cv_rect(88, y + 5, (int32_t)(v * 40.0f), 5, tied || me ? C_HI : C_GRAY);
-            cv_line(134, y + 7, 144, y + 7, tied ? C_HI : C_DIM), cv_line(141, y + 4, 144, y + 7, tied ? C_HI : C_DIM), cv_line(141, y + 10, 144, y + 7, tied ? C_HI : C_DIM);
-            if (always(s) && !on) {      /* (a lock on it: not the matrix's to change) */
+            cv_line(134, y + 7, 144, y + 7, tied ? C_HI : me ? C_GRAY : C_DIM), cv_line(141, y + 4, 144, y + 7, tied ? C_HI : me ? C_GRAY : C_DIM), cv_line(141, y + 10, 144, y + 7, tied ? C_HI : me ? C_GRAY : C_DIM);
+            if (always(s) && !on) {      /* (and where that is changed) */
                 cv_text(150, y + 1, &FONT_T, always(s), C_WHITE);
-                cv_text(234 - text_w(&FONT_T, "ALWAYS"), y + 1, &FONT_T, "ALWAYS", me ? C_WHITE : C_GRAY);
+                cv_text(234 - text_w(&FONT_T, where_set(s)), y + 1, &FONT_T, where_set(s), me ? C_WHITE : C_GRAY);
                 continue;
             }
             cv_text(150, y + 1, &FONT_T, D_NAME[d], on ? C_HI : C_GRAY);
@@ -390,7 +401,8 @@ static void help(void)                   /* what was just turned, or what the pa
         const int32_t d = P(P_M0 + 2u * ui.src), a = P(P_M0 + 2u * ui.src + 1u);
         t[0] = 0;
         const char *fix = always(ui.src);
-        if (!d && fix) cat(t, src_name(ui.src)), cat(t, " ALWAYS MOVES "), cat(t, fix), cat(t, ". KNOB 2 GIVES IT A SECOND JOB.");
+        if (!d && fix) cat(t, src_name(ui.src)), cat(t, " PLAYS "), cat(t, fix), cat(t, where_set(ui.src)[0] == 'K' ? ". KNOB 4 CAN GIVE THEM TO THE KEYS." : ". KNOB 2 GIVES IT A SECOND JOB.");
+        else if (!d && ui.src == SRC_MAIN && P(P_BY)) cat(t, src_name(SRC_MAIN)), cat(t, " IS FREE: THE KEYS PLAY THE NOTES. KNOB 2 GIVES IT A JOB.");
         else if (!d) cat(t, src_name(ui.src)), cat(t, " DOES NOTHING YET. KNOB 2 GIVES IT A JOB.");
         else if (!a) cat(t, "KNOB 3 SETS HOW MUCH "), cat(t, src_name(ui.src)), cat(t, " MOVES "), cat(t, D_NAME[d]), cat(t, ".");
         else if (ui.src == SRC_KEYS && !pl.field) cat(t, SRC_SAY[ui.src]);
@@ -475,7 +487,9 @@ static void draw_page(uint32_t part)     /* one strip a frame */
         if (ui.page != PG_HOME)
             ribbon(0, 15);
         t[0] = 0;
-        if (pl.here || pl.low)
+        if (P(P_BY))
+            cat(t, "KEYS");
+        else if (pl.here || pl.low)
             where(t);
         else
             cat(t, "NO HAND");

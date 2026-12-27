@@ -39,7 +39,7 @@ static const par_t PAR[P_N] = {
     [P_RANGE] = {"RANGE", RANGE_NAME, 0, 6, 4, F_LIST, 1}, [P_KEY] = {"KEY", NOTE, 0, 11, 9, F_LIST, 1}, [P_OCT] = {"LOW OCTAVE", 0, 1, 5, 2, F_INT, 1},
     [P_SCALE] = {"SCALE", SCALE_NAME, 0, SCALE_N - 1, 0, F_LIST, 1}, [P_PULL] = {"PULL TO NOTES", 0, 0, 100, 50, F_PCT, 5},
     [P_GLUP] = {"GLIDE UP", 0, 0, 1000, 40, F_MS, 10}, [P_GLDN] = {"GLIDE DOWN", 0, 0, 1000, 40, F_MS, 10},
-    [P_CURVE] = {"CURVE", CURVE_NAME, 0, 4, 2, F_LIST, 1}, [P_DIR] = {"DIRECTION", DIR_NAME, 0, 1, 0, F_LIST, 1}, [P_BY] = {"PITCH FROM", BY_NAME, 0, 1, 0, F_LIST, 1},
+    [P_CURVE] = {"CURVE", CURVE_NAME, 0, 4, 2, F_LIST, 1}, [P_DIR] = {"DIRECTION", DIR_NAME, 0, 1, 0, F_LIST, 1}, [P_BY] = {"NOTES BY", BY_NAME, 0, 1, 0, F_LIST, 1},
     [P_VMODE] = {"VIBRATO", VMODE_NAME, 0, 2, 0, F_LIST, 1}, [P_VDEPTH] = {"DEPTH", 0, 0, 200, 35, F_CENT, 5}, [P_VRATE] = {"RATE", 0, 20, 90, 55, F_HZ, 1},
     [P_VWAIT] = {"WAIT", 0, 0, 1500, 300, F_MS, 50},
     [P_VOLW] = {"SOUND BY", VOLW_NAME, 0, 2, 0, F_LIST, 1}, [P_VOLH] = {"SOUND BY", VOLH_NAME, 0, 2, 0, F_LIST, 1},

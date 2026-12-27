@@ -400,18 +400,23 @@ static void notes(float dt)
         const float a = PF(P_M0 + 2 * s + 1), v = pl.src[s];
         if (d == D_NONE || a == 0.0f || (s == SRC_OPEN && set.mode != M_HAND) || (s == SRC_SIDE && set.mode != M_HAND))
             continue;
+        if (s == SRC_MAIN && !pl.t_here)
+            continue;                    /* (no hand or phone yet: the keys play as if it had no job) */
         if (d == D_VOL) {                /* volume is taken away, never added: all of it at 1, or at 0 when the amount is negative */
             const float u = s == SRC_ROLL || s == SRC_SIDE ? 0.5f + 0.5f * v : v;
             vol *= 1.0f - fm_fabsf(a) * (a > 0.0f ? 1.0f - u : u);
         } else {
-            mods[d] += a * v;
+            mods[d] += a * (s == SRC_MAIN && d == D_BEND ? 2.0f * v - 1.0f : v);   /* (the middle of the reach is in tune) */
         }
     }
     s = (uint32_t)(set.mode == M_WAND ? P(P_VOLW) : P(P_VOLH));
     gate = set.mode == M_MINI ? fm_clampf((pl.raw - (on_usb() ? 0.45f : 0.4f)) * 2.3f, 0.0f, 1.0f) : s == 0u ? 1.0f : s == 2u ? pl.src[SRC_KEYS] : set.mode == M_WAND ? (float)ph.thumb : fm_clampf((pl.src[SRC_OPEN] - 0.15f) * 3.0f, 0.0f, 1.0f);
     vib = P(P_VMODE) == 1 ? 1.0f : P(P_VMODE) == 2 ? fm_clampf((pl.still - (float)P(P_VWAIT) * 0.001f) / 0.5f, 0.0f, 1.0f) : 0.0f;
     c->note = n;
-    c->level = playing && (pl.here || pl.low) && (P(P_BY) == 0 || P(P_APAT)) ? gate * vol * vol : 0.0f;
+    if (P(P_BY))                         /* the keys play the notes: an arpeggio sounds while one is held, hand or no hand */
+        c->level = playing && P(P_APAT) && keys_held ? vol * vol : 0.0f;
+    else
+        c->level = playing && (pl.here || pl.low) ? gate * vol * vol : 0.0f;
     c->up_s = (float)P(P_GLUP) * 0.001f, c->down_s = (float)P(P_GLDN) * 0.001f;
     c->rise_s = (float)P(P_RISE) * 0.001f, c->fall_s = (float)P(P_FALL) * 0.001f;
     c->vib_st = vib * PF(P_VDEPTH) + fm_clampf(mods[D_VIB], 0.0f, 1.0f) * 1.0f;
@@ -618,7 +623,7 @@ static uint32_t knob(uint32_t k)         /* what knob k does on this page: a par
     if (!src_has(ui.src))
         ui.src = SRC_MAIN;
     if (ui.page == PG_CTL)
-        return k == 1u ? P_M0 + 2u * ui.src : k == 2u ? P_M0 + 2u * ui.src + 1u : NONE;
+        return k == 1u ? P_M0 + 2u * ui.src : k == 2u ? P_M0 + 2u * ui.src + 1u : k == 3u ? P_BY : NONE;
     if (p == P_VOLW && set.mode != M_WAND)
         return set.mode == M_HAND ? P_VOLH : NONE;
     return p == P_RANGE ? RANGE_P : p;
@@ -639,7 +644,7 @@ static void pval(uint32_t p, char *t)
         return;
     }
     switch (PAR[p].fmt) {
-    case F_LIST: cat(t, PAR[p].list[v]); break;
+    case F_LIST: cat(t, p == P_BY && !v ? src_name(SRC_MAIN) : PAR[p].list[v]); break;
     case F_PCT: if (v) { num(v, t); cat(t, "%"); } else cat(t, "OFF"); break;
     case F_MS:
         if (v >= 1000) { num(v / 1000, t); cat(t, "."); num(v % 1000 / 100, t); cat(t, " S"); }
@@ -677,7 +682,11 @@ static void turn(uint32_t p, int32_t e)
     int32_t lo, hi, s = ISMOD(p) ? ((p - P_M0) & 1u ? 5 : 1) : PAR[p].step;
     char t[48], v[24];
     par_range(p, &lo, &hi);
+    if (ISMOD(p) && !((p - P_M0) & 1u) && P(p) == D_NONE && e > 0 && !P(p + 1u))
+        set.p[p + 1u] = 40;              /* a first job starts with enough to hear */
     set.p[p] = (int16_t)clamp((P(p) / s + e) * s, lo, hi);
+    if (p == P_BY && ui.page == PG_CTL)
+        ui.src = SRC_MAIN;               /* (the row it's about) */
     set_dirty = 1;
     ui.big = 1;
     ui.big_p = ui.knob_p = (uint8_t)p;
@@ -1019,7 +1028,7 @@ static void draw_large(uint32_t part)    /* large print, one strip a frame */
         if (i == 0u) {
             cv_text(8, 0, &FONT_XS, "K1  FROM", C_GRAY);
             if (always(ui.src))
-                cv_text(232 - text_w(&FONT_XS, "ALWAYS MOVES"), 4, &FONT_XS, "ALWAYS MOVES", C_GRAY), cv_text(232 - text_w(&FONT_B, always(ui.src)), 24, &FONT_B, always(ui.src), C_WHITE);
+                cv_text(232 - text_w(&FONT_XS, "ALSO MOVES"), 4, &FONT_XS, "ALSO MOVES", C_GRAY), cv_text(232 - text_w(&FONT_B, always(ui.src)), 24, &FONT_B, always(ui.src), C_WHITE);
             cv_text(8, 15, text_w(&FONT_L, src_name(ui.src)) <= 226 ? &FONT_L : &FONT_M, src_name(ui.src), C_WHITE);
         } else if (i < 3u) {
             pval(p, t);
@@ -1265,6 +1274,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "level")) *got = (int)(ctl[ctl_i].level * 100.0f + 0.5f);
     else if (!strcmp(what, "bright")) *got = (int)(ctl[ctl_i].bright * 100.0f + 0.5f);
     else if (!strcmp(what, "vowel")) *got = (int)(ctl[ctl_i].vowel * 100.0f + 0.5f);
+    else if (!strcmp(what, "bend")) *got = (int)(ctl[ctl_i].bend * 100.0f + (ctl[ctl_i].bend < 0.0f ? -0.5f : 0.5f));
     else if (!strcmp(what, "vib")) *got = (int)(ctl[ctl_i].vib_st * 100.0f + 0.5f);
     else if (!strcmp(what, "field")) *got = pl.field;
     else if (!strcmp(what, "sound")) *got = set.sound;
