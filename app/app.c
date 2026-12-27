@@ -39,7 +39,7 @@ static void end_set(int hi, float v)
 /* ----------------------------------------------------------------------------- what the phone and the keys say --- */
 static volatile struct {
     uint32_t t, n;                       /* the last pose: when, and how many */
-    uint16_t main, roll, third, tx, ty, vel;   /* vel: HAND's speed, 0.05 cm/s from 8192 */
+    uint16_t main, roll, third, tx, ty, vel, turn;   /* HAND's speed, 0.05 cm/s from 8192; its roll, 90 degrees a side (0: a page older than 0.3) */
     uint8_t thumb, away, hand, talks;    /* away: face down, or no hand seen; hand: the page is in HAND; talks: it knows 0.1 */
     int8_t teach;                        /* its buttons: 1 the lowest note, 2 the highest */
 } ph;
@@ -90,6 +90,7 @@ static void phone_msg(uint32_t pkt)      /* web/wand.html's messages: docs/PROTO
     case 0xE5: ph.tx = (uint16_t)v; break;
     case 0xE6: ph.ty = (uint16_t)v; break;
     case 0xE7: ph.vel = (uint16_t)v; break;
+    case 0xE8: ph.turn = (uint16_t)v; break;
     case 0x90: ph.thumb = d2 != 0u; break;
     case 0x80: ph.thumb = 0; break;
     case 0xB0:
@@ -347,10 +348,14 @@ static void sense(float dt)
             }
         } else {
             EASE(SRC_OPEN, (float)ph.roll / 16383.0f);
-            EASE(SRC_SIDE, (float)ph.third / 8191.5f - 1.0f);
-            EASE(SRC_ROLL, 0.0f);
+            EASE(SRC_SIDE, fm_clampf(((float)ph.third / 8191.5f - 1.0f) * 1.5f, -1.0f, 1.0f));     /* (its middle can't reach the picture's edge) */
+            EASE(SRC_ROLL, ph.turn ? fm_clampf(((float)ph.turn / 8192.0f - 1.0f) * 1.5f, -1.0f, 1.0f) : 0.0f);   /* (60 degrees is all of it: a wrist's reach) */
             EASE(SRC_SHAKE, 0.0f);
         }
+    }
+    if (!pl.here && (int32_t)(now - pl.t_here) > 500 + P(P_FALL)) {        /* gone, and faded: back to the middle, not left leaning */
+        EASE(SRC_ROLL, 0.0f);
+        EASE(SRC_SIDE, 0.0f);
     }
     EASE(SRC_DIST, fm_clampf((b_str - 67.0f) / 33.0f, 0.0f, 1.0f));       /* (measured: 67 at 80 cm and beyond, 100 at 2) */
     if (pl.field && f_w > 40u) {         /* against what a hand resting on them gave: 10 times the hum of none, by cable or by battery */
@@ -624,10 +629,10 @@ void app_say(const char *a, const char *b)
 static int src_has(uint32_t s)
 {
     static const uint16_t HAS[M_N] = {1u << SRC_MAIN | 1u << SRC_ROLL | 1u << SRC_TX | 1u << SRC_TY | 1u << SRC_SHAKE | 1u << SRC_DIST | 1u << SRC_KEYS,
-                                      1u << SRC_MAIN | 1u << SRC_OPEN | 1u << SRC_SIDE | 1u << SRC_DIST | 1u << SRC_KEYS, 1u << SRC_MAIN};
+                                      1u << SRC_MAIN | 1u << SRC_ROLL | 1u << SRC_OPEN | 1u << SRC_SIDE | 1u << SRC_DIST | 1u << SRC_KEYS, 1u << SRC_MAIN};
     return HAS[set.mode] >> s & 1u;
 }
-static const char *src_name(uint32_t s) { return s == SRC_MAIN ? set.mode == M_WAND ? "TILT" : "HEIGHT" : SRC_NAME[s]; }
+static const char *src_name(uint32_t s) { return s == SRC_MAIN ? set.mode == M_WAND ? "TILT" : "HEIGHT" : s == SRC_ROLL && set.mode == M_HAND ? "HAND ROLL" : SRC_NAME[s]; }
 static uint32_t src_next(uint32_t s, int32_t e)
 {
     int32_t k = (int32_t)s;
@@ -1073,7 +1078,7 @@ static void draw_large(uint32_t part)    /* large print, one strip a frame */
         } else {                         /* what it reads now */
             const float v = pl.src[ui.src];
             const int two = ui.src == SRC_ROLL || ui.src == SRC_SIDE;
-            const int hand = ui.src == SRC_OPEN || ui.src == SRC_SIDE, off = ui.src != SRC_MAIN && ui.src != SRC_DIST && ui.src != SRC_KEYS && set.mode != (hand ? M_HAND : M_WAND);
+            const int hand = ui.src == SRC_OPEN || ui.src == SRC_SIDE, off = ui.src != SRC_MAIN && ui.src != SRC_ROLL && ui.src != SRC_DIST && ui.src != SRC_KEYS && set.mode != (hand ? M_HAND : M_WAND);
             if (off) {
                 mid(14, &FONT_B, hand ? "FOR HAND ONLY" : "FOR WAND ONLY", C_AMB);
             } else if (ui.src == SRC_KEYS && !pl.field) {
@@ -1313,6 +1318,8 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "vowel")) *got = (int)(ctl[ctl_i].vowel * 100.0f + 0.5f);
     else if (!strcmp(what, "bend")) *got = (int)(ctl[ctl_i].bend * 100.0f + (ctl[ctl_i].bend < 0.0f ? -0.5f : 0.5f));
     else if (!strcmp(what, "space")) *got = (int)(ctl[ctl_i].space * 100.0f + 0.5f);
+    else if (!strcmp(what, "roll")) *got = (int)(pl.src[SRC_ROLL] * 100.0f);
+    else if (!strcmp(what, "side")) *got = (int)(pl.src[SRC_SIDE] * 100.0f);
     else if (!strcmp(what, "key0")) *got = (int)(ctl[ctl_i].held[0] & 0x7Fu);
     else if (!strcmp(what, "bykeys")) *got = by_keys();
     else if (!strcmp(what, "vib")) *got = (int)(ctl[ctl_i].vib_st * 100.0f + 0.5f);

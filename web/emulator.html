@@ -127,7 +127,7 @@ footer { margin-top: 28px; color: var(--dim); font-size: 16px; border-top: 1px s
     <section><h2>First howl</h2><ul>
       <li>Click the screen to turn the FM-1 on.</li>
       <li>Press in <b>the air</b> below it and move up and down. Let go and it fades.</li>
-      <li><b>Sideways</b> is a roll of the phone in Wand, and your hand’s place in Hand. Give it a job in the mod matrix (press <b>LFO</b> twice).</li>
+      <li><b>Sideways</b> is a roll of the phone in Wand, and of your hand in Hand. Give it a job in the mod matrix (press <b>LFO</b> twice).</li>
       <li>Turn <b>PRESETS</b> for the other sounds.</li></ul></section>
     <section><h2>Then try</h2><ul>
       <li><b>EDIT</b>: turn KNOB 3 for a scale, then KNOB 4 to pull the notes towards it.</li>
@@ -551,7 +551,7 @@ const air = (() => {
     if (told !== m) { p.push(pkt(0xB0, 102, m)); told = m; }
     p.push(pkt(0xB0, 64, on() ? 0 : 127), pkt(on() ? 0x90 : 0x80, 60, on() ? 127 : 0), bend(5, x * 16383), bend(6, y * 16383));
     if (m === 0) p.push(bend(0, (v + 90) / 180 * 16383), bend(1, ((x - .5) * 120 + 180) / 360 * 16383), bend(2, 0));
-    else p.push(bend(7, 8192), bend(0, v * 100), bend(1, 16383), bend(2, x * 16383));
+    else p.push(bend(7, 8192), bend(8, 8192 + (x - .5) * 12000), bend(0, v * 100), bend(1, 16383), bend(2, 8192));
     p.push(bend(3, n = (n + 1) & 16383)); send({ type: 'phone', p });
   }
   setInterval(tick, 16);

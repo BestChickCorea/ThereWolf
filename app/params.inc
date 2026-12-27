@@ -8,7 +8,7 @@ enum { P_VOICE, P_BRIGHT, P_VOWEL, P_DRIVE, P_RANGE, P_KEY, P_OCT, P_SCALE, P_PU
 #define ISMOD(p) ((p) >= P_M0 && (p) < P_RESP)
 enum { SRC_MAIN, SRC_ROLL, SRC_DIST, SRC_TX, SRC_TY, SRC_SHAKE, SRC_OPEN, SRC_SIDE, SRC_KEYS, SRC_N };
 enum { D_NONE, D_VOL, D_BRIGHT, D_VOWEL, D_VIB, D_BEND, D_ECHO, D_SPACE, D_SHIM, D_ASPD, D_ALEN, D_N };
-static const char *const SRC_NAME[SRC_N] = {"TILT/HEIGHT", "ROLL", "DISTANCE", "THUMB ACROSS", "THUMB UP", "SHAKE", "HAND OPEN", "HAND SIDE", "KEYS HAND"};
+static const char *const SRC_NAME[SRC_N] = {"TILT/HEIGHT", "ROLL", "DISTANCE", "THUMB ACROSS", "THUMB UP", "SHAKE", "HAND OPEN", "HAND SLIDE", "KEYS HAND"};
 static const char *const D_NAME[D_N] = {"NOTHING", "VOLUME", "BRIGHT", "VOWEL", "VIBRATO", "BEND", "ECHO", "SPACE", "SHIMMER", "ARP SPEED", "ARP LENGTH"};
 static const char *const VOICE_NAME[V_N] = {"SINE", "VALVE", "STRINGS", "SINGER", "GLASS", "REED"};
 static const char *const RANGE_NAME[] = {"2 ST", "5 ST", "7 ST", "1 OCT", "2 OCT", "3 OCT", "4 OCT"};
@@ -56,7 +56,7 @@ static const par_t PAR[P_N] = {
     [P_AACC] = {"ACCENT", 0, 0, 100, 30, F_PCT, 5}, [P_ARHY] = {"RHYTHM", ARHY_NAME, 0, 9, 0, F_LIST, 1},
     [P_PRINT] = {"PRINT", PRINT_NAME, 0, 1, 0, F_LIST, 1}, [P_COLOR] = {"COLOR", COLOR_NAME, 0, 4, 1, F_LIST, 1},
 };
-static const int16_t MOD_DEF[SRC_N][2] = {{D_NONE, 0}, {D_BRIGHT, 40}, {D_NONE, 0}, {D_NONE, 0}, {D_NONE, 0}, {D_NONE, 0}, {D_VOL, 100}, {D_BRIGHT, 40}, {D_NONE, 0}};
+static const int16_t MOD_DEF[SRC_N][2] = {{D_NONE, 0}, {D_BRIGHT, 40}, {D_NONE, 0}, {D_NONE, 0}, {D_NONE, 0}, {D_NONE, 0}, {D_VOL, 100}, {D_NONE, 0}, {D_NONE, 0}};
 
 /* the built-in sounds: what each sets; everything it doesn't name goes to its start, but how the player reaches (range, key, octave,
  * direction, curve, what makes sound) stays the player's */

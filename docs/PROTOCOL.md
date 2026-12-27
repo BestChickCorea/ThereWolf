@@ -1,7 +1,7 @@
 # The phone and ThereWolf 0.1 and later
 
 Bluetooth MIDI. From the page, on channels 1 to 7 as pitch bends of 14 bits: 1 the main reading, 2, 3, 4 the pose's number (last: it closes a pose, and comes
-back on channel 16, from 0.2 one in eight), 5 the round trip in 0.1 ms, 6 and 7 the thumb across and up, 8 the hand's speed (0.05 cm/s from 8192, just before its pose). Channel 1 also: note 60 the thumb touching, CC 64 face down or no hand,
+back on channel 16, from 0.2 one in eight), 5 the round trip in 0.1 ms, 6 and 7 the thumb across and up, 8 the hand's speed (0.05 cm/s from 8192, just before its pose), 9 the hand's roll (90 degrees a side, from 8192; from 0.3). Channel 1 also: note 60 the thumb touching, CC 64 face down or no hand,
 CC 102 the page's mode (0 WAND, 1 HAND), CC 104 teach (0 the lowest note, 1 the highest).
 
 | | channel 1 | 2 | 3 |

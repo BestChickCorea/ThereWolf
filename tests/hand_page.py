@@ -9,11 +9,11 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(WEB))); threading.Thread(target=srv.serve_forever, daemon=True).start()
 CAM = """
-window.size = 0;
+window.size = 0; window.slide = 0;
 navigator.mediaDevices.getUserMedia = async () => {
   const c = document.createElement('canvas'); c.width = 640; c.height = 480; const g = c.getContext('2d');
   setInterval(() => { g.fillStyle = '#5b6b78'; g.fillRect(0, 0, 640, 480); if (!window.size) return;
-    g.save(); g.translate(320, 300); g.scale(window.size, window.size); const sk = '#d9a27e', ed = '#8f5f45'; g.lineCap = g.lineJoin = 'round';
+    g.save(); g.translate(320 + window.slide, 300); g.scale(window.size, window.size); const sk = '#d9a27e', ed = '#8f5f45'; g.lineCap = g.lineJoin = 'round';
     const limb = (pts, w) => { for (const [col, e] of [[ed, 3], [sk, 0]]) { g.strokeStyle = col; g.lineWidth = w + e; g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.stroke(); } };
     limb([[0, 60], [0, 150]], 58);
     for (const [col, e] of [[ed, 2], [sk, 0]]) { g.fillStyle = col; g.beginPath(); g.roundRect(-44 - e, -42 - e, 88 + 2 * e, 112 + 2 * e, 26); g.fill(); }
@@ -38,9 +38,13 @@ with sync_playwright() as p:
     for s in (1.2, 1.0, 0.7):
         pg.evaluate(f"window.size = {s}"); pg.wait_for_timeout(4000); got.append((pg.inner_text("#big"), pg.inner_text("#roll"), pg.inner_text("#tilt"), round(pg.evaluate("tilt"))))
         if s == 1.0 and len(sys.argv) > 2: pg.screenshot(path=sys.argv[2])
+    flat = pg.evaluate("turn"); slid = []
+    for x in (-170, 170):
+        pg.evaluate(f"window.slide = {x}"); pg.wait_for_timeout(3000); slid.append(round(pg.evaluate("side"), 2))
     pg.evaluate("window.size = 0"); pg.wait_for_timeout(2500); gone = pg.inner_text("#big")
     pg.click("#m-wand"); pg.wait_for_timeout(300); back = pg.is_visible("#pad") and not pg.is_visible("#cam")
     b.close()
+print("flat:", round(flat), "| slid:", slid, "|", end=" ")
 print("no hand:", none, "| hand:", got, "| gone:", gone, "| back to WAND:", back, "| errors:", bad)
 cms = [float(g[0].split()[0]) for g in got if g[0] != "no hand"]
-sys.exit(0 if none == gone == "no hand" and len(cms) == 3 and cms[0] < cms[1] < cms[2] and got[0][3] < got[1][3] < got[2][3] and back and not bad else 1)
+sys.exit(0 if none == gone == "no hand" and len(cms) == 3 and cms[0] < cms[1] < cms[2] and got[0][3] < got[1][3] < got[2][3] and back and abs(flat) < 20 and slid[0] > 0.65 and slid[1] < 0.35 and not bad else 1)

@@ -27,7 +27,7 @@ static const char *const SAY_[P_N] = {
     [P_AAIR] = "WITH THE SPEED, A KEY CHOOSES THE CHORD'S NOTE.", [P_ALEV] = "HOW LOUD THE ARPEGGIO IS.", [P_ALEAD] = "HOW MUCH OF THE GLIDING VOICE PLAYS ALONG.", [P_ARING] = "HOW LONG A NOTE RINGS AFTER IT IS LET GO.", [P_AACC] = "HOW MUCH THE FIRST NOTE OF A ROUND STANDS OUT.",
     [P_PRINT] = "LARGE SHOWS FEWER THINGS, MUCH BIGGER. HOLDING GLO DOES IT TOO.", [P_COLOR] = "THE COLOR OF THE SCREEN."};
 static const char *const SRC_SAY[SRC_N] = {"", "TURN YOUR WRIST, LEFT OR RIGHT.", "HOW NEAR THE PHONE IS TO THE FM-1. ROUGH.", "YOUR THUMB, LEFT TO RIGHT ON THE PAD.", "YOUR THUMB, DOWN TO UP ON THE PAD.",
-    "SHAKE THE PHONE.", "OPEN YOUR HAND, OR CLOSE IT.", "YOUR HAND, LEFT TO RIGHT.", "YOUR OTHER HAND, RESTING ON THE FM-1'S KEYS."};
+    "SHAKE THE PHONE.", "OPEN YOUR HAND, OR CLOSE IT.", "SLIDE YOUR HAND, LEFT TO RIGHT.", "YOUR OTHER HAND, RESTING ON THE FM-1'S KEYS."};
 static const char *short_name(uint32_t p)
 {
     return p == P_PULL ? "PULL" : p == P_GLDN ? "GLIDE DN" : p == P_DIR ? "WHICH WAY" : p == P_KEYS ? "KEYS" : pname(p);
@@ -419,13 +419,14 @@ static void help(void)                   /* what was just turned, or what the pa
         const char *fix = always(ui.src);
         if (!d && fix) cat(t, src_name(ui.src)), cat(t, " PLAYS "), cat(t, fix), cat(t, where_set(ui.src)[0] == 'K' ? ". KNOB 4 CAN GIVE THEM TO THE KEYS." : ". KNOB 2 GIVES IT A SECOND JOB.");
         else if (!d && ui.src == SRC_MAIN && by_keys()) cat(t, src_name(SRC_MAIN)), cat(t, " IS FREE: THE KEYS PLAY THE NOTES. KNOB 2 GIVES IT A JOB.");
+        else if (!d && two_way(ui.src)) cat(t, ui.src == SRC_SIDE ? "SLIDE YOUR HAND LEFT AND RIGHT" : set.mode == M_HAND ? "ROLL YOUR FLAT HAND LEFT AND RIGHT" : "ROLL THE PHONE LEFT AND RIGHT"), cat(t, ". KNOB 2 GIVES IT A JOB.");
         else if (!d) cat(t, src_name(ui.src)), cat(t, " DOES NOTHING YET. KNOB 2 GIVES IT A JOB.");
         else if (!a) cat(t, "KNOB 3 SETS HOW MUCH "), cat(t, src_name(ui.src)), cat(t, " MOVES "), cat(t, D_NAME[d]), cat(t, ".");
         else if (dead(ui.src)) cat(t, D_NAME[d]), cat(t, " CAN'T BE HEARD NOW: "), cat(t, dead(ui.src)), cat(t, ".");
         else if (shares(ui.src) >= 0) cat(t, src_name(ui.src)), cat(t, " AND "), cat(t, src_name((uint32_t)shares(ui.src))), cat(t, " BOTH MOVE "), cat(t, D_NAME[d]), cat(t, ". THEY ADD UP.");
         else if (ui.src == SRC_KEYS && !pl.field) cat(t, SRC_SAY[ui.src]);
         else if (two_way(ui.src)) {
-            cat(t, ui.src == SRC_ROLL ? "ROLL " : "GO "), cat(t, same_way(ui.src) ? "EITHER WAY: " : "RIGHT: "), cat(t, a > 0 ? "MORE " : "LESS "), cat(t, D_NAME[d]);
+            cat(t, ui.src == SRC_SIDE ? "SLIDE HAND " : set.mode == M_HAND ? "ROLL HAND " : "ROLL "), cat(t, same_way(ui.src) ? "EITHER WAY: " : "RIGHT: "), cat(t, a > 0 ? "MORE " : "LESS "), cat(t, D_NAME[d]);
             cat(t, same_way(ui.src) ? "." : a > 0 ? ". LEFT: LESS." : ". LEFT: MORE."), cat(t, same_forced(ui.src) ? "" : " KNOB 4 CHANGES THE LEFT.");
         } else cat(t, src_name(ui.src)), cat(t, a > 0 ? " MORE, " : " MORE, LESS "), cat(t, a > 0 ? "MORE " : ""), cat(t, D_NAME[d]), cat(t, ". "), cat(t, SRC_SAY[ui.src]);
         s = t, c = C_AMB;
