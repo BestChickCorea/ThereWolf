@@ -58,8 +58,7 @@ if page.count("<h1>Install ThereWolf</h1>") != 1 or f">ThereWolf {version}<" not
     raise SystemExit("dist/ThereWolf Installer.html: not this version's (./build.sh first)")
 HEADS = "<style>\n" + FONTS.split("}\n")[0] + "}\nh1,h2,.fwname{font-family:Federo,serif;font-weight:400!important;line-height:1.1}\n%s</style>\n</head>"
 put("install/index.html", page.replace("</head>", HEADS % "h1{font-size:46px!important}h2{font-size:30px!important}.fwbox .fwname{font-size:28px!important}.fwbox{border-radius:26px 4px 26px 4px!important}body{border-top:14px solid #6d1a36}", 1).replace("<h1>Install ThereWolf</h1>", '<p><a href="../">ThereWolf home</a></p>\n  <h1>Install ThereWolf</h1>'))
-for at in ("phone/index.html", "wand.html"):       # (wand.html: the name it had first)
-    put(at, read("web/wand.html").replace("</head>", HEADS % "h1{font-size:34px!important}", 1))
+put("phone/index.html", read("web/wand.html").replace("</head>", HEADS % "h1{font-size:34px!important}", 1))
 (out / "firmware").mkdir()
 shutil.copy(root / "dist/therewolf.fwsc", out / "firmware" / pkg)
 (out / "img").mkdir()
