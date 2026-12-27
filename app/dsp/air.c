@@ -507,7 +507,7 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
         }
         hz = fm_clampf(440.0f * fm_exp2f((k_note[k] + v - 69.0f) / 12.0f), 16.0f, 9000.0f);
         tone_set(&t, c, hz, k);
-        vox_run(&vx[k + 1u], &t, hz / AIR_SR, k_env[k] * c->keys * (c->choir ? 0.45f * lev * (c->arp.pat ? c->arp.lead : 1.0f) : 0.32f), l, n);
+        vox_run(&vx[k + 1u], &t, hz / AIR_SR, k_env[k] * c->keys * (c->choir ? 0.34f * lev * (c->arp.pat ? c->arp.lead : 1.0f) : 0.32f), l, n);
     }
     {   /* drive, echo, space */
         const float dg = 1.0f + 7.0f * c->drive * c->drive, dk = 1.0f / (1.0f + 1.6f * c->drive);
