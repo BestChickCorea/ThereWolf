@@ -7,7 +7,7 @@
 #include "air.h"
 static int fails;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL " __VA_ARGS__); printf("\n"); } } while (0)
-static air_ctl_t base(void) { air_ctl_t c; memset(&c, 0, sizeof c); c.note = 57; c.level = 1; c.up_s = c.down_s = 0.03f; c.rise_s = 0.05f; c.fall_s = 0.1f; c.vib_hz = 5; c.bright = 0.5f; c.keys = 0.7f; c.echo_s = 0.3f; return c; }
+static air_ctl_t base(void) { air_ctl_t c; memset(&c, 0, sizeof c); c.note = 57; c.level = 1; c.up_s = c.down_s = 0.03f; c.rise_s = 0.05f; c.fall_s = 0.1f; c.vib_hz = 5; c.bright = 0.5f; c.keys = 0.7f; c.echo_s = 0.3f; c.punch = 0.5f; c.size = 0.5f; return c; }
 static float L[1 << 17], R[1 << 17];
 static void run(air_ctl_t *c, int n) { for (int i = 0; i + 128 <= n; i += 128) air_render(L + i, R + i, 128, c); }
 static float freq(const float *x, int n) { int k = 0, a = -1, b = 0; for (int i = 1; i < n; i++) if (x[i - 1] < 0 && x[i] >= 0) { if (a < 0) a = i; b = i; k++; } return k > 1 ? AIR_SR * (float)(k - 1) / (float)(b - a) : 0; }
@@ -33,6 +33,19 @@ int main(void)
       for (int v = 0; v < V_N; v++) CHECK(fabsf(mid[v] - mid[0]) < 3, "voice %d is %f dB off the sine", v, mid[v] - mid[0]); }
     /* one voice alone: the limiter has nothing to do. The most there can be: it never passes the ceiling */
     for (int v = 0; v < V_N; v++) { c = base(); air_hush(); air_held_back(); c.voice = v; c.echo = 0.15f; c.space = 0.35f; run(&c, 1 << 17); CHECK(air_held_back() > 0.94f, "voice %d alone needs the limiter", v); }
+    /* the singer's mouth: any size, breath or voice, about as loud, and as even */
+    for (int z = 0; z < 5; z++) for (int w = 0; w < 5; w++) { float lo = 99, hi = -99, sum = 0; int k = 0; for (int m = 45; m <= 81; m += 6, k++) { c = base(); air_hush(); c.voice = V_SINGER; c.size = z * 0.25f; c.whisper = w * 0.25f; c.vowel = 0.4f; c.note = (float)m; c.up_s = c.down_s = 0.01f; run(&c, 40960); float a = 20 * log10f(rms(L + 20480, 20480)); lo = fminf(lo, a), hi = fmaxf(hi, a), sum += a; }
+        CHECK(hi - lo < 5 && fabsf(sum / k + 14) < 4, "singer size %d whisper %d: %f dB, even within %f", z, w, sum / k, hi - lo); printf("mouth size %d whisper %d: %.1f dB, even within %.1f\n", z, w, sum / k, hi - lo); }
+    /* CHOIR, with every voice: silent until the hand breathes, then all four notes; no click in the swell, nor as one chord melts into another;
+     * gone within the fade; and the limiter hardly needed */
+    for (int v = 0; v < V_N; v++) { static const uint32_t A[4] = {57, 64, 67, 72}, B[4] = {55, 62, 65, 74}; c = base(); air_hush(); c.voice = v; c.choir = 1; c.punch = 0.5f; c.keys = 0.96f; c.level = 0; c.rise_s = 0.3f; c.fall_s = 0.5f; c.up_s = c.down_s = 0.2f; c.note = 57; c.space = 0.35f;
+        for (int k = 0; k < 4; k++) c.held[k] = 0x100u | A[k];
+        run(&c, 1 << 17); run(&c, 1 << 15); CHECK(rms(L, 1 << 15) < 1e-4f, "choir voice %d sounds with no hand", v);
+        air_held_back(); c.level = 1; run(&c, 1 << 16); float a = rms(L + 32768, 32768), steady = jump(L + 32768, 32768), in = jump(L, 32768); CHECK(a > 0.1f && in < 1.3f * steady + 0.01f, "choir voice %d: rms %f, a click of %f in the swell (%f steady)", v, a, in, steady);
+        { float g = 0; for (int k = 0; k < 4; k++) { double re = 0, im = 0, w = 2 * M_PI * 440 * pow(2, ((int)A[k] - 69) / 12.0) / AIR_SR; for (int i = 0; i < 32768; i++) re += L[32768 + i] * cos(w * i), im += L[32768 + i] * sin(w * i); g = (float)(2 * sqrt(re * re + im * im) / 32768); CHECK(g > 0.01f, "choir voice %d: note %d is missing (%f)", v, (int)A[k], g); } }
+        for (int k = 0; k < 4; k++) c.held[k] = 0x100u | B[k];
+        run(&c, 1 << 16); CHECK(jump(L, 1 << 16) < 1.6f * steady + 0.02f, "choir voice %d clicks between chords: %f after %f", v, jump(L, 1 << 16), steady); CHECK(air_held_back() > 0.7f, "choir voice %d leans on the limiter", v);
+        c.space = 0; c.level = 0; run(&c, 1 << 17); CHECK(rms(L + 98304, 32768) < 2e-3f, "choir voice %d doesn't fade", v); printf("choir voice %d: %.1f dB\n", v, 20 * log10f(a)); }
     /* everything at once stays finite and under 1, then dies away */
     c = base(); c.voice = V_STRINGS; c.bright = c.drive = c.echo = c.space = c.shimmer = 1; for (int k = 0; k < 4; k++) c.held[k] = 0x100u | (uint32_t)(48 + 4 * k);
     for (int s = 0; s < 14; s++) run(&c, 1 << 17); { float p = 0; for (int i = 0; i < 1 << 17; i++) p = fmaxf(p, fabsf(L[i])); CHECK(!bad(L, 1 << 17) && p <= 0.8901f, "all on: %f", p); }

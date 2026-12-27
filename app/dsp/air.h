@@ -12,7 +12,10 @@ typedef struct {
     float up_s, down_s, rise_s, fall_s;  /* glide and swell, seconds */
     float vib_st, vib_hz, bend;          /* semitones */
     float bright, vowel, drive;          /* 0..1 */
+    float size, whisper, blend;          /* the singer's: 0 small, 0.5 as sung, 1 a giant; from voice to breath; how differently the keys' four sing */
     float echo, echo_s, space, shimmer, keys;
+    float punch;                         /* the hold: 0 off, 0.5 loud sounds only, 1 quiet ones come up too */
+    int32_t choir;                       /* the keys' voices are the choir: `level` is their breath, and they glide */
     int32_t voice;
     struct {                             /* the arpeggio: a chord of the scale on the air's note, a step at a time (0: off) */
         int32_t pat, chord, octs, key;
@@ -24,12 +27,14 @@ typedef struct {
 } air_ctl_t;
 void air_init(void);
 void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c);   /* n: a multiple of 32 */
+float air_hold_now(void);                /* what the hold does now: a gain */
 float air_held_back(void);               /* the limiter's lowest gain since the last call: 1, it had nothing to do */
 void air_hush(void);
 enum { ARP_OFF, ARP_UP, ARP_DOWN, ARP_UPDOWN, ARP_PICK, ARP_RANDOM, ARP_ALL, ARP_N };
 enum { CH_TRIAD, CH_SEVENTH, CH_NINTH, CH_SUS, CH_FIFTHS, CH_OCTAVES, CH_RUN, CH_N };
 void air_clock(uint32_t st, uint32_t t24);   /* MIDI's F8 tick and FA start, and when (24 MHz). The audio interrupt */
 float air_clock_bpm(void);               /* the clock's tempo, 0 without one */
+int air_chord(uint32_t scale, int32_t key, float root, int32_t chord, float *by);     /* a chord of the scale on root: semitones above it, up to 5; how many */
 int air_euclid(uint32_t i, uint32_t steps, uint32_t hits);
 int air_arp_view(const air_ctl_t *c, float *by, int max);   /* a round of it, in the order played (random: upwards): semitones above the root; how many */
 int air_arp_place(void);                 /* the note of that round sounding now, -1 none */

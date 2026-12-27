@@ -1,0 +1,438 @@
+# CHOIR: silent with no hand; one key a chord; two or more themselves; the chord stays; overlapping keys; it leaves with its sound
+wait 3500
+ble connect
+midi BLE B0 66 01
+wait 200
+expect mode 1
+expect chord 0
+turn PRESET 10
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 01 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 02 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 03 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 04 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 05 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 06 00
+wait 50
+expect sound 10
+expect bykeys 1
+expect level 0
+tap HOME
+wait 50
+tap HOME
+wait 50
+key 4 down
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 07 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 08 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 09 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 0A 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 0B 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 0C 00
+wait 50
+expect chord 4
+expect level >20
+key 4 up
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 0D 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 0E 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 0F 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 10 00
+wait 50
+expect chord 4
+expect level >20
+expect chord0 57
+shot screen-choir.png
+tap HOME
+wait 100
+expect voice0 >255
+expect voice3 >255
+key 9 down
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 11 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 12 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 13 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 14 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 15 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 16 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 17 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 18 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 19 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 1A 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 1B 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 1C 00
+wait 50
+key 9 up
+key 7 down
+key 11 down
+key 14 down
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 1D 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 1E 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 1F 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 20 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 21 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 22 00
+wait 50
+key 7 up
+wait 20
+key 11 up
+wait 20
+key 14 up
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 23 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 24 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 25 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 26 00
+wait 50
+expect chord 3
+key 4 down
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 27 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 28 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 29 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 2A 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 2B 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 2C 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 2D 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 2E 00
+wait 50
+key 9 down
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 2F 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 30 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 31 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 32 00
+wait 50
+key 4 up
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 33 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 34 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 35 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 36 00
+wait 50
+expect chord 4
+expect chord0 62
+tap FX
+wait 60
+tap FX
+wait 60
+wait 700
+expect level 0
+tap LFO
+wait 50
+tap LFO
+wait 60
+turn PRESET -1
+wait 50
+expect bykeys 0
+expect p27 0
+wait 50
+expect chord 0
+expect fresh 0

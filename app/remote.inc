@@ -103,7 +103,7 @@ static int from_computer(const uint8_t *q, uint32_t n)   /* q: the command and w
         ps(advice() ? advice() : "");
         break;
     case 0x1A: for (i = 0; i < SRC_N; i++) pf(pl.src[i]); break;
-    case 0x1B: pf(ct->bright), pf(ct->vowel), pf(ct->echo), pf(ct->space), pf(ct->shimmer), pf(ct->vib_st), pf(ct->bend / 12.0f), pf(ct->keys), pf(ct->arp.len * 0.5f), p2((uint32_t)(ct->arp.step_s * 1000.0f)), p1(P(P_APAT) ? (uint32_t)(air_arp_now() + 0.5f) : 0u); break;
+    case 0x1B: pf(ct->bright), pf(ct->vowel), pf(ct->echo), pf(ct->space), pf(ct->shimmer), pf(ct->vib_st), pf(ct->bend / 12.0f), pf(ct->keys), pf(ct->arp.len * 0.5f), p2((uint32_t)(ct->arp.step_s * 1000.0f)), p1(P(P_APAT) ? (uint32_t)(air_arp_now() + 0.5f) : 0u), pf(ct->size), pf(ct->whisper), p1(choir() ? chord_n : 0u); break;
     default: if (a < SRC_N) p1(a), p1(src_has(a)), ps(src_name(a)), ps(dead(a) ? dead(a) : ""), ps(always(a) ? always(a) : ""); break;
     }
     (void)end();

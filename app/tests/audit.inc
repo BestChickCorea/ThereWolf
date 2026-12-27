@@ -23,6 +23,8 @@ static void au_play(float *out, float *outr)      /* 2.4 s: nothing, the hand lo
         pl.x = t < 0.9f ? 0.3f : 0.62f;
         pl.src[SRC_MAIN] = pl.x;
         keys_held = t > 0.2f && t < 1.6f ? 1u << 4 | 1u << 11 : 0u;
+        if (choir())                     /* (one key, then another: two chords) */
+            keys_held = t > 0.2f && t < 1.5f ? t < 0.7f ? 1u << 4 : t < 1.1f ? 1u << 11 : 1u << 6 : 0u;
         k_slot[0] = 5, k_slot[1] = 12;
         notes(256.0f / 44118.0f);
         air_render(au_l, au_r, 256u, &ctl[ctl_i]);
@@ -58,7 +60,7 @@ static float au_diff(void)               /* how unlike the reference it is now: 
 }
 static void au_state(char *t)
 {
-    sprintf(t, "%s notes by %s, arp %s%s, voice %s, scale %s", MODE_NAME[set.mode], P(P_BY) ? "keys" : "hand", P(P_APAT) ? "on" : "off", P(P_AAIR) ? " (air=speed)" : "", PAR[P_VOICE].list[P(P_VOICE)], PAR[P_SCALE].list[P(P_SCALE)]);
+    sprintf(t, "%s notes by %s, arp %s%s, voice %s, scale %s", MODE_NAME[set.mode], P(P_BY) == 2 ? "choir" : P(P_BY) ? "keys" : "hand", P(P_APAT) ? "on" : "off", P(P_AAIR) ? " (air=speed)" : "", PAR[P_VOICE].list[P(P_VOICE)], PAR[P_SCALE].list[P(P_SCALE)]);
 }
 static int audit(void)
 {
@@ -72,7 +74,7 @@ static int audit(void)
     memset(seen, 0, sizeof seen);
     au_sh = mmap(0, 2u * AU_N * 420u * sizeof(float), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
     fflush(stdout);
-    for (m = 0; m < M_N; m++) if (!getenv("TW_MODE") || (uint32_t)atoi(getenv("TW_MODE")) == m) for (by = 0; by < 2u; by++) for (arp = 0; arp < 2u; arp++) for (air_ = 0; air_ <= arp; air_++) for (v = 0; v < 2u; v++) {
+    for (m = 0; m < M_N; m++) if (!getenv("TW_MODE") || (uint32_t)atoi(getenv("TW_MODE")) == m) for (by = 0; by < 3u; by++) for (arp = 0; arp < 2u; arp++) for (air_ = 0; air_ <= arp; air_++) for (v = 0; v < 2u; v++) {
         defaults();
         set.mode = (uint8_t)m;
         P(P_BY) = (int16_t)by, P(P_APAT) = (int16_t)(arp ? ARP_UP : 0), P(P_AAIR) = (int16_t)air_, P(P_VOICE) = v ? V_SINGER : V_SINE, P(P_SCALE) = (int16_t)(v ? 3 : 0), P(P_VMODE) = (int16_t)(v ? 2 : 0), P(P_ECHO) = (int16_t)(v ? 30 : 0), P(P_ATMP) = 180, P(P_ALEAD) = 50;
@@ -86,14 +88,14 @@ static int audit(void)
             int32_t lo, hi, was;
             float best = 0.0f;
             ui.page = (uint8_t)g;
-            if (g == PG_CTL || g == PG_PHONE || (p = knob(k)) == NONE || p == P_RESP || p == P_DIR || (g != PG_NOTES && (p == P_VOICE || p == P_SCALE || p == P_PULL || p == P_KEYS) && g != PG_SOUND && g != PG_HOME))
+            if (g == PG_CTL || g == PG_PHONE || (p = knob(k)) == NONE || p == P_RESP || p == P_DIR || (g == PG_MOUTH && p == P_VOWEL) || (g != PG_NOTES && (p == P_VOICE || p == P_SCALE || p == P_PULL || p == P_KEYS) && g != PG_SOUND && g != PG_HOME))
                 continue;
             par_range(p, &lo, &hi), was = P(p);
             {
                 const char *why = idle(p);
-                const int32_t to[4] = {lo, hi, lo + 1, (lo + hi) / 2};
+                const int32_t to[5] = {lo, hi, lo + 1, (lo + hi) / 2, lo + 3 < hi ? lo + 3 : hi};
                 uint32_t q;
-                for (q = 0; q < 4u && best < 0.02f; q++)
+                for (q = 0; q < 5u && best < 0.02f; q++)
                     if (to[q] != was)
                         P(p) = (int16_t)to[q], best = fm_clampf(au_diff(), best, 9.0f);
                 P(p) = (int16_t)was, n++;

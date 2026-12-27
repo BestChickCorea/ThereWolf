@@ -14,13 +14,14 @@
 enum { M_WAND, M_HAND, M_MINI, M_N };   /* MINI: a bare hand over the FM-1's own keys, no phone */
 static const char *const MODE_NAME[M_N] = {"WAND", "HAND", "MINI"};
 #define SET_MAGIC 0x31574F54u            /* "TOW1" */
-#define SET_VER 1u
+#define SET_VER 2u                       /* 2, from 0.4: room for 128 values */
 static struct {
     uint32_t magic;
     uint16_t ver, n;                     /* the layout's number, and how many values p has */
     float lo[2], hi[2];                  /* each way of playing: where the lowest and the highest note are (degrees, cm) */
-    int16_t p[64];
-    uint8_t mode, sound, same, rsv;      /* same: bits, SRC_ROLL's and SRC_SIDE's left does what right does. (Was spare, 0) */
+    int16_t p[128];
+    uint8_t mode, sound, same, own;      /* same: bits, SRC_ROLL's and SRC_SIDE's left does what right does. own: 1 CHOIR came with the sound, 2 TILT's job came with CHOIR */
+    uint32_t build;                      /* which build saved it: another one starts afresh */
 } set;
 static const float LO_DEF[2] = {-45.0f, 18.0f}, HI_DEF[2] = {60.0f, 75.0f};   /* (under ~16 cm a hand no longer fits in the picture) */
 static uint8_t set_dirty;
@@ -145,10 +146,11 @@ static air_ctl_t ctl[2];                 /* the render reads ctl[ctl_i]; the mai
 static volatile uint32_t ctl_i;
 
 static int uses(uint32_t s) { return P(P_M0 + 2 * s) != D_NONE && P(P_M0 + 2 * s + 1) != 0; }
-static int by_keys(void) { return P(P_BY) && set.mode != M_MINI; }        /* the keys play the notes. (MINI's hand is over the keys: always by height) */
+static int choir(void) { return P(P_BY) == 2; }                           /* the keys hold a chord, and the hand sings it: in every mode */
+static int by_keys(void) { return choir() || (P(P_BY) && set.mode != M_MINI); }        /* the keys play the notes. (MINI's hand is over the keys: else always by height) */
 static int32_t key_note(uint32_t k) { return 53 + (int32_t)k + 12 * (P(P_OCT) - 2); }   /* OCT moves the keys with the hand's range: one octave setting for both */
 /* a hand resting on the keys as a control: eleven of them can't play meanwhile, so never while the keys play the notes */
-static int keys_hand(void) { return set.mode == M_MINI || (!by_keys() && (uses(SRC_KEYS) || (set.mode == M_WAND ? P(P_VOLW) : P(P_VOLH)) == 2)); }
+static int keys_hand(void) { return set.mode == M_MINI || ((!by_keys() || choir()) && (uses(SRC_KEYS) || (set.mode == M_WAND ? P(P_VOLW) : P(P_VOLH)) == 2)); }
 
 #ifdef PLAT_WEB
 static int on_usb(void) { return 1; }
@@ -399,14 +401,86 @@ static int src_has(uint32_t s)
 {
     static const uint16_t HAS[M_N] = {1u << SRC_MAIN | 1u << SRC_ROLL | 1u << SRC_TX | 1u << SRC_TY | 1u << SRC_SHAKE | 1u << SRC_DIST | 1u << SRC_KEYS,
                                       1u << SRC_MAIN | 1u << SRC_ROLL | 1u << SRC_OPEN | 1u << SRC_SIDE | 1u << SRC_KEYS, 1u << SRC_MAIN};
-    return (HAS[set.mode] >> s & 1u) && !(s == SRC_KEYS && by_keys());
+    return (HAS[set.mode] >> s & 1u) && !(s == SRC_KEYS && by_keys() && !choir());
+}
+static uint32_t chord_n;                 /* CHOIR's chord: its notes, low to high; the key it stands on */
+static uint8_t chord[AIR_KEYS], chord_root;
+static uint32_t chord_from;              /* and the keys that made it */
+static void chord_find(uint32_t scale)
+{
+    static uint32_t was, newest, t_new;
+    static uint8_t alone;
+    const uint32_t now = plat_ms();
+    static uint8_t slot[AIR_KEYS];       /* each voice's note, and whether it sings */
+    static uint8_t on;
+    uint8_t want[AIR_KEYS], best[AIR_KEYS] = {0};
+    const int32_t key = P(P_SCALE) == SCALE_N - 1 ? 0 : P(P_KEY);
+    uint32_t k, n = 0, m = 0, cost, least = ~0u, a, b, c, d;
+    air_ctl_t *t = &ctl[!ctl_i];
+    if (keys_held & ~was)                /* (which key came last, and was it on its own?) */
+        newest = keys_held & ~was, alone = (int32_t)(now - t_new) > 150, t_new = now;
+    if ((keys_held & ~was) || !P(P_CHOLD) || (keys_held != was && keys_held == newest && alone))
+        chord_from = keys_held;          /* a new key makes a new chord, of all that are down. Letting go leaves it, if IT STAYS; but played one
+                                          * after another, overlapping, each key is its own chord once the one before is up */
+    was = keys_held;
+    for (k = 0; k < NKEYS; k++)
+        m += chord_from >> k & 1u;
+    for (k = 0; k < NKEYS && n < AIR_KEYS; k++)
+        if (chord_from >> k & 1u)
+            want[n++] = (uint8_t)key_note(k);
+    if (n)
+        chord_root = want[0];
+    if (m == 1u && P(P_CCHD)) {          /* one key: a chord of the scale on it */
+        static const uint8_t CH[6] = {0, CH_TRIAD, CH_SEVENTH, CH_NINTH, CH_SUS, CH_FIFTHS};
+        float by[5], on_ = -1.0f, r = (scale & 0xFFFu) && P(P_SCALE) != SCALE_N - 1 ? air_pull((float)want[0], scale, key, 1.0f, &on_) : (float)want[0];
+        const int c_ = air_chord(P(P_SCALE) == SCALE_N - 1 ? 0u : scale, key, r, CH[P(P_CCHD)], by);
+        chord_root = (uint8_t)(r + 0.5f);
+        for (n = 0; n < (uint32_t)c_ && n < AIR_KEYS; n++)
+            want[n] = (uint8_t)(chord_root + (int32_t)(by[n] + 0.5f));
+        if (P(P_CSPR) && n > 2u)
+            want[1] = (uint8_t)(want[1] + 12u);
+        if (P(P_CSPR) == 2 && n > 3u)
+            want[3] = (uint8_t)(want[3] + 12u);
+        if (n < AIR_KEYS)                /* three notes: the fourth voice sings the root below */
+            want[n++] = (uint8_t)(chord_root - 12u);
+        else if (P(P_CSPR) == 2)
+            want[0] = (uint8_t)(want[0] - 12u);
+    }
+    chord_n = n;
+    for (k = 0; k < n; k++) {            /* (kept low to high, to be named and drawn) */
+        for (a = k; a && chord[a - 1u] > want[k]; a--)
+            chord[a] = chord[a - 1u];
+        chord[a] = want[k];
+    }
+    /* each voice goes to the note nearest to it: of the 24 ways, the one with the least moving */
+    for (a = 0; a < 4u && n; a++) for (b = 0; b < 4u; b++) for (c = 0; c < 4u; c++) {
+        uint32_t w[4];
+        d = 6u - a - b - c;
+        if (a == b || a == c || b == c)
+            continue;
+        w[0] = a, w[1] = b, w[2] = c, w[3] = d;
+        for (cost = 0, k = 0; k < 4u; k++) {
+            const int32_t mv = w[k] < n && (on >> k & 1u) ? (int32_t)want[w[k]] - slot[k] : 0;
+            cost += (uint32_t)(mv * mv);
+        }
+        if (cost < least)
+            for (least = cost, k = 0; k < 4u; k++)
+                best[k] = (uint8_t)w[k];
+    }
+    for (k = 0; k < AIR_KEYS; k++) {
+        const int s = n && best[k] < n;
+        if (s)
+            slot[k] = want[best[k]];
+        on = (uint8_t)(s ? on | 1u << k : on & ~(1u << k));
+        t->held[k] = s ? 0x100u | slot[k] : t->held[k] & 0x7Fu;
+    }
 }
 static float mods[D_N];
 /* roll and side go two ways from the middle. Left does the opposite of right, or the same: chosen, or where there's no less to have */
 static int two_way(uint32_t s) { return s == SRC_ROLL || s == SRC_SIDE; }
 static int room(uint32_t d)              /* the control a job moves, where that is a level of 0 to 100%; or -1 */
 {
-    return d == D_BRIGHT ? P_BRIGHT : d == D_VOWEL ? P_VOWEL : d == D_ECHO ? P_ECHO : d == D_SPACE ? P_SPACE : d == D_SHIM ? P_SHIM : -1;
+    return d == D_BRIGHT ? P_BRIGHT : d == D_VOWEL ? P_VOWEL : d == D_ECHO ? P_ECHO : d == D_SPACE ? P_SPACE : d == D_SHIM ? P_SHIM : d == D_SIZE ? P_SIZE : d == D_WHISP ? P_WHISP : -1;
 }
 static int same_forced(uint32_t s)
 {
@@ -447,10 +521,15 @@ static void notes(float dt)
     gate = set.mode == M_MINI ? fm_clampf((pl.raw - (on_usb() ? 0.45f : 0.4f)) * 2.3f, 0.0f, 1.0f) : s == 0u ? 1.0f : s == 2u ? pl.src[SRC_KEYS] : set.mode == M_WAND ? (float)ph.thumb : fm_clampf((pl.src[SRC_OPEN] - 0.15f) * 3.0f, 0.0f, 1.0f);
     vib = P(P_VMODE) == 1 ? 1.0f : P(P_VMODE) == 2 ? fm_clampf((pl.still - (float)P(P_VWAIT) * 0.001f) / 0.5f, 0.0f, 1.0f) : 0.0f;
     c->note = n;
-    if (by_keys())                         /* the keys play the notes: an arpeggio sounds while one is held, hand or no hand */
+    c->choir = choir(), c->punch = PF(P_PUNCH);
+    if (choir())
+        chord_find(scale);
+    else
+        chord_from = chord_n = 0;        /* (CHOIR always begins with no chord) */
+    if (by_keys() && !choir())             /* the keys play the notes: an arpeggio sounds while one is held, hand or no hand */
         c->level = playing && P(P_APAT) && keys_held ? vol * vol : 0.0f;
     else
-        c->level = playing && (pl.here || pl.low) ? gate * vol * vol : 0.0f;
+        c->level = playing && (pl.here || pl.low) && (!choir() || chord_n) ? gate * vol * vol : 0.0f;
     c->up_s = (float)P(P_GLUP) * 0.001f, c->down_s = (float)P(P_GLDN) * 0.001f;
     c->rise_s = (float)P(P_RISE) * 0.001f, c->fall_s = (float)P(P_FALL) * 0.001f;
     c->vib_st = vib * PF(P_VDEPTH) + fm_clampf(mods[D_VIB], 0.0f, 1.0f) * 1.0f;
@@ -458,9 +537,10 @@ static void notes(float dt)
     c->bend = fm_clampf(mods[D_BEND], -1.0f, 1.0f) * 12.0f;
 #define DEST(p, d) fm_clampf(PF(p) + mods[d], 0.0f, 1.0f)
     c->bright = DEST(P_BRIGHT, D_BRIGHT), c->vowel = DEST(P_VOWEL, D_VOWEL), c->drive = PF(P_DRIVE);
+    c->size = DEST(P_SIZE, D_SIZE), c->whisper = DEST(P_WHISP, D_WHISP), c->blend = PF(P_BLEND);
     c->echo = DEST(P_ECHO, D_ECHO), c->space = DEST(P_SPACE, D_SPACE), c->shimmer = DEST(P_SHIM, D_SHIM);
     c->echo_s = (float)P(P_ETIME) * 0.001f;
-    c->keys = PF(P_KEYS) * (by_keys() ? 1.6f * vol * vol : 1.0f);
+    c->keys = PF(P_KEYS) * (choir() ? 1.6f : by_keys() ? 1.6f * vol * vol : 1.0f);
     c->voice = P(P_VOICE);
     {   /* the arpeggio: its chord stands on the air's note, held to the scale; or on a key, when the air sets the speed */
         static uint8_t last_key;
@@ -473,7 +553,7 @@ static void notes(float dt)
         if (P(P_AAIR))
             hurry += pl.x * 3.0f - 1.0f;     /* half as fast at the low end, four times at the high */
         if (P(P_AAIR) || by_keys())
-            n = last_key ? (float)key_note(last_key - 1u) : (float)(low + 12);
+            n = choir() && chord_n ? (float)chord_root : last_key ? (float)key_note(last_key - 1u) : (float)(low + 12);
         if (by_keys())
             c->note = n;                 /* (the voice under an arpeggio stays with the key, not the free hand) */
         c->arp.root = scale & 0xFFFu ? air_pull(n, scale, c->arp.key, 1.0f, &pl.arp_on) : n;
@@ -486,7 +566,8 @@ static void notes(float dt)
     }
     for (s = 0; s < AIR_KEYS; s++) {
         const uint32_t k = k_slot[s];
-        c->held[s] = k && (keys_held >> (k - 1u) & 1u) ? 0x100u | (uint32_t)key_note(k - 1u) : c->held[s] & 0x7Fu;
+        if (!choir())
+            c->held[s] = k && (keys_held >> (k - 1u) & 1u) ? 0x100u | (uint32_t)key_note(k - 1u) : c->held[s] & 0x7Fu;
         ctl[!w].held[s] = c->held[s];
     }
     ctl_i = w;
@@ -530,18 +611,35 @@ static void par_range(uint32_t p, int32_t *lo, int32_t *hi)
         *lo = PAR[p].lo, *hi = PAR[p].hi;
 }
 static int16_t par_def(uint32_t p) { return ISMOD(p) ? MOD_DEF[(p - P_M0) / 2u][(p - P_M0) & 1u] : PAR[p].def; }
+static void choir_jobs(void)             /* CHOIR leaves tilt or height free: it starts with a job, to be heard at once */
+{
+    const uint32_t vol = set.mode == M_HAND ? SRC_OPEN : SRC_MAIN;
+    if (choir() && !P(P_M0) && !P(P_M0 + 1)) {
+        const int bright = vol != SRC_MAIN && P(P_M0 + 2 * vol) == D_VOL && P(P_VOICE) != V_SINE;
+        set.p[P_M0] = bright ? D_BRIGHT : D_VOL, set.p[P_M0 + 1] = bright ? 60 : 70, set.own |= 2u;
+    } else if (!choir() && set.own & 2u) {
+        set.p[P_M0] = D_NONE, set.p[P_M0 + 1] = 0, set.own &= (uint8_t)~2u;
+    }
+}
 static void sound_load(uint32_t s)
 {
     uint32_t p, i;
+    if (set.own & 1u)                    /* (CHOIR came with the last sound, and goes with it. Chosen by hand it stays) */
+        set.p[P_BY] = 0;
+    set.own = 0;
+    for (i = 0; i < 20u && SOUND[s].set[i][0] >= 0; i++)
+        if (SOUND[s].set[i][0] == P_BY && P(P_BY) != 2)
+            set.own = 1;
     for (p = 0; p < P_N; p++) {
         for (i = 0; i < sizeof MINE && MINE[i] != p; i++)
             ;
         if (i == sizeof MINE)
             set.p[p] = par_def(p);
     }
-    for (i = 0; i < 18u && SOUND[s].set[i][0] >= 0; i++)
+    for (i = 0; i < 20u && SOUND[s].set[i][0] >= 0; i++)
         set.p[SOUND[s].set[i][0]] = SOUND[s].set[i][1];
     set.sound = (uint8_t)s;
+    choir_jobs();
     set_dirty = 1;
 }
 static void defaults(void)
@@ -551,7 +649,7 @@ static void defaults(void)
         set.p[p] = par_def(p);
     for (p = 0; p < 2u; p++)
         set.lo[p] = LO_DEF[p], set.hi[p] = HI_DEF[p];
-    set.magic = SET_MAGIC, set.ver = SET_VER, set.n = P_N, set.mode = M_WAND, set.same = 0;
+    set.magic = SET_MAGIC, set.ver = SET_VER, set.n = P_N, set.mode = M_WAND, set.same = 0, set.own = 0, set.build = TW_BUILD;
     sound_load(0);
     set_dirty = 0;
 }
@@ -559,11 +657,16 @@ void app_init(void)
 {
     uint32_t p;
     int32_t lo, hi;
-    _Static_assert(P_N <= 64, "set.p has 64 places");
+    _Static_assert(P_N <= 127, "set.p has 128 places, and USB counts them in 7 bits");
     air_init();
-    if (plat_store_load(OBJ_SET, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC || set.ver != SET_VER || set.n > 64u || set.mode >= M_N ||
-        set.sound >= NSOUND) {
+    const int got = plat_store_load(OBJ_SET, &set, sizeof set);
+    if (got != (int)sizeof set || set.magic != SET_MAGIC || set.ver != SET_VER || set.n > P_N || set.mode >= M_N || set.sound >= NSOUND || set.build != TW_BUILD) {
+        /* none, or another build's: every build starts afresh. The size of the print and the color stay, for whoever needs them to read it */
+        const int old = got >= 24 + 2 * (P_COLOR + 1) && set.magic == SET_MAGIC && set.n > P_COLOR && set.n <= 127u;
+        const int16_t big = set.p[P_PRINT], col = set.p[P_COLOR];
         defaults();
+        if (old && big >= 0 && big <= PAR[P_PRINT].hi && col >= 0 && col <= PAR[P_COLOR].hi)
+            set.p[P_PRINT] = big, set.p[P_COLOR] = col;
     } else {
         for (p = 0; p < P_N; p++) {      /* a control newer than the save, or a value out of its range: its start */
             par_range(p, &lo, &hi);
@@ -584,14 +687,14 @@ void app_init(void)
 /* ---------------------------------------------------------------------------------------- words and screens --- */
 #define NONE 255u
 typedef struct { const char *name; uint8_t btn, k[4]; } page_t;
-enum { PG_HOME, PG_SOUND, PG_NOTES, PG_GLIDE, PG_REACH, PG_FADE, PG_VIB, PG_CTL, PG_FX, PG_PHONE, PG_ARP, PG_ATIME, PG_AMIX, PG_AAIR, PG_N };
+enum { PG_HOME, PG_SOUND, PG_NOTES, PG_GLIDE, PG_REACH, PG_FADE, PG_VIB, PG_CTL, PG_FX, PG_PHONE, PG_ARP, PG_ATIME, PG_AMIX, PG_AAIR, PG_CHOIR, PG_OUT, PG_MOUTH, PG_N };
 static const page_t PAGE[PG_N] = {
     {"PLAY", B_HOME, {P_VOICE, P_RANGE, P_SCALE, P_PULL}}, {"SOUND", B_HOME, {P_BRIGHT, P_VOWEL, P_DRIVE, P_KEYS}},
     {"NOTES", B_EDIT, {P_KEY, P_OCT, P_SCALE, P_PULL}}, {"GLIDE", B_EDIT, {P_GLUP, P_GLDN, P_CURVE, P_DIR}}, {"REACH", B_EDIT, {P_RESP, P_BY, NONE, NONE}},
     {"FADE", B_ENV, {P_VOLW, P_RISE, P_FALL, P_KEYS}}, {"VIBRATO", B_LFO, {P_VMODE, P_VDEPTH, P_VRATE, P_VWAIT}}, {"MOD MATRIX", B_LFO, {NONE, NONE, NONE, NONE}},
     {"ECHO + SPACE", B_FX, {P_ECHO, P_ETIME, P_SPACE, P_SHIM}}, {"PHONE + SCREEN", B_GLO, {P_PRINT, P_COLOR, NONE, NONE}},
     {"ARPEGGIO", B_ARP, {P_APAT, P_ASPD, P_ACHD, P_AOCT}}, {"ARP TIME", B_ARP, {P_ATMP, P_ALEN, P_ASWG, P_ARHY}}, {"ARP MIX", B_ARP, {P_ALEV, P_ALEAD, P_ARING, P_AACC}},
-    {"ARP AIR", B_ARP, {P_AAIR, NONE, NONE, NONE}},
+    {"ARP AIR", B_ARP, {P_AAIR, NONE, NONE, NONE}}, {"CHOIR", B_HOME, {P_BY, P_CCHD, P_CSPR, P_CHOLD}}, {"PUNCH", B_FX, {P_PUNCH, NONE, NONE, NONE}}, {"MOUTH", B_HOME, {P_VOWEL, P_SIZE, P_WHISP, P_BLEND}},
 };
 static struct {
     char msg[2][24];
@@ -688,7 +791,7 @@ static void pval(uint32_t p, char *t)
         return;
     }
     switch (PAR[p].fmt) {
-    case F_LIST: cat(t, p == P_BY && (!v || set.mode == M_MINI) ? src_name(SRC_MAIN) : PAR[p].list[v]); break;
+    case F_LIST: cat(t, p == P_BY && (!v || (v == 1 && set.mode == M_MINI)) ? src_name(SRC_MAIN) : PAR[p].list[v]); break;
     case F_PCT: if (v) { num(v, t); cat(t, "%"); } else cat(t, "OFF"); break;
     case F_MS:
         if (v >= 1000) { num(v / 1000, t); cat(t, "."); num(v % 1000 / 100, t); cat(t, " S"); }
@@ -703,13 +806,22 @@ static void pval(uint32_t p, char *t)
 /* a control turned: large, for a moment, wherever it is; and why it can't be heard now, if it can't */
 static const char *idle(uint32_t p)
 {
-    if (p == P_BY && set.mode == M_MINI) return "MINI PLAYS BY HEIGHT";
-    if (by_keys()) {                     /* what only the hand's own notes use; the scale and the fades serve an arpeggio too */
+    if ((p == P_CCHD || p == P_CSPR || p == P_CHOLD) && !choir()) return "KNOB 1: CHOOSE CHOIR";
+    if (p == P_CSPR && !P(P_CCHD)) return "FOR ONE KEY CHORDS";
+    if (choir()) {
+        if (p == P_RANGE || p == P_MRANGE || p == P_PULL || p == P_CURVE) return "THE KEYS PLAY THE NOTES";
+        if ((p == P_SCALE || p == P_KEY) && !P(P_CCHD) && !P(P_APAT)) return "THE KEYS PLAY THE NOTES";
+        if (p == P_KEY && (P(P_SCALE) < 2 || P(P_SCALE) == SCALE_N - 1)) return "CHOOSE A SCALE FIRST";
+        if ((p == P_KEYS || p == P_CCHD || p == P_CSPR || p == P_GLUP || p == P_GLDN) && P(P_APAT) && !P(P_ALEAD)) return "THE ARP PLAYS THE CHORD";
+    }
+    if (by_keys() && !choir()) {         /* what only the hand's own notes use; the scale and the fades serve an arpeggio too */
         if (p == P_RANGE || p == P_PULL || p == P_CURVE || p == P_GLUP || p == P_GLDN || p == P_VOLW || p == P_VOLH)
             return "THE KEYS PLAY THE NOTES";
         if (!P(P_APAT) && (p == P_SCALE || p == P_KEY || p == P_RISE || p == P_FALL)) return "THE KEYS PLAY THE NOTES";
     }
     if (p == P_VOWEL && P(P_VOICE) != V_SINGER) return "ONLY SINGER HAS VOWELS";
+    if ((p == P_SIZE || p == P_WHISP || p == P_BLEND) && P(P_VOICE) != V_SINGER) return "ONLY SINGER HAS A MOUTH";
+    if (p == P_BLEND && P(P_APAT) && choir() && !P(P_ALEAD)) return "THE ARP PLAYS THE CHORD";
     if (p == P_BRIGHT && P(P_VOICE) == V_SINE) return "A SINE HAS NO BRIGHTNESS";
     if (p == P_PULL && P(P_SCALE) == 0) return "CHOOSE A SCALE FIRST";
     if (p == P_SHIM && !P(P_SPACE)) return "NEEDS SOME SPACE";
@@ -728,8 +840,14 @@ static void turn(uint32_t p, int32_t e)
     if (ISMOD(p) && !((p - P_M0) & 1u) && P(p) == D_NONE && e > 0 && !P(p + 1u))
         set.p[p + 1u] = 40;              /* a first job starts with enough to hear */
     set.p[p] = (int16_t)clamp((P(p) / s + e) * s, lo, hi);
+    if (p == P_BY && set.mode == M_MINI && P(p) == 1)
+        set.p[p] = e > 0 ? 2 : 0;        /* (MINI has two: its own height, and CHOIR) */
     if (p == P_BY && ui.page == PG_CTL)
         ui.src = SRC_MAIN;               /* (the row it's about) */
+    if (p == P_BY)
+        set.own &= (uint8_t)~1u, choir_jobs();
+    if (p == P_M0 || p == P_M0 + 1)
+        set.own &= (uint8_t)~2u;         /* (yours now) */
     set_dirty = 1;
     ui.big = 1;
     ui.big_p = ui.knob_p = (uint8_t)p;
@@ -765,6 +883,37 @@ static void page_set(uint32_t p)
         ann_say(PAGE[p].name, 0, ANN_NOW);
 }
 
+static uint32_t chord_keys(void)         /* the chord's notes as keys, to light: a note past either end by octaves */
+{
+    uint32_t i, m = 0;
+    for (i = 0; i < chord_n; i++) {
+        int32_t k = (int32_t)chord[i] - key_note(0);
+        for (; k < 0; k += 12)
+            ;
+        for (; k >= (int32_t)NKEYS; k -= 12)
+            ;
+        m |= 1u << k;
+    }
+    return m;
+}
+static void chord_name(char *t)          /* "A MIN 7"; or its notes, "C D G" */
+{
+    static const struct { uint16_t s; const char *n; } SH[] = {{0x091, ""}, {0x089, " MIN"}, {0x049, " DIM"}, {0x111, " AUG"}, {0x0A1, " SUS 4"}, {0x085, " SUS 2"}, {0x081, " 5"}, {0x001, ""},
+        {0x891, " MAJ 7"}, {0x491, " 7"}, {0x489, " MIN 7"}, {0x449, " MIN 7 B5"}, {0x889, " MIN MAJ7"}, {0x249, " DIM 7"}, {0x095, " ADD 9"}, {0x08D, " MIN ADD9"}, {0x08B, " MIN ADDB9"}, {0x04B, " DIM ADDB9"}, {0x911, " AUG MAJ7"}, {0x291, " 6"}};
+    uint32_t i, k, r, s;
+    for (k = 0; k < chord_n + 1u; k++) {
+        r = k ? chord[k - 1u] : chord_root;      /* (from the key pressed first; then from each of the others) */
+        for (s = 0, i = 0; i < chord_n; i++)
+            s |= 1u << ((chord[i] + 120u - r) % 12u);
+        for (i = 0; i < sizeof SH / sizeof SH[0]; i++)
+            if (SH[i].s == s) {
+                cat(t, NOTE[r % 12u]), cat(t, SH[i].n);
+                return;
+            }
+    }
+    for (i = 0; i < chord_n; i++)
+        cat(t, i ? " " : ""), cat(t, NOTE[chord[i] % 12u]);
+}
 static uint32_t in_btn(void), in_keys(void);      /* the panel, or a computer testing it (remote.inc) */
 static int32_t in_enc(int k);
 static int testing(int what);
@@ -795,14 +944,17 @@ static void input(void)
         for (s = 0; s < PG_N && PAGE[s].btn != k; s++)
             ;
         if (s < PG_N) {                  /* a page's button: its first page, then the next each press */
-            uint32_t q = ui.page + 1u;
+            uint32_t q = ui.page;
+            do                           /* the next page of this button, and round again */
+                q = (q + 1u) % PG_N;
+            while (PAGE[q].btn != k);
             if (k == B_ARP && !arp_was) {    /* off: it starts, on its first page */
                 page_set(PG_ARP);
                 set.p[P_APAT] = arp_last ? arp_last : ARP_UP, set_dirty = 1;
                 app_say("ARPEGGIO", "ON");
                 continue;
             }
-            page_set(PAGE[ui.page].btn == k && q < PG_N && PAGE[q].btn == k ? q : s);
+            page_set(PAGE[ui.page].btn == k ? q : s);
         } else if (k == B_SEL) {
             mode_set((set.mode + 1u) % M_N, 1);
         } else if (k == B_PLAY && btn >> B_ARP & 1u) {   /* ARP held, PLAY tapped in time: the tempo (Subtract 101's) */
@@ -894,7 +1046,7 @@ static void input(void)
     (void)t;
     s = 1u << PAGE[ui.page].btn;
     plat_glow(1);
-    plat_leds(btn | s | (playing ? 1u << B_PLAY : 0u) | (set.mode != M_WAND ? 1u << B_SEL : 0u) | (set_dirty ? 1u << B_SAVE : 0u) | (ui.teach ? 1u << B_REC : 0u) | (P(P_APAT) ? 1u << B_ARP : 0u), keys);
+    plat_leds(btn | s | (playing ? 1u << B_PLAY : 0u) | (set.mode != M_WAND ? 1u << B_SEL : 0u) | (set_dirty ? 1u << B_SAVE : 0u) | (ui.teach ? 1u << B_REC : 0u) | (P(P_APAT) ? 1u << B_ARP : 0u), choir() ? keys | chord_keys() : keys);
 }
 static void play(void)                   /* the phone or the keys to the pitch: every 4 ms and more, between the frames too */
 {
@@ -933,11 +1085,21 @@ static void fit(int32_t xr, int32_t y, int32_t w, const char *s, uint16_t c)   /
     const felucca_font_t *f = text_w(&FONT_L, s) <= w ? &FONT_L : text_w(&FONT_M, s) <= w ? &FONT_M : &FONT_B;
     cv_text(xr - text_w(f, s), y + (f == &FONT_L ? 0 : f == &FONT_M ? 5 : 9), f, s, c);
 }
+static int32_t in_reach(int32_t q)       /* where note q stands on the ribbon, brought into it by octaves; -1 nowhere */
+{
+    const int32_t span = RANGE_ST[P(RANGE_P)], low = 12 * (P(P_OCT) + 1) + P(P_KEY);
+    for (; q > low + span; q -= 12)
+        ;
+    for (; q < low; q += 12)
+        ;
+    return q <= low + span ? 8 + (q - low) * 224 / span : -1;
+}
 static const char *advice(void)          /* what to do now, when nothing sounds */
 {
     const uint32_t s = (uint32_t)(set.mode == M_WAND ? P(P_VOLW) : P(P_VOLH));
     if (!playing) return "SOUND IS OFF: PRESS PLAY";
-    if (by_keys()) return "PLAY THE KEYS";
+    if (by_keys() && !choir()) return "PLAY THE KEYS";
+    if (choir() && !chord_n) return "PRESS A KEY FOR A CHORD";
     if (set.mode == M_MINI) return pl.cal != 0.0f ? "HANDS OFF A MOMENT" : pl.here ? 0 : "HAND CLOSE TO THE KEYS";
     if (!phone_near()) return "OPEN THE PHONE PAGE";
     if (!phone_on() || !pl.fresh) return "WAITING FOR THE PHONE";
@@ -1022,6 +1184,9 @@ static void draw_large(uint32_t part)    /* large print, one strip a frame */
         if (part == 1u) {                /* the note as it sounds */
             if (a) {
                 mid(16, text_w(&FONT_M, a) <= 236 ? &FONT_M : &FONT_B, a, C_AMB);
+            } else if (choir()) {
+                t[0] = 0, chord_name(t);
+                mid(12, text_w(&FONT_L, t) <= 236 ? &FONT_L : &FONT_M, t, C_WHITE);
             } else {
                 float n = air_note_now();
                 int32_t c = (int32_t)((n - (float)(int32_t)(n + 0.5f)) * 100.0f);
@@ -1052,8 +1217,12 @@ static void draw_large(uint32_t part)    /* large print, one strip a frame */
                     cv_rect(8 + (int32_t)((q - (float)low) * 224.0f / (float)span) - 5, 50, 11, 6, C_AMB);
             }
             x = 8 + (int32_t)(fm_clampf(air_note_now() - (float)low, 0.0f, (float)span) * 224.0f / (float)span);
-            if (!a)
+            if (!a && !choir())
                 cv_rect(x - 3, 6, 7, 48, C_WHITE);
+            if (choir())
+                for (i = 0; i < chord_n; i++)
+                    if ((x = in_reach(chord[i])) >= 0)
+                        cv_rect(x - 3, 10, 6, 40, C_WHITE);
         } else if (part == 3u) {
             cv_text(8, 0, &FONT_XS, "SOUND", C_GRAY);
             cv_text(8, 14, &FONT_M, SOUND[set.sound].name, C_HI);
@@ -1335,18 +1504,33 @@ int app_expect(const char *what, int *got)
 {
     uint32_t p;
     if (!strcmp(what, "audit")) *got = audit();
+    else if (!strcmp(what, "fresh")) {   /* what is saved, by which build, and what a start makes of it: 0 all as it should be */
+        *got = 0;
+        defaults(), P(P_APAT) = 2, P(P_VOLH) = 2, P(P_PRINT) = 1, P(P_COLOR) = 3, set.hi[1] = 50.0f;
+        plat_store_save(OBJ_SET, &set, sizeof set), app_init();
+        *got |= P(P_APAT) == 2 && P(P_VOLH) == 2 && set.hi[1] == 50.0f ? 0 : 1;      /* this one's own: kept */
+        set.build = TW_BUILD - 1, plat_store_save(OBJ_SET, &set, sizeof set), app_init();
+        *got |= !P(P_APAT) && !P(P_VOLH) && set.hi[1] == HI_DEF[1] && P(P_PRINT) == 1 && P(P_COLOR) == 3 && set.build == TW_BUILD ? 0 : 2;       /* another's: afresh, but print and color */
+        P(P_APAT) = 2, P(P_COLOR) = 2, set.ver = 1, set.n = 64, plat_store_save(OBJ_SET, &set, 156u), app_init();
+        *got |= !P(P_APAT) && P(P_CCHD) == 1 && P(P_PRINT) == 1 && P(P_COLOR) == 2 ? 0 : 4;        /* 0.3's */
+        defaults(), plat_store_save(OBJ_SET, &set, sizeof set);
+    }
     else if (!strcmp(what, "mode")) *got = set.mode;
     else if (!strcmp(what, "page")) *got = ui.page;
     else if (!strcmp(what, "cents")) *got = (int)(air_note_now() * 100.0f + 0.5f);
     else if (!strcmp(what, "level")) *got = (int)(ctl[ctl_i].level * 100.0f + 0.5f);
     else if (!strcmp(what, "bright")) *got = (int)(ctl[ctl_i].bright * 100.0f + 0.5f);
     else if (!strcmp(what, "vowel")) *got = (int)(ctl[ctl_i].vowel * 100.0f + 0.5f);
+    else if (!strcmp(what, "size")) *got = (int)(ctl[ctl_i].size * 100.0f + 0.5f);
     else if (!strcmp(what, "bend")) *got = (int)(ctl[ctl_i].bend * 100.0f + (ctl[ctl_i].bend < 0.0f ? -0.5f : 0.5f));
     else if (!strcmp(what, "space")) *got = (int)(ctl[ctl_i].space * 100.0f + 0.5f);
     else if (!strcmp(what, "roll")) *got = (int)(pl.src[SRC_ROLL] * 100.0f);
     else if (!strcmp(what, "side")) *got = (int)(pl.src[SRC_SIDE] * 100.0f);
     else if (!strcmp(what, "key0")) *got = (int)(ctl[ctl_i].held[0] & 0x7Fu);
     else if (!strcmp(what, "bykeys")) *got = by_keys();
+    else if (!strcmp(what, "chord")) *got = (int)chord_n;
+    else if (!strncmp(what, "chord", 5) && what[5] >= '0' && what[5] < '4') *got = chord[what[5] - '0'];
+    else if (!strncmp(what, "voice", 5) && what[5] >= '0' && what[5] < '4') *got = (int)(ctl[ctl_i].held[what[5] - '0'] & 0x17Fu);
     else if (!strcmp(what, "vib")) *got = (int)(ctl[ctl_i].vib_st * 100.0f + 0.5f);
     else if (!strcmp(what, "field")) *got = pl.field;
     else if (!strcmp(what, "sound")) *got = set.sound;

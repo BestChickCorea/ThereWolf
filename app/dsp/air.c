@@ -72,7 +72,7 @@ LOOP float soft(float x) { x = fm_clampf(x, -3.0f, 3.0f); return x * (27.0f + x 
 static const float FORM[5][3] = {{730, 1090, 2440}, {530, 1840, 2480}, {290, 2250, 3010}, {500, 850, 2410}, {320, 800, 2240}};
 static const float FLEV[5][3] = {{1.0f, 0.55f, 0.12f}, {1.0f, 0.40f, 0.18f}, {1.0f, 0.22f, 0.16f}, {1.0f, 0.42f, 0.06f}, {1.0f, 0.25f, 0.04f}};
 
-typedef struct { float g, k, a1, a2, a3, fg[3], fk[3], fl[3], idx, bright, src, even; int32_t voice; } tone_t;
+typedef struct { float g, k, a1, a2, a3, fg[3], fk[3], fl[3], idx, bright, src, even, breath; int32_t voice; } tone_t;
 
 /* How much each voice is turned up or down, so that they are all about as loud to the ear (measured: tests/engine/air_test.c) */
 static const float EVEN[V_N] = {0.89f, 0.76f, 1.38f, 1.0f, 0.82f, 1.24f};
@@ -99,13 +99,19 @@ static float singer_even(const tone_t *t, const float *f, float hz)
     }
     return fm_clampf(0.5f * fm_exp2f(-0.48f * fm_log2f(pw)), 0.1f, 3.5f);
 }
-static void tone_set(tone_t *t, const air_ctl_t *c, float hz)
+/* who: the keys' voices 0..3, each with a mouth a little of its own (BLEND); 4 the others */
+static const float OWN_V[5] = {0.0f, 0.20f, -0.16f, 0.36f, 0.0f}, OWN_S[5] = {0.16f, -0.05f, 0.06f, -0.16f, 0.0f};
+static void tone_set(tone_t *t, const air_ctl_t *c, float hz, uint32_t who)
 {
-    float fc = hz * fm_exp2f(0.6f + 4.6f * c->bright), v = fm_clampf(c->vowel, 0.0f, 1.0f) * 4.0f, fo[3];
-    int32_t i = (int32_t)v, k;
+    float fc = hz * fm_exp2f(0.6f + 4.6f * c->bright), v = c->vowel + c->blend * OWN_V[who], fo[3], big;
+    int32_t i, k;
+    v = v > 1.0f ? 2.0f - v : v < 0.0f ? -v : v;     /* (past the last vowel: back again) */
+    v *= 4.0f, i = (int32_t)v;
     if (i > 3)
         i = 3;
     v -= (float)i;
+    big = fm_exp2f((0.5f - c->size) * 1.1f - c->blend * OWN_S[who]);     /* a longer throat, lower formants */
+    t->breath = c->voice == V_SINGER ? fm_clampf(c->whisper, 0.0f, 1.0f) : 0.0f;
     fc = fm_clampf(fc, 60.0f, 15000.0f);
     t->voice = c->voice;
     t->bright = c->bright;
@@ -118,6 +124,7 @@ static void tone_set(tone_t *t, const air_ctl_t *c, float hz)
     t->idx = c->bright * c->bright * 0.55f * fm_clampf(900.0f / hz, 0.15f, 1.0f);   /* (less FM up high: no aliasing) */
     for (k = 0; k < 3; k++) {
         float f = FORM[i][k] + (FORM[i + 1][k] - FORM[i][k]) * v, w;
+        f *= big;
         f = f < hz ? hz : f;                         /* (a singer above the first formant opens to the note) */
         fo[k] = f;
         w = fm_tanf(3.14159265f * f / AIR_SR);
@@ -132,6 +139,8 @@ static void vox_run(vox_t *x, const tone_t *t, float inc, float lv, float *out, 
 {
     float p = x->p, p2 = x->p2, p3 = x->p3, ic = x->inc, l = x->lv, z1 = x->lp1, z2 = x->lp2, tl = x->t;
     const float to = lv * t->even, dn = 1.0f / (float)n, di = (inc - ic) * dn, dl = (to - l) * dn;
+    const float brk = 2.6f / t->even;    /* (breath is as loud on every note already) */
+    static uint32_t nz = 1;
     uint32_t i;
     int32_t k;
     if (l < 1e-5f && to < 1e-5f) {
@@ -151,7 +160,13 @@ static void vox_run(vox_t *x, const tone_t *t, float inc, float lv, float *out, 
             p2 = wrap(p2 + ic * 1.0035f), p3 = wrap(p3 + ic * 0.9968f);
             s = 0.42f * (saw(p, ic) + saw(p2, ic * 1.0035f) + saw(p3, ic * 0.9968f));
             break;
-        case V_SINGER: s = saw(p, ic); tl += t->src * (s - tl); s = tl; break;
+        case V_SINGER:
+            s = saw(p, ic); tl += t->src * (s - tl); s = tl;
+            if (t->breath > 0.0f) {      /* air through the same mouth */
+                nz = nz * 1664525u + 1013904223u;
+                s = s * (1.0f - t->breath * t->breath) + (float)(int32_t)nz * (1.0f / 2147483648.0f) * t->breath * (2.0f - t->breath) * brk;
+            }
+            break;
         case V_GLASS: p2 = wrap(p2 + ic * 3.0f), s = sine(wrap(p + 4.0f + t->idx * sine(p2))); break;
         default: { float q = wrap(p + 0.5f); s = 0.5f * (saw(p, ic) - saw(q, ic)); break; }
         }
@@ -189,7 +204,7 @@ static const uint32_t DL[4] = {2129, 2647, 3203, 3881}, AP[2] = {347, 911};
 LOOP int16_t s16(float x) { x = fm_clampf(x, -1.0f, 1.0f) * 32000.0f; return (int16_t)(int32_t)x; }
 
 /* ----------------------------------------------------------------------------------------- the output --- */
-/* From Pleroma's engine (same author, MPL-2.0). The hold: over THR what is loud for longer is turned down, two to one, so a chord with its echo and
+/* From Pleroma's engine (same author, MPL-2.0). The hold: over THR what is loud for longer is turned down, so a chord with its echo and
  * space sits beside a single note. The limiter: each 32 frames wait 0.7 ms while the next are looked at, so its gain is down before the
  * peak comes. Between two marks it goes in a line, and each mark is low enough for the frames on both its sides: nothing passes CEIL */
 #define STEP 32u                         /* (a render's length is a multiple of it) */
@@ -197,16 +212,18 @@ LOOP int16_t s16(float x) { x = fm_clampf(x, -1.0f, 1.0f) * 32000.0f; return (in
 #define CEIL 0.89f
 static float wl[STEP], wr[STEP], c_env, c_gain = 1.0f, lim = 1.0f, l_need = 1.0f, l_low = 1.0f;
 float air_held_back(void) { const float x = l_low; l_low = 1.0f; return x; }
-static void level(float *l, float *r)
+float air_hold_now(void) { return c_gain; }
+static void level(float *l, float *r, float punch)
 {
+    const float by = 0.9f * fm_clampf(punch * 1.111f, 0.0f, 1.0f), thr = THR - (punch > 0.5f ? (punch - 0.5f) * 4.0f : 0.0f);
     float ms = 0.0f, top = 0.0f, to, d, need;
     uint32_t i;
     for (i = 0; i < STEP; i++)
         ms += l[i] * l[i] + r[i] * r[i];
     ms *= 0.5f / (float)STEP;
     c_env += (ms > c_env ? 0.06f : 0.004f) * (ms - c_env);           /* 12 ms up, 180 ms down */
-    to = 0.5f * fm_log2f(c_env + 1e-9f) - THR;
-    to = to > 0.0f ? fm_exp2f(-0.5f * to) : 1.0f;
+    to = 0.5f * fm_log2f(c_env + 1e-9f) - thr;       /* over thr it is turned down; what that takes at THR is given back to all */
+    to = fm_exp2f(by * ((THR - thr) - (to > 0.0f ? to : 0.0f)));
     d = (to - c_gain) * (1.0f / (float)STEP);
     for (i = 0; i < STEP; i++) {
         c_gain += d;
@@ -292,6 +309,17 @@ static float arp_by(const air_ctl_t *c, int32_t i, int32_t cn)
             if (in_scale(s, ++n, c->arp.key))
                 k--;
     return (float)(n - r + 12 * (i / cn));
+}
+int air_chord(uint32_t scale, int32_t key, float root, int32_t chord, float *by)
+{
+    air_ctl_t t;
+    int32_t i, n;
+    t.arp.chord = chord, t.arp.scale = scale, t.arp.key = key, t.arp.root = root;
+    for (n = 0; n < 5 && CHORD[chord][n] >= 0; n++)
+        ;
+    for (i = 0; i < n; i++)
+        by[i] = arp_by(&t, i, n);
+    return n;
 }
 LOOP int32_t arp_all(const air_ctl_t *c, int32_t *cn)
 {
@@ -411,7 +439,7 @@ static void arp_run(float *l, uint32_t n, const air_ctl_t *c, float v, float lev
             if (free_ && on)                         /* no scale: the chord slides with the hand */
                 an[k].note = c->arp.root + an[k].by;
             hz = fm_clampf(440.0f * fm_exp2f((an[k].note + v - 69.0f) / 12.0f), 16.0f, 9000.0f);
-            tone_set(&t, c, hz);
+            tone_set(&t, c, hz, 4u);
             vox_run(&av[k], &t, hz / AIR_SR, an[k].env * an[k].amp * lev * c->arp.level * 0.5f, l + at, (uint32_t)seg);
         }
         arp.to -= seg;
@@ -461,24 +489,25 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
     vib_ph = wrap(vib_ph + c->vib_hz * dt);
     v = c->bend + c->vib_st * sine(vib_ph);
     hz = fm_clampf(440.0f * fm_exp2f((a_note + v - 69.0f) / 12.0f), 16.0f, 9000.0f);
-    tone_set(&t, c, hz);
-    vox_run(&vx[0], &t, hz / AIR_SR, lev * 0.5f * (c->arp.pat ? c->arp.lead : 1.0f), l, n);
+    tone_set(&t, c, hz, 4u);
+    vox_run(&vx[0], &t, hz / AIR_SR, lev * 0.5f * (c->choir ? 0.0f : c->arp.pat ? c->arp.lead : 1.0f), l, n);
     arp_run(l, n, c, v, lev);
     for (k = 0; k < AIR_KEYS; k++) {
         const uint32_t h = c->held[k], on = h >> 8 & 1u;
-        if (on && k_env[k] < 0.002f)
-            vx[k + 1u].inc = 440.0f * fm_exp2f(((float)(h & 127u) - 69.0f) / 12.0f) / AIR_SR;
-        if (on)
-            k_note[k] = (float)(h & 127u);
-        k_env[k] = step(k_env[k], on ? 1.0f : 0.0f, on ? 0.012f : 0.12f, dt);
+        const float want = (float)(h & 127u);
+        if (on && (k_env[k] < 0.002f || (c->choir && lev < 0.003f)))
+            vx[k + 1u].inc = 440.0f * fm_exp2f((want - 69.0f) / 12.0f) / AIR_SR, k_note[k] = want;
+        if (on)                          /* (a choir that is singing slides from chord to chord) */
+            k_note[k] = c->choir ? step(k_note[k], want, (want > k_note[k] ? c->up_s : c->down_s) * 0.33f, dt) : want;
+        k_env[k] = c->choir ? step(k_env[k], on ? 1.0f : 0.0f, on ? 0.05f : c->fall_s * 0.33f, dt) : step(k_env[k], on ? 1.0f : 0.0f, on ? 0.012f : 0.12f, dt);
         if (k_env[k] < 0.0005f && !on) {
             k_env[k] = 0.0f;
             if (vx[k + 1u].lv <= 0.0f)
                 continue;
         }
         hz = fm_clampf(440.0f * fm_exp2f((k_note[k] + v - 69.0f) / 12.0f), 16.0f, 9000.0f);
-        tone_set(&t, c, hz);
-        vox_run(&vx[k + 1u], &t, hz / AIR_SR, k_env[k] * c->keys * 0.32f, l, n);
+        tone_set(&t, c, hz, k);
+        vox_run(&vx[k + 1u], &t, hz / AIR_SR, k_env[k] * c->keys * (c->choir ? 0.45f * lev * (c->arp.pat ? c->arp.lead : 1.0f) : 0.32f), l, n);
     }
     {   /* drive, echo, space */
         const float dg = 1.0f + 7.0f * c->drive * c->drive, dk = 1.0f / (1.0f + 1.6f * c->drive);
@@ -537,5 +566,5 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
         }
     }
     for (i = 0; i + STEP <= n; i += STEP)
-        level(l + i, r + i);
+        level(l + i, r + i, c->punch);
 }

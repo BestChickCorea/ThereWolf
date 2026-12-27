@@ -1,5 +1,14 @@
 An air theremin for the M-VAVE FM-1. Still very new.
 
+### New in 0.4.0: CHOIR
+
+- **Hold a chord on the keys, and your hand sings it,** with any of the six voices, in WAND, HAND and MINI. No hand, no sound. One chord melts into the next.
+- One key plays a whole chord from your scale. The chord stays when you let go, and its keys light up. The screen names it.
+- Two new sounds to start from: MOON CHOIR and TIDE.
+- **SINGER is a mouth.** In HAND, opening your hand moves its vowel. A new page, MOUTH, has SIZE (a child to a giant), WHISPER, and BLEND, for how differently a choir's four singers hold their mouths. SIZE and WHISPER can go on your hand too.
+- PUNCH, a compressor with one knob: FX, twice.
+- **Every new build starts fresh,** with its own settings and not the ones saved by the build before. The print size and color stay.
+
 ### New in 0.3.1: clean and even
 
 - **No more distortion on loud notes.** SINGER, SLOW HOWL and CLASSIC with a chord held were the worst. A limiter now turns a peak down just before it comes, and the echo no longer cuts off loud sounds. DRIVE still growls when you ask it to.
@@ -70,7 +79,7 @@ In the simulator, 3,588 comparisons of the sound found no lit control that does 
 
 ### Files
 
-- `therewolf-0.3.1.fwsc`: the firmware, for the installer page or M-Flasher.
+- `therewolf-0.4.0.fwsc`: the firmware, for the installer page or M-Flasher.
 - `ThereWolf.Installer.html`: the installer page with the firmware inside. It opens from disk in Chrome or Edge.
 - `licences.zip`, `compiler.txt`, `firmware.json`, `SHA256SUMS`: the licences, what built it, what firmware hubs read, and each file's hash.
 
