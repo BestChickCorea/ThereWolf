@@ -1,0 +1,138 @@
+# SPDX-License-Identifier: MPL-2.0
+# ThereWolf's release: built from source on GitHub by the shared FM-1 builder, its files signed with where they came
+# from, so anyone can check they were built from this source. As Hivegrind FM1's (from fm1-base's template).
+#
+# To release X.Y.Z: set APP_VERSION in app/app.h to it, write docs/release-notes.md, try that build on an FM-1, then publish
+# a release with the new tag vX.Y.Z and no files on GitHub's own page (or git tag vX.Y.Z && git push origin vX.Y.Z): the
+# files and the notes are put into it some minutes later. "Run workflow" on the Actions page is a trial: it builds and tests,
+# and releases nothing. The web site is put up separately (tools/publish_pages.sh).
+name: Build and attest firmware
+
+on:
+  push:
+    tags: ['v[0-9]*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: therewolf-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1 (the notes are in it)
+        with:
+          persist-credentials: false
+      - name: Prepare a draft without replacing a public release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: ThereWolf
+        run: |
+          set -euo pipefail
+          test -s docs/release-notes.md             # (checked in a trial run too)
+          if [[ "$GITHUB_REF" != refs/tags/* ]]; then exit 0; fi
+          version=${GITHUB_REF_NAME#v}
+          # X.Y or X.Y.Z. The package's identity is FM-1_616XXYYZZ from those numbers, so each release must raise
+          # them, or installers see no newer version
+          [[ "$version" =~ ^[0-9]{1,2}\.[0-9]{1,2}(\.[0-9]{1,2})?$ ]] || { echo "Use vX.Y or vX.Y.Z"; exit 1; }
+          ident() { local v=${1#v}; v=${v%%-*}; IFS=. read -r a b c <<< "$v"; printf '%02d%02d%02d' "$((10#$a))" "$((10#$b))" "$((10#${c:-0}))"; }
+          last=$(gh api "repos/$GH_REPO/releases" --jq '[.[] | select(.draft | not)][0].tag_name // ""')
+          if [[ -n "$last" && "$last" != "$GITHUB_REF_NAME" && ! "$(ident "$GITHUB_REF_NAME")" > "$(ident "$last")" ]]; then
+            echo "Identity $(ident "$GITHUB_REF_NAME") is not above $last's $(ident "$last")"; exit 1
+          fi
+          if state=$(gh release view "$GITHUB_REF_NAME" --json isDraft,assets --jq '"\(.isDraft) \(.assets | length)"'); then
+            # a draft, or one just made by hand on GitHub's page, with nothing in it yet
+            [[ "$state" == true* || "$state" == "false 0" ]] || { echo 'Refusing to rebuild a public release'; exit 1; }
+            gh release edit "$GITHUB_REF_NAME" --title "$TITLE $version" --notes-file docs/release-notes.md
+          else
+            # the notes: docs/release-notes.md (what was tested on an FM-1 and what was not: fill it in
+            # before tagging), then GitHub's list of changes
+            gh release create "$GITHUB_REF_NAME" --verify-tag --draft \
+              --title "$TITLE $version" --notes-file docs/release-notes.md --generate-notes
+          fi
+
+  firmware:
+    needs: prepare
+    uses: zvenson/fm1-build/.github/workflows/build.yml@v1
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    with:
+      sdk: true
+      build: |
+        set -euo pipefail
+        pkg=therewolf
+        # the fonts' OpenType features (base/tools/gen_font.py): Pillow's raqm, which loads the system's FriBiDi
+        sudo apt-get install -y -qq libfribidi0
+        python3 -c "from PIL import features; assert features.check('raqm'), 'Pillow without raqm'"
+        # the emulator and the site: Zig as PyPI has it, and segno for the QR code
+        python3 -m pip install -q ziglang==0.17.0.post0 segno==1.6.6
+        printf '#!/bin/sh\nexec python3 -m ziglang "$@"\n' > "$RUNNER_TEMP/zig" && chmod +x "$RUNNER_TEMP/zig"
+        export ZIG="$RUNNER_TEMP/zig"
+        # the pages' tests drive the runner's own Chrome
+        mkdir -p "$RUNNER_TEMP/pw"
+        PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund --silent playwright@1.63.0
+        export PLAYWRIGHT_FROM="$RUNNER_TEMP/pw/x.js" CHROME=/usr/bin/google-chrome
+        # the compiler, pinned by release and SHA-256 in tools/pi32v2.lock
+        export "$(tools/setup_open_tc.sh)"
+        version=$(sed -n 's/^#define APP_VERSION "\(.*\)"/\1/p' app/app.h)
+        if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+          [ "$version" = "${GITHUB_REF_NAME#v}" ] || { echo "app/app.h says $version, the tag $GITHUB_REF_NAME"; exit 1; }
+        fi
+        # everything, its tests in the middle: it stops if one fails
+        ./build.sh
+        python3 -m http.server -d build/pages 8790 --bind 127.0.0.1 > /dev/null 2>&1 & served=$!
+        sleep 2; node tests/site.mjs http://localhost:8790/; kill $served
+        out=build/release-assets
+        mkdir -p $out/licences
+        cp app/build/$pkg.fwsc "$out/$pkg-$version.fwsc"
+        cp "dist/ThereWolf Installer.html" $out/ThereWolf.Installer.html
+        cp app/build/firmware.json $out/
+        # the licences (ours, fm1-base's and felucca-bsp's, the SDK files' Apache-2.0) and the compiler that built it
+        cp LICENSE $out/licences/LICENSE-therewolf.txt
+        cp base/LICENSE $out/licences/LICENSE-fm1-base.txt
+        cp base/bsp/LICENSE $out/licences/LICENSE-felucca-bsp.txt
+        cp base/LICENSES/Apache-2.0.txt $out/licences/Apache-2.0-AC79-SDK-files.txt
+        cp base/NOTICE $out/licences/NOTICE-fm1-base.txt
+        cp web/fonts/OFL.txt $out/licences/OFL-web-fonts.txt
+        (cd $out/licences && zip -q -r ../licences.zip .) && rm -r $out/licences
+        { echo "source: $GITHUB_SHA"; tools/setup_open_tc.sh --version; } > $out/compiler.txt
+      packages: build/release-assets/*
+
+  verify:
+    needs: firmware
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      attestations: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: build/attested
+      - name: Verify checksums and signed source provenance
+        working-directory: build/attested
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS
+          for package in $(cut -c67- SHA256SUMS); do
+            gh attestation verify "$package" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow zvenson/fm1-build/.github/workflows/build.yml \
+              --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA"
+          done
+      - name: Publish the verified draft
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false
