@@ -317,7 +317,8 @@ static void picture(int32_t H)
             cv_line(134, y + 7, 144, y + 7, tied ? C_HI : me ? C_GRAY : C_DIM), cv_line(141, y + 4, 144, y + 7, tied ? C_HI : me ? C_GRAY : C_DIM), cv_line(141, y + 10, 144, y + 7, tied ? C_HI : me ? C_GRAY : C_DIM);
             if (always(s) && !(d && a)) {      /* (and where that is changed) */
                 cv_text(150, y + 1, &FONT_T, always(s), C_WHITE);
-                cv_text(234 - text_w(&FONT_T, where_set(s)), y + 1, &FONT_T, where_set(s), me ? C_WHITE : C_GRAY);
+                if (where_set(s)[0] != 'K' || me)      /* (KNOB 4 is that on its own row) */
+                    cv_text(234 - text_w(&FONT_T, where_set(s)), y + 1, &FONT_T, where_set(s), me ? C_WHITE : C_GRAY);
                 continue;
             }
             cv_text(150, y + 1, &FONT_T, D_NAME[d], on ? C_HI : C_GRAY);
@@ -423,7 +424,10 @@ static void help(void)                   /* what was just turned, or what the pa
         else if (dead(ui.src)) cat(t, D_NAME[d]), cat(t, " CAN'T BE HEARD NOW: "), cat(t, dead(ui.src)), cat(t, ".");
         else if (shares(ui.src) >= 0) cat(t, src_name(ui.src)), cat(t, " AND "), cat(t, src_name((uint32_t)shares(ui.src))), cat(t, " BOTH MOVE "), cat(t, D_NAME[d]), cat(t, ". THEY ADD UP.");
         else if (ui.src == SRC_KEYS && !pl.field) cat(t, SRC_SAY[ui.src]);
-        else cat(t, src_name(ui.src)), cat(t, a > 0 ? " MORE, " : " MORE, LESS "), cat(t, a > 0 ? "MORE " : ""), cat(t, D_NAME[d]), cat(t, ". "), cat(t, SRC_SAY[ui.src]);
+        else if (two_way(ui.src)) {
+            cat(t, ui.src == SRC_ROLL ? "ROLL " : "GO "), cat(t, same_way(ui.src) ? "EITHER WAY: " : "RIGHT: "), cat(t, a > 0 ? "MORE " : "LESS "), cat(t, D_NAME[d]);
+            cat(t, same_way(ui.src) ? "." : a > 0 ? ". LEFT: LESS." : ". LEFT: MORE."), cat(t, same_forced(ui.src) ? "" : " KNOB 4 CHANGES THE LEFT.");
+        } else cat(t, src_name(ui.src)), cat(t, a > 0 ? " MORE, " : " MORE, LESS "), cat(t, a > 0 ? "MORE " : ""), cat(t, D_NAME[d]), cat(t, ". "), cat(t, SRC_SAY[ui.src]);
         s = t, c = C_AMB;
     } else if (ui.t_knob && (int32_t)(now - ui.t_knob) < 4000 && ui.knob_p != NONE) {
         const uint32_t p = ui.knob_p;
@@ -489,6 +493,8 @@ static void draw_page(uint32_t part)     /* one strip a frame */
             t[0] = 0;
             if (ui.page == PG_CTL && i == 0u) {
                 cell(x, 56, 50, "FROM", src_name(ui.src), 0, 0, 0, lit && ui.knob_p == NONE, 0, -1.0f, 0);
+            } else if (ui.page == PG_CTL && i == 3u && two_way(ui.src)) {
+                cell(x, 56, 50, "LEFT DOES", same_way(ui.src) ? "THE SAME" : "OPPOSITE", 0, 0, 0, 0, same_forced(ui.src), -1.0f, 0);
             } else if (ui.page == PG_PHONE && i == 3u) {
                 info(3, t), cell(x, 56, 50, "ENGINE", t, (int32_t)plat_cpu_pct(), 0, 100, 0, 0, -1.0f, 0);
             } else if ((p = knob(i)) == NONE) {

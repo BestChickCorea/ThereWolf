@@ -17,6 +17,7 @@ tail -1 build/engine.log
 app/build/host/therewolf_host app/tests/basic.txt build > build/test.log || { grep -v "  ok" build/test.log; exit 1; }
 app/build/host/therewolf_host app/tests/arp.txt build > build/arp.log || { grep -v "  ok" build/arp.log; exit 1; }
 app/build/host/therewolf_host app/tests/keys_play.txt build > build/keys_play.log || { grep -v "  ok" build/keys_play.log; exit 1; }
+app/build/host/therewolf_host app/tests/roll.txt build > build/roll.log || { grep -v "  ok" build/roll.log; exit 1; }
 TW_KEYS=tests/data/keys_battery_made.txt app/build/host/therewolf_host app/tests/mini_battery.txt build > build/mini.log || { grep -v "  ok" build/mini.log; exit 1; }
 cat tests/data/keys_battery_made.txt tests/data/keys_usb.txt tests/data/keys_battery_made.txt > build/keys_long.txt
 TW_KEYS=build/keys_long.txt app/build/host/therewolf_host app/tests/mini_test.txt build > build/mini.log || { grep -v "  ok" build/mini.log; exit 1; }

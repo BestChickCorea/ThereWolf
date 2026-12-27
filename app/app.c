@@ -20,7 +20,7 @@ static struct {
     uint16_t ver, n;                     /* the layout's number, and how many values p has */
     float lo[2], hi[2];                  /* each way of playing: where the lowest and the highest note are (degrees, cm) */
     int16_t p[64];
-    uint8_t mode, sound, rsv[2];
+    uint8_t mode, sound, same, rsv;      /* same: bits, SRC_ROLL's and SRC_SIDE's left does what right does. (Was spare, 0) */
 } set;
 static const float LO_DEF[2] = {-45.0f, 18.0f}, HI_DEF[2] = {60.0f, 75.0f};   /* (under ~16 cm a hand no longer fits in the picture) */
 static uint8_t set_dirty;
@@ -385,6 +385,18 @@ static float note_at(float x, uint32_t scale, float *on)     /* the note at plac
     return air_pull((float)(12 * (P(P_OCT) + 1) + P(P_KEY)) + x * (float)RANGE_ST[P(RANGE_P)], scale, P(P_SCALE) == SCALE_N - 1 ? 0 : P(P_KEY), PF(P_PULL), on);
 }
 static float mods[D_N];
+/* roll and side go two ways from the middle. Left does the opposite of right, or the same: chosen, or where there's no less to have */
+static int two_way(uint32_t s) { return s == SRC_ROLL || s == SRC_SIDE; }
+static int room(uint32_t d)              /* the control a job moves, where that is a level of 0 to 100%; or -1 */
+{
+    return d == D_BRIGHT ? P_BRIGHT : d == D_VOWEL ? P_VOWEL : d == D_ECHO ? P_ECHO : d == D_SPACE ? P_SPACE : d == D_SHIM ? P_SHIM : -1;
+}
+static int same_forced(uint32_t s)
+{
+    const uint32_t d = (uint32_t)P(P_M0 + 2 * s);
+    return d == D_VIB || (room(d) >= 0 && P(P_M0 + 2 * s + 1) > 0 && !P((uint32_t)room(d)));
+}
+static int same_way(uint32_t s) { return (set.same >> (s == SRC_SIDE) & 1u) || same_forced(s); }
 static void notes(float dt)
 {
     const int32_t low = 12 * (P(P_OCT) + 1) + P(P_KEY);
@@ -399,14 +411,17 @@ static void notes(float dt)
         mods[s] = 0.0f;
     for (s = 0; s < SRC_N; s++) {
         const uint32_t d = (uint32_t)P(P_M0 + 2 * s);
-        const float a = PF(P_M0 + 2 * s + 1), v = pl.src[s];
+        const float a = PF(P_M0 + 2 * s + 1), v = two_way(s) && same_way(s) ? fm_fabsf(pl.src[s]) : pl.src[s];
         if (d == D_NONE || a == 0.0f || (s == SRC_OPEN && set.mode != M_HAND) || (s == SRC_SIDE && set.mode != M_HAND))
             continue;
         if (s == SRC_MAIN && !pl.t_here)
             continue;                    /* (no hand or phone yet: the keys play as if it had no job) */
         if (d == D_VOL) {                /* volume is taken away, never added: all of it at 1, or at 0 when the amount is negative */
-            const float u = s == SRC_ROLL || s == SRC_SIDE ? 0.5f + 0.5f * v : v;
+            const float u = two_way(s) && !same_way(s) ? 0.5f + 0.5f * v : v;
             vol *= 1.0f - fm_fabsf(a) * (a > 0.0f ? 1.0f - u : u);
+        } else if (room(d) >= 0) {       /* all of the movement is of use: its far end is the amount, or the end of the scale if that's nearer */
+            const float m = a * v, b = PF((uint32_t)room(d)), top = m > 0.0f ? 1.0f - b : b, full = fm_fabsf(a);
+            mods[d] += full > top ? (m > 0.0f ? 1.0f : -1.0f) * fm_fabsf(v) * top : m;
         } else {
             mods[d] += a * (s == SRC_MAIN && d == D_BEND ? 2.0f * v - 1.0f : v);   /* (the middle of the reach is in tune) */
         }
@@ -519,7 +534,7 @@ static void defaults(void)
         set.p[p] = par_def(p);
     for (p = 0; p < 2u; p++)
         set.lo[p] = LO_DEF[p], set.hi[p] = HI_DEF[p];
-    set.magic = SET_MAGIC, set.ver = SET_VER, set.n = P_N, set.mode = M_WAND;
+    set.magic = SET_MAGIC, set.ver = SET_VER, set.n = P_N, set.mode = M_WAND, set.same = 0;
     sound_load(0);
     set_dirty = 0;
 }
@@ -627,7 +642,7 @@ static uint32_t knob(uint32_t k)         /* what knob k does on this page: a par
     if (!src_has(ui.src))
         ui.src = SRC_MAIN;
     if (ui.page == PG_CTL)
-        return k == 1u ? P_M0 + 2u * ui.src : k == 2u ? P_M0 + 2u * ui.src + 1u : k == 3u ? P_BY : NONE;
+        return k == 1u ? P_M0 + 2u * ui.src : k == 2u ? P_M0 + 2u * ui.src + 1u : k == 3u && !two_way(ui.src) ? P_BY : NONE;
     if (p == P_VOLW && set.mode != M_WAND)
         return set.mode == M_HAND ? P_VOLH : NONE;
     return p == P_RANGE ? RANGE_P : p;
@@ -842,6 +857,10 @@ static void input(void)
             ui.t_knob = plat_ms() | 1u, ui.knob_p = NONE;
             if (ann_on())
                 ann_say(src_name(ui.src), 0, ANN_NOW);
+        } else if (ui.page == PG_CTL && k == EN_K4 && two_way(ui.src)) {
+            const uint8_t b = (uint8_t)(1u << (ui.src == SRC_SIDE));
+            set.same = (uint8_t)(e > 0 ? set.same | b : set.same & ~b), set_dirty = 1;
+            app_say("LEFT DOES", same_way(ui.src) ? "THE SAME" : "OPPOSITE");
         } else if ((s = knob(k - EN_K1)) != NONE) {
             turn(s, !ISMOD(s) && PAR[s].fmt == F_LIST ? (e > 0 ? 1 : -1) : e);
         }
@@ -1293,6 +1312,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "bright")) *got = (int)(ctl[ctl_i].bright * 100.0f + 0.5f);
     else if (!strcmp(what, "vowel")) *got = (int)(ctl[ctl_i].vowel * 100.0f + 0.5f);
     else if (!strcmp(what, "bend")) *got = (int)(ctl[ctl_i].bend * 100.0f + (ctl[ctl_i].bend < 0.0f ? -0.5f : 0.5f));
+    else if (!strcmp(what, "space")) *got = (int)(ctl[ctl_i].space * 100.0f + 0.5f);
     else if (!strcmp(what, "key0")) *got = (int)(ctl[ctl_i].held[0] & 0x7Fu);
     else if (!strcmp(what, "bykeys")) *got = by_keys();
     else if (!strcmp(what, "vib")) *got = (int)(ctl[ctl_i].vib_st * 100.0f + 0.5f);
