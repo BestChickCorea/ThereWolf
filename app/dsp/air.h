@@ -23,7 +23,8 @@ typedef struct {
     uint32_t held[AIR_KEYS];             /* a key voice: its MIDI note | 0x100 while held */
 } air_ctl_t;
 void air_init(void);
-void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c);
+void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c);   /* n: a multiple of 32 */
+float air_held_back(void);               /* the limiter's lowest gain since the last call: 1, it had nothing to do */
 void air_hush(void);
 enum { ARP_OFF, ARP_UP, ARP_DOWN, ARP_UPDOWN, ARP_PICK, ARP_RANDOM, ARP_ALL, ARP_N };
 enum { CH_TRIAD, CH_SEVENTH, CH_NINTH, CH_SUS, CH_FIFTHS, CH_OCTAVES, CH_RUN, CH_N };

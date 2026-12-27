@@ -1,6 +1,12 @@
 An air theremin for the M-VAVE FM-1. Still very new.
 
-### New in 0.3.0: the arpeggiator
+### New in 0.3.1: clean and even
+
+- **No more distortion on loud notes.** SINGER, SLOW HOWL and CLASSIC with a chord held were the worst. A limiter now turns a peak down just before it comes, and the echo no longer cuts off loud sounds. DRIVE still growls when you ask it to.
+- **SINGER is as loud on every note.** Some notes used to ring out ten times stronger than others.
+- The six voices, and the ten sounds, are about as loud as each other. Most are a little quieter than in 0.3.0: turn MASTER up.
+
+### From 0.3.0: the arpeggiator
 
 - Press ARP, and your hand carries a whole arpeggio. It is built from your scale, so it fits wherever you move; with no scale the chord slides with your hand.
 - Seven chords, six patterns, up to three octaves, swing, accent, and rhythms such as 3 of 8.
@@ -62,7 +68,7 @@ In the simulator, 3,588 comparisons of the sound found no lit control that does 
 
 ### Files
 
-- `therewolf-0.3.0.fwsc`: the firmware, for the installer page or M-Flasher.
+- `therewolf-0.3.1.fwsc`: the firmware, for the installer page or M-Flasher.
 - `ThereWolf.Installer.html`: the installer page with the firmware inside. It opens from disk in Chrome or Edge.
 - `licences.zip`, `compiler.txt`, `firmware.json`, `SHA256SUMS`: the licences, what built it, what firmware hubs read, and each file's hash.
 

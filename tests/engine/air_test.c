@@ -26,9 +26,16 @@ int main(void)
         float a = rms(L + 32768, 32768), p = 0; for (int i = 0; i < 65536; i++) p = fmaxf(p, fmaxf(fabsf(L[i]), fabsf(R[i])));
         CHECK(a > 0.05f && a < 0.6f && p <= 1.0001f && isfinite(a), "voice %d at %d: rms %f peak %f", v, m, a, p);
         printf("voice %d bright %.1f: %.1f dB\n", v, c.bright, 20 * log10f(a)); }
+    /* as loud from low to high, and as loud as each other: 4 dB over three octaves (the singer rang out by 20), 3 dB between voices */
+    { float mid[V_N]; for (int v = 0; v < V_N; v++) for (int w = 0; w < (v == V_SINGER ? 5 : 1); w++) { float lo = 99, hi = -99, sum = 0; int k = 0;
+        for (int m = 45; m <= 81; m += 3, k++) { c = base(); air_hush(); c.voice = v; c.vowel = w * 0.25f; c.note = (float)m; c.up_s = c.down_s = 0.01f; run(&c, 40960); float a = 20 * log10f(rms(L + 20480, 20480)); lo = fminf(lo, a), hi = fmaxf(hi, a), sum += a; }
+        if (!w) mid[v] = sum / (float)k; CHECK(hi - lo < 4, "voice %d vowel %d: %f dB from its quietest note to its loudest", v, w, hi - lo); printf("voice %d vowel %d: %.1f dB, even within %.1f\n", v, w, sum / k, hi - lo); }
+      for (int v = 0; v < V_N; v++) CHECK(fabsf(mid[v] - mid[0]) < 3, "voice %d is %f dB off the sine", v, mid[v] - mid[0]); }
+    /* one voice alone: the limiter has nothing to do. The most there can be: it never passes the ceiling */
+    for (int v = 0; v < V_N; v++) { c = base(); air_hush(); air_held_back(); c.voice = v; c.echo = 0.15f; c.space = 0.35f; run(&c, 1 << 17); CHECK(air_held_back() > 0.94f, "voice %d alone needs the limiter", v); }
     /* everything at once stays finite and under 1, then dies away */
     c = base(); c.voice = V_STRINGS; c.bright = c.drive = c.echo = c.space = c.shimmer = 1; for (int k = 0; k < 4; k++) c.held[k] = 0x100u | (uint32_t)(48 + 4 * k);
-    for (int s = 0; s < 14; s++) run(&c, 1 << 17); { float p = 0; for (int i = 0; i < 1 << 17; i++) p = fmaxf(p, fabsf(L[i])); CHECK(!bad(L, 1 << 17) && p <= 1.0001f, "all on: %f", p); }
+    for (int s = 0; s < 14; s++) run(&c, 1 << 17); { float p = 0; for (int i = 0; i < 1 << 17; i++) p = fmaxf(p, fabsf(L[i])); CHECK(!bad(L, 1 << 17) && p <= 0.8901f, "all on: %f", p); }
     c.level = 0; memset(c.held, 0, sizeof c.held); for (int s = 0; s < 10; s++) run(&c, 1 << 17); CHECK(rms(L, 1 << 17) < 0.02f, "a tail that doesn't die: %f", rms(L, 1 << 17));
     /* glide: a sine moved an octave has no click; the pitch gets there */
     c = base(); air_hush(); run(&c, 32768); { float a = jump(L + 16384, 16384); c.note = 69; run(&c, 32768); CHECK(jump(L, 32768) < 2.6f * a, "a click in the glide: %f after %f", jump(L, 32768), a); CHECK(fabsf(air_note_now() - 69) < 0.05f, "glide ends at %f", air_note_now()); }

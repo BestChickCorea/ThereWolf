@@ -72,11 +72,36 @@ LOOP float soft(float x) { x = fm_clampf(x, -3.0f, 3.0f); return x * (27.0f + x 
 static const float FORM[5][3] = {{730, 1090, 2440}, {530, 1840, 2480}, {290, 2250, 3010}, {500, 850, 2410}, {320, 800, 2240}};
 static const float FLEV[5][3] = {{1.0f, 0.55f, 0.12f}, {1.0f, 0.40f, 0.18f}, {1.0f, 0.22f, 0.16f}, {1.0f, 0.42f, 0.06f}, {1.0f, 0.25f, 0.04f}};
 
-typedef struct { float g, k, a1, a2, a3, fg[3], fk[3], fl[3], idx, bright, src; int32_t voice; } tone_t;
+typedef struct { float g, k, a1, a2, a3, fg[3], fk[3], fl[3], idx, bright, src, even; int32_t voice; } tone_t;
 
+/* How much each voice is turned up or down, so that they are all about as loud to the ear (measured: tests/engine/air_test.c) */
+static const float EVEN[V_N] = {0.89f, 0.76f, 1.38f, 1.0f, 0.82f, 1.24f};
+/* The singer's own: a note whose harmonics fall on the vowel's formants rings out, 20 dB over one whose fall between them. So its loudness is
+ * worked out, harmonic by harmonic, and most of the difference taken back. f: the formants, Hz */
+static float singer_even(const tone_t *t, const float *f, float hz)
+{
+    const float cut = t->src * AIR_SR / (6.2832f * (1.0f - 0.5f * t->src)), top = f[2] * 1.3f;
+    float pw = 1e-6f, h, fh;
+    int32_t i, k;
+    for (i = 1, h = 1.0f; i <= 32; i++, h += 1.0f) {
+        fh = h * hz;
+        if (i > 1 && fh > top)
+            break;
+        {
+            const float lo = fh / cut, a = 0.2026f / (h * h * (1.0f + lo * lo));       /* a saw's harmonic, after its softening: its power */
+            float sum = 0.0f;
+            for (k = 0; k < 3; k++) {
+                const float d = (fh / f[k] - f[k] / fh) / t->fk[k], l = 3.2f * t->fl[k];
+                sum += l * l / (1.0f + d * d);
+            }
+            pw += a * sum;
+        }
+    }
+    return fm_clampf(0.5f * fm_exp2f(-0.48f * fm_log2f(pw)), 0.1f, 3.5f);
+}
 static void tone_set(tone_t *t, const air_ctl_t *c, float hz)
 {
-    float fc = hz * fm_exp2f(0.6f + 4.6f * c->bright), v = fm_clampf(c->vowel, 0.0f, 1.0f) * 4.0f;
+    float fc = hz * fm_exp2f(0.6f + 4.6f * c->bright), v = fm_clampf(c->vowel, 0.0f, 1.0f) * 4.0f, fo[3];
     int32_t i = (int32_t)v, k;
     if (i > 3)
         i = 3;
@@ -94,20 +119,22 @@ static void tone_set(tone_t *t, const air_ctl_t *c, float hz)
     for (k = 0; k < 3; k++) {
         float f = FORM[i][k] + (FORM[i + 1][k] - FORM[i][k]) * v, w;
         f = f < hz ? hz : f;                         /* (a singer above the first formant opens to the note) */
+        fo[k] = f;
         w = fm_tanf(3.14159265f * f / AIR_SR);
         t->fg[k] = w;
         t->fk[k] = (70.0f + 0.05f * f) / f;
         t->fl[k] = FLEV[i][k] + (FLEV[i + 1][k] - FLEV[i][k]) * v;
     }
+    t->even = c->voice == V_SINGER ? singer_even(t, fo, hz) : EVEN[c->voice];
 }
 /* n samples of one voice added to out; its level and pitch slide to their new places over the block */
 static void vox_run(vox_t *x, const tone_t *t, float inc, float lv, float *out, uint32_t n)
 {
     float p = x->p, p2 = x->p2, p3 = x->p3, ic = x->inc, l = x->lv, z1 = x->lp1, z2 = x->lp2, tl = x->t;
-    const float dn = 1.0f / (float)n, di = (inc - ic) * dn, dl = (lv - l) * dn;
+    const float to = lv * t->even, dn = 1.0f / (float)n, di = (inc - ic) * dn, dl = (to - l) * dn;
     uint32_t i;
     int32_t k;
-    if (l < 1e-5f && lv < 1e-5f) {
+    if (l < 1e-5f && to < 1e-5f) {
         x->inc = inc;
         x->lv = 0.0f;
         return;
@@ -146,7 +173,7 @@ static void vox_run(vox_t *x, const tone_t *t, float inc, float lv, float *out, 
         }
         out[i] += s * l;
     }
-    x->p = p, x->p2 = p2, x->p3 = p3, x->inc = inc, x->lv = lv, x->lp1 = z1, x->lp2 = z2, x->t = tl;
+    x->p = p, x->p2 = p2, x->p3 = p3, x->inc = inc, x->lv = to, x->lp1 = z1, x->lp2 = z2, x->t = tl;
 }
 
 /* ----------------------------------------------------------------------------------------- the effects --- */
@@ -160,6 +187,44 @@ static uint32_t dw;
 static float dlp[4], shp, r_mix, s_mix;
 static const uint32_t DL[4] = {2129, 2647, 3203, 3881}, AP[2] = {347, 911};
 LOOP int16_t s16(float x) { x = fm_clampf(x, -1.0f, 1.0f) * 32000.0f; return (int16_t)(int32_t)x; }
+
+/* ----------------------------------------------------------------------------------------- the output --- */
+/* From Pleroma's engine (same author, MPL-2.0). The hold: over THR what is loud for longer is turned down, two to one, so a chord with its echo and
+ * space sits beside a single note. The limiter: each 32 frames wait 0.7 ms while the next are looked at, so its gain is down before the
+ * peak comes. Between two marks it goes in a line, and each mark is low enough for the frames on both its sides: nothing passes CEIL */
+#define STEP 32u                         /* (a render's length is a multiple of it) */
+#define THR (-1.83f)                     /* log2: -11 dB */
+#define CEIL 0.89f
+static float wl[STEP], wr[STEP], c_env, c_gain = 1.0f, lim = 1.0f, l_need = 1.0f, l_low = 1.0f;
+float air_held_back(void) { const float x = l_low; l_low = 1.0f; return x; }
+static void level(float *l, float *r)
+{
+    float ms = 0.0f, top = 0.0f, to, d, need;
+    uint32_t i;
+    for (i = 0; i < STEP; i++)
+        ms += l[i] * l[i] + r[i] * r[i];
+    ms *= 0.5f / (float)STEP;
+    c_env += (ms > c_env ? 0.06f : 0.004f) * (ms - c_env);           /* 12 ms up, 180 ms down */
+    to = 0.5f * fm_log2f(c_env + 1e-9f) - THR;
+    to = to > 0.0f ? fm_exp2f(-0.5f * to) : 1.0f;
+    d = (to - c_gain) * (1.0f / (float)STEP);
+    for (i = 0; i < STEP; i++) {
+        c_gain += d;
+        l[i] *= c_gain, r[i] *= c_gain;
+        top = fm_maxf(top, fm_maxf(fm_fabsf(l[i]), fm_fabsf(r[i])));
+    }
+    c_gain = to;
+    need = top > CEIL ? CEIL / top : 1.0f;           /* what these frames need; l_need: what the waiting ones do */
+    to = fm_minf(fm_minf(l_need, need), lim + (1.0f - lim) * 0.012f);
+    d = (to - lim) * (1.0f / (float)STEP);
+    for (i = 0; i < STEP; i++) {
+        const float x = l[i], y = r[i];
+        lim += d;
+        l[i] = wl[i] * lim, r[i] = wr[i] * lim;
+        wl[i] = x, wr[i] = y;
+    }
+    lim = to, l_need = need, l_low = fm_minf(l_low, lim);
+}
 
 /* ------------------------------------------------------------------------------------- the arpeggio --- */
 static struct { float env, note, amp, by; int32_t left; } an[AIR_ARP];   /* by: how far above the root; left: samples till it lets go */
@@ -374,6 +439,9 @@ void air_hush(void)
             dl[k][i] = 0.0f;
     for (i = 0; i < 4096u; i++)
         sh[i] = 0.0f;
+    for (i = 0; i < STEP; i++)
+        wl[i] = wr[i] = 0.0f;
+    c_env = 0.0f, c_gain = lim = l_need = 1.0f;
 }
 
 void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
@@ -428,10 +496,10 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
             j = (uint32_t)et;
             f = et - (float)j;
             a = (float)ebuf[(ew - j) & (EN - 1u)], b = (float)ebuf[(ew - j - 1u) & (EN - 1u)];
-            eR = (a + (b - a) * f) * (1.0f / 32000.0f);
-            eL = (float)ebuf[(ew - (j >> 1)) & (EN - 1u)] * (1.0f / 32000.0f);
+            eR = (a + (b - a) * f) * (2.0f / 32000.0f);                /* (kept at half: loud sounds and their repeats have room) */
+            eL = (float)ebuf[(ew - (j >> 1)) & (EN - 1u)] * (2.0f / 32000.0f);
             elp += 0.35f * (eR - elp);
-            ebuf[ew & (EN - 1u)] = s16(x * e_in + elp * fb);
+            ebuf[ew & (EN - 1u)] = s16(0.5f * (x * e_in + elp * fb));
             ew++;
             in = x + 0.5f * (eL + eR);
             /* the space: two allpasses, four crossed lines; the shimmer is their sound an octave up, fed back in */
@@ -464,8 +532,10 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
             dl[3][dw & (DN - 1u)] = in + 0.5f * (b - s2);
             sh[dw & 4095u] = 0.5f * (d[0] + d[2]);
             dw++;
-            l[i] = soft(0.95f * (x + 0.8f * eL + 0.9f * (d[0] + d[2])));
-            r[i] = soft(0.95f * (x + 0.8f * eR + 0.9f * (d[1] + d[3])));
+            l[i] = 0.82f * (x + 0.8f * eL + 0.9f * (d[0] + d[2]));
+            r[i] = 0.82f * (x + 0.8f * eR + 0.9f * (d[1] + d[3]));
         }
     }
+    for (i = 0; i + STEP <= n; i += STEP)
+        level(l + i, r + i);
 }
