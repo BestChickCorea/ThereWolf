@@ -42,6 +42,6 @@ with sync_playwright() as p:
     b.close()
 print(see, "| drew", drew, "|", verdict, "| copied", len(copied), "| said", said, "| kept", kept, "|", bad); print(table)
 assert all(see[s] == s for s in see if s != "none") and see["none"] is None and drew == 1 and not bad, see
-assert len(tries) == 70 and r["whole"] and verdict == "60 of 70 right" and all((t["got"] == t["want"]) == (t["want"] != "4") for t in tries), verdict
-assert all(len(t["p"]) == 63 for t in tries) and {t["h"] for t in tries} == {"low", "middle", "high"} and kept and said >= 74
+assert len(tries) == 35 and r["whole"] and verdict == "30 of 35 right" and all((t["got"] == t["want"]) == (t["want"] != "4") for t in tries), verdict
+assert all(len(t["p"]) == 63 for t in tries) and {t["h"] for t in tries} == {"low", "middle", "high"} and kept and said >= 39
 print("ok the finger test page")

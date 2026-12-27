@@ -46,11 +46,11 @@ th,td{text-align:left;padding:7px 4px;border-bottom:1px solid #8a4a60}td+td,th+t
 /* The finger test: calls out a shape, looks, and counts. No picture is kept or sent. The results are the counts and the 21 points of
  * the hand at each try, and they stay on the phone until Send or Copy is pressed. */
 const $ = id => document.getElementById(id), say = t => { $('say').textContent = t; }, wait = ms => new Promise(r => setTimeout(r, ms)), now = () => performance.now();
-const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/', PALM = 9.0, KEY = 'therewolf-shapes-1';
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/', PALM = 9.0, KEY = 'therewolf-shapes-2';
 const SHAPES = ['fist', '1', '2', '3', '4', 'open', 'pinch'], NAMES = FINGERS.NAMES;
-const SPOKEN = { fist: 'Fist', 1: 'One finger', 2: 'Two fingers', 3: 'Three fingers', 4: 'Four fingers, thumb in', open: 'Open hand', pinch: 'Pinch, other fingers up' };
-const HINT = { 4: 'thumb folded in', open: 'thumb out too', pinch: 'thumb and pointing finger touch, others up' };
-const HEIGHTS = [{ name: 'low', about: 25, from: 18, to: 34, tries: 3 }, { name: 'middle', about: 45, from: 34, to: 57, tries: 4 }, { name: 'high', about: 70, from: 57, to: 95, tries: 3 }];
+const SPOKEN = { fist: 'Fist', 1: 'One finger', 2: 'Two fingers', 3: 'Three fingers', 4: 'Four fingers, thumb in', open: 'Open hand', pinch: 'Pinch' };
+const HINT = { 4: 'thumb folded in', open: 'thumb out too', pinch: 'fingertips to thumb, not a fist' };
+const HEIGHTS = [{ name: 'low', about: 25, from: 18, to: 34, tries: 1 }, { name: 'middle', about: 45, from: 34, to: 57, tries: 2 }, { name: 'high', about: 70, from: 57, to: 95, tries: 2 }];
 const quick = new URLSearchParams(location.search).has('quick') ? 0.25 : 1;       // (for tests/shapes_page.py)
 const read = FINGERS.reader();
 let cm = 0, seen = -1e9, shape = null, looks = 0, lookMs = 0, rate = 0, testing = false, watch = null, trail = [], result = null, pen = null;
@@ -101,7 +101,7 @@ $('go').onclick = async () => {
     }
   } catch (e) { stream?.getTracks().forEach(t => t.stop()); $('cam').hidden = $('menu').hidden = true; $('go').hidden = false; $('go').disabled = false; testing = false; say(e.name === 'NotAllowedError' ? 'The camera was not allowed. Allow it for this site, then press Start again.' : `That didn't work: ${e.message}`); }
 };
-const home = () => say('Try some shapes over the phone. One finger draws a line. When you’re ready, begin the test: about 5 minutes, and a voice tells you what to do.');
+const home = () => say('Try some shapes over the phone. One finger draws a line. When you’re ready, begin the test: about 3 minutes, and a voice tells you what to do.');
 $('clear').onclick = () => { trail = []; pen = null; };
 
 const ask = (big, small) => { $('ask').textContent = big; if (small) { const s = document.createElement('small'); s.textContent = small; $('ask').append(s); } };
@@ -116,7 +116,7 @@ async function run() {
     if (!testing) break;
     /* to the right height: open hand, one second inside it */
     voice(`Open hand, ${H.name}. About ${H.about} centimeters.`); ask(`${H.about} cm`, `open hand, ${H.name}`);
-    for (let since = 0, told = now(); testing;) {
+    for (let since = 0, told = now(), from = told; testing && now() - from < 15000;) {              // (never stuck here: after 15 seconds it goes on)
       await wait(80); const ok = now() - seen < 300 && cm >= H.from && cm <= H.to;
       if (!ok) { since = 0; if (now() - told > 6000) { told = now(); voice(now() - seen > 1000 ? 'I can’t see your hand.' : cm < H.from ? 'Higher.' : 'Lower.'); } } else if (!since) since = now(); else if (now() - since > 1000 * quick) break;
     }
@@ -126,7 +126,7 @@ async function run() {
       for (const s of order) {
         if (!testing) break;
         last = s; ask(NAMES[s], HINT[s]); voice(SPOKEN[s]); const at = now(); watch = [];
-        await wait(2400 * quick);                                                      // (to hear it and make it)
+        await wait((tries.length < 3 ? 3400 : 2400) * quick);                                                      // (to hear it and make it)
         const from = watch.length; await wait(1100 * quick); if (!testing) break;
         const all = watch; watch = null; const end = all.slice(from), m = most(end), good = m.s === s;
         const first = all.find((l, i) => l && l.s === s && all.slice(i, i + 3).every(x => x && x.s === s));
@@ -140,7 +140,7 @@ async function run() {
   const whole = testing; testing = false; watch = null; ask(''); $('stop').hidden = true; $('menu').hidden = false; $('test').textContent = 'Test again';
   if (!tries.length) return home();
   rates.sort((a, b) => a - b);
-  result = { what: 'ThereWolf finger test', v: 1, began, whole, phone: navigator.userAgent, camera: `${$('vid').videoWidth}x${$('vid').videoHeight}`, looksASecond: rates[rates.length >> 1], tries };
+  result = { what: 'ThereWolf finger test', v: 2, began, whole, phone: navigator.userAgent, camera: `${$('vid').videoWidth}x${$('vid').videoHeight}`, looksASecond: rates[rates.length >> 1], tries };
   try { localStorage.setItem(KEY, JSON.stringify(result)); } catch (_) { /* private tab: until the page closes */ }
   if (whole) voice('Done. Thank you.'); report();
 }
@@ -163,7 +163,7 @@ $('share').onclick = async () => {
 };
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(text()); say('Copied. Now paste it where you want it.'); } catch (_) { say('Copying was not allowed. Use Send instead.'); } };
 /* the last test, if the page was closed before it was sent */
-try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.v === 1 && r.tries.length) { result = r; report(); say('Your last test is still here, ready to send. Or press Start for another.'); scrollTo(0, 0); } } catch (_) { /* none kept */ }
+try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.v === 2 && r.tries.length) { result = r; report(); say('Your last test is still here, ready to send. Or press Start for another.'); scrollTo(0, 0); } } catch (_) { /* none kept */ }
 </script>
 </body>
 </html>
