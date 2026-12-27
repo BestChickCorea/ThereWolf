@@ -1,0 +1,111 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* The FM-1 tested from a computer, over USB or in the simulator (docs/PROTOCOL.md): its buttons pressed, its knobs turned, a made-up phone or
+ * hand, and what comes of it read back. Only in a test: TEST 1 keeps a copy of everything set, and TEST 0, or 5 s without a word from the
+ * computer, puts it back. SAVE does nothing meanwhile. Main loop only */
+static struct {
+    uint32_t btn, keys, until;           /* held by the computer; let go by themselves */
+    int8_t enc[NE];
+    uint8_t on, pose, page, dirty, playing, src;
+    uint8_t hand;
+    __typeof__(set) keep;
+} tst;
+static uint32_t in_btn(void) { return plat_buttons() | (tst.on ? tst.btn : 0u); }
+static uint32_t in_keys(void) { return plat_keys() | (tst.on ? tst.keys : 0u); }
+static int32_t in_enc(int k)
+{
+    int32_t e = plat_enc(k);
+    if (tst.on && !e)
+        e = tst.enc[k], tst.enc[k] = 0;
+    return e;
+}
+static void test_set(int on)
+{
+    uint32_t i;
+    if (on == tst.on)
+        return;
+    if (on) {
+        tst.keep = set, tst.hand = ph.hand;
+        tst.page = ui.page, tst.dirty = set_dirty, tst.playing = playing, tst.src = ui.src;
+    } else {
+        set = tst.keep, ph.hand = tst.hand;
+        ui.page = tst.page, set_dirty = tst.dirty, playing = tst.playing, ui.src = tst.src, ui.teach = 0;
+        ph.n = 0, ph.away = 0, ph.thumb = 0;     /* the real phone's next word counts again */
+    }
+    tst.btn = tst.keys = 0, tst.pose = 0;
+    for (i = 0; i < NE; i++)
+        tst.enc[i] = 0;
+    tst.on = (uint8_t)on;
+}
+static void test_tick(void)              /* each frame */
+{
+    if (tst.on && (!host.t || (int32_t)(plat_ms() - host.t) >= 5000))
+        test_set(0);
+    if ((tst.btn || tst.keys) && (int32_t)(plat_ms() - tst.until) >= 0)
+        tst.btn = tst.keys = 0;
+}
+static void ps(const char *s) { for (; *s; s++) p1((uint32_t)*s); p1(0); }
+static void pf(float v) { p1((uint32_t)(int32_t)(fm_clampf(v, -1.0f, 1.0f) * 63.0f + 64.0f)); }    /* -1 .. 1 as 1 .. 127 */
+static void t_box(uint32_t k)            /* one box: its parameter, name, value, and why it's dim */
+{
+    const uint32_t p = knob(k);
+    char t[48];
+    t[0] = 0;
+    if (p == NONE) {
+        p1(127), ps(""), ps(""), ps("");
+        return;
+    }
+    pval(p, t);
+    p1(p), ps(pname(p)), ps(t), ps(idle(p) ? idle(p) : "");
+}
+static int from_computer(const uint8_t *q, uint32_t n)   /* q: the command and what follows it. 1: known */
+{
+#define U2(k) ((k) + 1u < n ? (uint32_t)(q[k] | q[(k) + 1u] << 7) : 0u)
+    const uint32_t c = q[0], a = n > 1u ? q[1] : 0u;
+    const air_ctl_t *ct = &ctl[ctl_i];
+    uint32_t i;
+    int32_t lo, hi;
+    if (c < 0x10u || c > 0x1Cu || (c > 0x12u && c != 0x14u && c != 0x19u && c != 0x1Au && !tst.on && c != 0x1Bu && c != 0x1Cu))
+        return 0;
+    begin(c | 0x40u);
+    switch (c) {
+    case 0x10: test_set(a != 0u), p1(tst.on), p1(TW_BUILD); break;
+    case 0x11:
+        p1(ui.page), p1(set.mode), p1(set.sound);
+        p1((uint32_t)playing | 2u * set_dirty | 4u * (pl.here != 0) | 8u * pl.field | 16u * tst.on | 32u * (uint32_t)(phone_on() != 0) | 64u * (uint32_t)by_keys());
+        p1(plat_cpu_pct() > 127u ? 127u : plat_cpu_pct()), p2(link_iv), p1((uint32_t)(ct->level * 127.0f)), p2((uint32_t)(ct->note * 100.0f)), p1(P_N), p1(TW_BUILD), p1(ui.src), p1(set.same);
+        break;
+    case 0x12: for (i = 0; i < P_N; i++) p2((uint32_t)(P(i) + 8192)); break;
+    case 0x13:
+        if (a >= P_N)
+            break;
+        par_range(a, &lo, &hi), P(a) = (int16_t)clamp((int32_t)U2(2) - 8192, lo, hi), p1(a), p2((uint32_t)(P(a) + 8192));
+        break;
+    case 0x14:
+        if (a < P_N) {
+            char t[48];
+            par_range(a, &lo, &hi), pval(a, t), p1(a), p2((uint32_t)(lo + 8192)), p2((uint32_t)(hi + 8192)), ps(pname(a)), ps(t), ps(idle(a) ? idle(a) : "");
+        }
+        break;
+    case 0x15: tst.btn = U2(1) & ~(1u << B_SAVE), tst.until = plat_ms() + 3000u, p2(tst.btn); break;
+    case 0x16: if (a < NE && n > 2u) tst.enc[a] = (int8_t)((int32_t)q[2] - 64), p1(a); break;
+    case 0x17: tst.keys = n > 4u ? U2(1) | U2(3) << 14 : 0u, tst.until = plat_ms() + 3000u, p1(1); break;
+    case 0x18:                           /* a pose: main, roll, third, turn, thumb across, up; 1 away, 2 the thumb on */
+        if (n < 14u)
+            break;
+        tst.pose = 1;
+        ph.main = (uint16_t)U2(1), ph.roll = (uint16_t)U2(3), ph.third = (uint16_t)U2(5), ph.turn = (uint16_t)U2(7), ph.tx = (uint16_t)U2(9), ph.ty = (uint16_t)U2(11);
+        ph.away = q[13] & 1u, ph.thumb = q[13] >> 1 & 1u, ph.hand = set.mode == M_HAND, ph.talks = 1, ph.vel = 8192, ph.t = plat_ms(), ph.n = ph.n + 1u;
+        return 1;                        /* (no answer: they come often) */
+    case 0x19:
+        p1(ui.page), ps(PAGE[ui.page].name);
+        for (i = 0; i < 4u; i++)
+            t_box(i);
+        ps(advice() ? advice() : "");
+        break;
+    case 0x1A: for (i = 0; i < SRC_N; i++) pf(pl.src[i]); break;
+    case 0x1B: pf(ct->bright), pf(ct->vowel), pf(ct->echo), pf(ct->space), pf(ct->shimmer), pf(ct->vib_st), pf(ct->bend / 12.0f), pf(ct->keys), pf(ct->arp.len * 0.5f), p2((uint32_t)(ct->arp.step_s * 1000.0f)), p1(P(P_APAT) ? (uint32_t)(air_arp_now() + 0.5f) : 0u); break;
+    default: if (a < SRC_N) p1(a), p1(src_has(a)), ps(src_name(a)), ps(dead(a) ? dead(a) : ""), ps(always(a) ? always(a) : ""); break;
+    }
+    (void)end();
+    return 1;
+}

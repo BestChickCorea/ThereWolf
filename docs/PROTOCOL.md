@@ -18,6 +18,12 @@ The measuring build's `01`, `02` and `40` below, with only the antenna's rounds 
 plays back the 48 s test kept by GLO's REC, faster than it was made: 14544 rounds, 8 s each at nothing near, 3, 2, 1, 0 cm, nothing near; the first 3 s of each are
 marked 126, on the way there. The USB flag is the test's own. Any other source: the rounds as they come (nothing if MINI or KEYS HAND isn't on).
 
+# Testing it over USB (from 0.3.0, build 9)
+
+Frames `F0 7D 54 57 <cmd> … F7`, answered by the same with cmd + 40 (hex). `app/remote.inc` has them all; `tools/therewolf-mcp/check.mjs` uses them. `10 1` starts a test: the
+settings are copied. `10 0`, or 5 s of silence, puts them back. In a test: `13` sets a value, `15` holds buttons, `16` turns a knob, `17` holds keys, `18` is a made-up phone's
+pose (the real one is not listened to). SAVE does nothing. Any time: `11` the state, `12` every value, `14` one parameter, `19` the screen, `1C` a movement.
+
 # The measuring build's readings over USB
 
 SysEx, all frames `F0 7D 54 57 <cmd> … F7`. Numbers are 7 bits a byte, the low bits first. The code: `app/app.c`

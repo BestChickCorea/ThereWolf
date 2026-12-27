@@ -339,7 +339,7 @@ static void picture(int32_t H)
         t[0] = 0;
         cat(t, set.mode == M_MINI ? rec.full ? "KEPT: PLUG IN USB" : "REC: 48 SECONDS" : !pl.fresh ? "NOTHING" : ph.talks ? ph.hand ? "HAND" : "WAND" : "OLD PAGE");
         cv_text(232 - text_w(&FONT_B, t), 19, &FONT_B, t, C_HI);
-        cv_text(8, 38, &FONT_XS, "THEREWOLF", C_GRAY), cv_text(232 - text_w(&FONT_B, APP_VERSION), 37, &FONT_B, APP_VERSION, C_HI);
+        cv_text(8, 38, &FONT_XS, "THEREWOLF", C_GRAY), cv_text(232 - text_w(&FONT_B, TW_SHOWN), 37, &FONT_B, TW_SHOWN, C_HI);
         cv_text(8, 56, &FONT_XS, "PAGE FOR YOUR PHONE: SEE THE GUIDE", C_GRAY);
         break;
     case PG_ARP: {
@@ -524,7 +524,7 @@ static void draw_page(uint32_t part)     /* one strip a frame */
             num((int32_t)(pl.raw + (pl.raw < 0.0f ? -0.5f : 0.5f)), t), cat(t, set.mode ? " CM" : " DEG");
         cv_text(72, 18, &FONT_T, t, C_GRAY);
         t[0] = 0;
-        cat(t, !playing ? "SOUND OFF: PRESS PLAY" : P(P_APAT) ? "ARP ON" : set_dirty ? "NOT SAVED" : "");
+        cat(t, !playing ? "SOUND OFF: PRESS PLAY" : pl.field && set.mode != M_MINI ? "11 KEYS REST" : P(P_APAT) ? "ARP ON" : set_dirty ? "NOT SAVED" : "");
         cv_text(120, 18, &FONT_T, t, !playing ? C_AMB : C_GRAY);
         t[0] = 0;
         cat(t, "CPU "), num((int32_t)plat_cpu_pct(), t), cat(t, "%");

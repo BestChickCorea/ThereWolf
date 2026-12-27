@@ -13,6 +13,7 @@ import { homedir } from 'node:os';
 import { once } from 'node:events';
 import { Link } from './link.mjs';
 import { SOURCES, NONE, MOVE, DISTANCES, set, frame } from './protocol.mjs';
+import { checkEverything, Tester } from './check.mjs';
 import { analyze, report, captures, series, keptReport } from './analyze.mjs';
 
 const VERSION = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
@@ -22,7 +23,7 @@ function folder(s) {
   const p = (s ?? '').trim().replace(/^(\$\{HOME\}|\$HOME|~)(?=$|[\\/])/, () => homedir());
   return p && !p.includes('${') ? p : join(homedir(), 'ThereWolf', 'measurements');
 }
-let link = null, ses = null;
+let link = null, ses = null, checking = null;
 
 async function fm1() {
   if (link?.alive) return link;
@@ -58,7 +59,27 @@ const sessions = () => (existsSync(DATA) ? readdirSync(DATA, { withFileTypes: tr
 const simSay = m => (m.simulated ? 'From the SIMULATOR: these signals are invented and say nothing about a real FM-1.\n' : '');
 
 const S = { type: 'string', description: 'a session\'s name; without one, the session being recorded, else the newest' };
+const newer = async t => { try { await t.state(); } catch (_) { throw new Error(`This FM-1 runs ThereWolf ${link.version} from before it could be tested over USB. Install 0.3.0 build 9 or later (GLO shows it).`); } };
 const TOOLS = [
+  { name: 'check_everything', title: 'Test the whole FM-1', description: 'Works every button and knob in WAND, HAND and MINI, plays it with a made-up phone and hand, sends each movement to each job, and measures the engine under the hardest work. It makes sounds: say so first. It keeps a copy of the settings, puts them back, and saves nothing. About 5 minutes: it answers within 45 s with how far it is; call it again until it says it is done.', props: {},
+    async run() {
+      if (!checking) { const t = new Tester(link); try { await newer(t); } finally { t.done(); } checking = { lines: [], result: null }; const c = checking; checkEverything(link, l => c.lines.push(l)).then(r => { c.result = r; }, e => { c.result = `The test stopped: ${e.message}`; }); }
+      const c = checking;
+      for (let k = 0; k < 440 && !c.result; k++) await new Promise(r => setTimeout(r, 100));
+      if (!c.result) return `Still testing. So far:\n${c.lines.join('\n') || '(the first part)'}\nCall check_everything again.`;
+      checking = null; return simSay({ simulated: !!link.simulated }) + c.result;
+    } },
+  { name: 'read_screen', title: 'Read the screen', read: true, description: 'The page shown, its four boxes with their values, why a dim one is dim, what the mod matrix says, the engine and the phone link. Changes nothing.', props: {},
+    async run() {
+      if (checking) throw new Error('A test is running: check_everything has its progress.');
+      const t = new Tester(link);
+      try {
+        await newer(t);
+        const s = await t.state(), b = await t.boxes(), v = await t.dump(), m = [];
+        for (let i = 0; i < 9; i++) { const d = await t.ask(0x1C, i), [name, dead, always] = Tester.strs(d, 2), a = v[28 + 2 * i]; if (!d[1]) continue; const job = (await t.param(27 + 2 * i)).value; if (always || (job !== 'NOTHING' && a)) m.push(`  ${name}: ${[always, job !== 'NOTHING' && a ? `${job} ${a}%` : ''].filter(Boolean).join(', ')}${dead ? ` (not heard: ${dead})` : ''}`); }
+        return `ThereWolf ${link.version} build ${s.build}, ${['WAND', 'HAND', 'MINI'][s.mode]}, sound ${s.sound + 1}. Page ${b.name}.\n${b.boxes.filter(x => x.name).map((x, i) => `  KNOB ${i + 1} ${x.name}: ${x.value}${x.why ? ` (dim: ${x.why})` : ''}`).join('\n')}\nMovements:\n${m.join('\n') || '  none'}\nNotes by ${s.keys ? 'the keys' : 'the hand'}. ${s.playing ? 'Sound on' : 'SOUND OFF'}. ${s.here ? 'A hand or phone is there' : 'No hand or phone'}. Engine ${s.cpu}%. Phone ${s.phone ? `linked, every ${s.link} ms` : 'not linked'}. ${s.field ? 'The key antenna is on: eleven keys rest.' : 'All keys play.'}${s.dirty ? ' Something is not saved.' : ''}`;
+      } finally { t.done(); }
+    } },
   { name: 'fm1_status', title: 'What the FM-1 reads now', read: true, description: 'What ThereWolf is set to and its latest readings: source, link to the phone, battery, readings a second.', props: {},
     async run() {
       const a = link.frames, k = { ble: 0, wand: 0, keys: 0, wifi: 0 }, was = link.onframe; let n = 0;
@@ -124,7 +145,8 @@ async function finish() {
 }
 const toolList = () => TOOLS.map(t => ({ name: t.name, title: t.title, description: t.description, inputSchema: { type: 'object', properties: t.props, ...(t.need && { required: t.need }), additionalProperties: false }, annotations: { title: t.title, readOnlyHint: !!t.read, destructiveHint: false, openWorldHint: false } }));
 
-const INSTRUCTIONS = 'ThereWolf\'s measuring build finds out what an M-VAVE FM-1 can sense: HAND (a bare hand) or WAND (an Android phone, web/wand.html). Start with fm1_status, then start_session with a note on how things stand. '
+const INSTRUCTIONS = 'ThereWolf 0.3 and later: read_screen says how it is set, check_everything tests all of it. The rest is for the measuring build. '
+  + 'ThereWolf\'s measuring build finds out what an M-VAVE FM-1 can sense: HAND (a bare hand) or WAND (an Android phone, web/wand.html). Start with fm1_status, then start_session with a note on how things stand. '
   + 'Before each record, tell the person exactly where to hold the hand or phone and wait for their go. For each source record "none", at least five distances, then "none" and two of the distances again: without repeats, drift passes for a signal. Keep USB and battery in sessions of their own: on battery the person presses PLAY for each, and collect_battery fetches them after the cable is back in. '
   + 'Then analyze. Say plainly when a source is no use. Results marked SIMULATED are invented and decide nothing.';
 const out = m => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\n');

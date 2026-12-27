@@ -72,7 +72,7 @@ LOOP float soft(float x) { x = fm_clampf(x, -3.0f, 3.0f); return x * (27.0f + x 
 static const float FORM[5][3] = {{730, 1090, 2440}, {530, 1840, 2480}, {290, 2250, 3010}, {500, 850, 2410}, {320, 800, 2240}};
 static const float FLEV[5][3] = {{1.0f, 0.55f, 0.12f}, {1.0f, 0.40f, 0.18f}, {1.0f, 0.22f, 0.16f}, {1.0f, 0.42f, 0.06f}, {1.0f, 0.25f, 0.04f}};
 
-typedef struct { float g, k, a1, a2, a3, fg[3], fk[3], fl[3], idx, bright; int32_t voice; } tone_t;
+typedef struct { float g, k, a1, a2, a3, fg[3], fk[3], fl[3], idx, bright, src; int32_t voice; } tone_t;
 
 static void tone_set(tone_t *t, const air_ctl_t *c, float hz)
 {
@@ -86,6 +86,7 @@ static void tone_set(tone_t *t, const air_ctl_t *c, float hz)
     t->bright = c->bright;
     t->g = fm_tanf(3.14159265f * fc / AIR_SR);
     t->k = 1.1f;
+    t->src = fm_clampf(0.22f * fm_exp2f((c->bright - 0.6f) * 4.0f), 0.03f, 0.75f);   /* the singer's own brightness: a breathy hum to a bright call */
     t->a1 = 1.0f / (1.0f + t->g * (t->g + t->k));
     t->a2 = t->g * t->a1;
     t->a3 = t->g * t->a2;
@@ -123,7 +124,7 @@ static void vox_run(vox_t *x, const tone_t *t, float inc, float lv, float *out, 
             p2 = wrap(p2 + ic * 1.0035f), p3 = wrap(p3 + ic * 0.9968f);
             s = 0.42f * (saw(p, ic) + saw(p2, ic * 1.0035f) + saw(p3, ic * 0.9968f));
             break;
-        case V_SINGER: s = saw(p, ic); tl += 0.22f * (s - tl); s = tl; break;
+        case V_SINGER: s = saw(p, ic); tl += t->src * (s - tl); s = tl; break;
         case V_GLASS: p2 = wrap(p2 + ic * 3.0f), s = sine(wrap(p + 4.0f + t->idx * sine(p2))); break;
         default: { float q = wrap(p + 0.5f); s = 0.5f * (saw(p, ic) - saw(q, ic)); break; }
         }

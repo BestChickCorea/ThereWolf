@@ -80,9 +80,12 @@ void app_ble_signal(uint32_t w2, uint32_t w1, uint32_t ch)
     b_str = b_n ? b_str + (s - b_str) * 0.06f : s;
     b_n = b_n + 1u;
 }
+static int testing(int what);
 static void phone_msg(uint32_t pkt)      /* web/wand.html's messages: docs/PROTOCOL.md */
 {
     uint32_t s = pkt >> 8 & 0xFFu, d1 = pkt >> 16 & 0x7Fu, d2 = pkt >> 24 & 0x7Fu, v = d1 | d2 << 7;
+    if (testing(1))
+        return;                          /* a computer's made-up phone has the word */
     switch (s) {
     case 0xE0: ph.main = (uint16_t)v; break;
     case 0xE1: ph.roll = (uint16_t)v; break;
@@ -130,6 +133,7 @@ static struct {
     float src[SRC_N];                    /* 0..1; ROLL and SIDE -1..1 */
     float note, speed, still, on_note, arp_on;   /* the note asked for; how fast it moves (semitones a second); how long it has rested */
     uint8_t here, fresh, field, low;     /* the hand or wand is there; its last pose is new; the antenna is on; low: just lost below the picture */
+    float x_was;
     uint32_t t_here;
     float hum, h, slow, base, cal;       /* the keys' hum: eased, the last look at it, slow; with no hand near; the time left to learn that */
     uint8_t power, mode;
@@ -143,7 +147,8 @@ static volatile uint32_t ctl_i;
 static int uses(uint32_t s) { return P(P_M0 + 2 * s) != D_NONE && P(P_M0 + 2 * s + 1) != 0; }
 static int by_keys(void) { return P(P_BY) && set.mode != M_MINI; }        /* the keys play the notes. (MINI's hand is over the keys: always by height) */
 static int32_t key_note(uint32_t k) { return 53 + (int32_t)k + 12 * (P(P_OCT) - 2); }   /* OCT moves the keys with the hand's range: one octave setting for both */
-static int keys_hand(void) { return uses(SRC_KEYS) || (!by_keys() && (set.mode == M_WAND ? P(P_VOLW) : P(P_VOLH)) == 2) || set.mode == M_MINI; }
+/* a hand resting on the keys as a control: eleven of them can't play meanwhile, so never while the keys play the notes */
+static int keys_hand(void) { return set.mode == M_MINI || (!by_keys() && (uses(SRC_KEYS) || (set.mode == M_WAND ? P(P_VOLW) : P(P_VOLH)) == 2)); }
 
 #ifdef PLAT_WEB
 static int on_usb(void) { return 1; }
@@ -394,7 +399,7 @@ static int src_has(uint32_t s)
 {
     static const uint16_t HAS[M_N] = {1u << SRC_MAIN | 1u << SRC_ROLL | 1u << SRC_TX | 1u << SRC_TY | 1u << SRC_SHAKE | 1u << SRC_DIST | 1u << SRC_KEYS,
                                       1u << SRC_MAIN | 1u << SRC_ROLL | 1u << SRC_OPEN | 1u << SRC_SIDE | 1u << SRC_KEYS, 1u << SRC_MAIN};
-    return HAS[set.mode] >> s & 1u;
+    return (HAS[set.mode] >> s & 1u) && !(s == SRC_KEYS && by_keys());
 }
 static float mods[D_N];
 /* roll and side go two ways from the middle. Left does the opposite of right, or the same: chosen, or where there's no less to have */
@@ -416,9 +421,9 @@ static void notes(float dt)
     air_ctl_t *c = &ctl[w];
     float x = pl.x, n, vib, vol = 1.0f, gate;
     n = note_at(x, scale, &pl.on_note);
-    pl.speed += (fm_fabsf(n - pl.note) / dt - pl.speed) * (dt / (dt + 0.08f));
+    pl.speed += (fm_fabsf(by_keys() ? (x - pl.x_was) * 24.0f : n - pl.note) / dt - pl.speed) * (dt / (dt + 0.08f));
     pl.still = pl.speed < 3.0f ? pl.still + dt : 0.0f;
-    pl.note = n;
+    pl.note = n, pl.x_was = x;
     for (s = 0; s < D_N; s++)
         mods[s] = 0.0f;
     for (s = 0; s < SRC_N; s++) {
@@ -700,7 +705,7 @@ static const char *idle(uint32_t p)
 {
     if (p == P_BY && set.mode == M_MINI) return "MINI PLAYS BY HEIGHT";
     if (by_keys()) {                     /* what only the hand's own notes use; the scale and the fades serve an arpeggio too */
-        if (p == P_RANGE || p == P_PULL || p == P_CURVE || p == P_GLUP || p == P_GLDN || p == P_VOLW || p == P_VOLH || (p == P_AAIR && !P(P_AAIR)))
+        if (p == P_RANGE || p == P_PULL || p == P_CURVE || p == P_GLUP || p == P_GLDN || p == P_VOLW || p == P_VOLH)
             return "THE KEYS PLAY THE NOTES";
         if (!P(P_APAT) && (p == P_SCALE || p == P_KEY || p == P_RISE || p == P_FALL)) return "THE KEYS PLAY THE NOTES";
     }
@@ -712,7 +717,7 @@ static const char *idle(uint32_t p)
     if (p == P_VWAIT && P(P_VMODE) != 2) return "FOR WHEN STILL ONLY";
     if (p == P_ETIME && !P(P_ECHO)) return "ECHO IS OFF";
     if (p == P_ATMP && air_clock_bpm() > 0.0f) return "A CLOCK SETS IT NOW";
-    if (p > P_APAT && p <= P_ARHY && p != P_ATMP && !P(P_APAT)) return "THE ARP IS OFF";
+    if (p > P_APAT && p <= P_ARHY && !P(P_APAT)) return "THE ARP IS OFF";
     return 0;
 }
 static void turn(uint32_t p, int32_t e)
@@ -746,7 +751,7 @@ static void mode_set(uint32_t m, int tell)
     set.mode = (uint8_t)m;
     ui.teach = 0;
     set_dirty = 1;
-    if (tell && m != M_MINI)
+    if (tell && m != M_MINI && !testing(0))      /* (a test leaves the real phone alone) */
         to_phone(102u, m == M_HAND);
     app_say(MODE_NAME[m], m == M_MINI ? "OVER THE KEYS" : m == M_HAND ? "OVER THE PHONE" : "TILT THE PHONE");
 }
@@ -760,9 +765,12 @@ static void page_set(uint32_t p)
         ann_say(PAGE[p].name, 0, ANN_NOW);
 }
 
+static uint32_t in_btn(void), in_keys(void);      /* the panel, or a computer testing it (remote.inc) */
+static int32_t in_enc(int k);
+static int testing(int what);
 static void input(void)
 {
-    const uint32_t btn = plat_buttons(), hit = btn & ~ui.btn, keys = plat_keys();
+    const uint32_t btn = in_btn(), hit = btn & ~ui.btn, keys = in_keys();
     uint32_t k, s;
     int32_t e;
     char t[24];
@@ -839,7 +847,9 @@ static void input(void)
                 app_say("REACH", "SET");
             }
         } else if (k == B_SAVE) {
-            if (plat_store_save(OBJ_SET, &set, sizeof set) == 0)
+            if (testing(0))
+                app_say("BEING TESTED", "NOT SAVED");
+            else if (plat_store_save(OBJ_SET, &set, sizeof set) == 0)
                 set_dirty = 0, app_say("SAVED", "");
             else
                 app_say("SAVE", "FAILED");
@@ -848,7 +858,7 @@ static void input(void)
         }
     }
     for (k = 0; k < NE; k++) {
-        if ((e = plat_enc((int)k)) == 0)
+        if ((e = in_enc((int)k)) == 0)
             continue;
         if (k == EN_PRESET) {
             sound_load((uint32_t)clamp((int32_t)set.sound + (e > 0 ? 1 : -1), 0, (int32_t)NSOUND - 1));
@@ -1189,12 +1199,16 @@ static void stream(void)
         p1(0);
     (void)end();
 }
+#include "remote.inc"
+static int testing(int what) { return what ? tst.on && tst.pose : tst.on; }
 int app_sysex(const uint8_t *p, uint32_t n)
 {
     const char *v = APP_VERSION;
     if (n < 4u || p[0] != 0x7Du || p[1] != 0x54u || p[2] != 0x57u)
         return 0;
     host.t = plat_ms() | 1u;
+    if (from_computer(p + 3, n - 3u))
+        return 1;
     if (p[3] == 0x01u) {
         for (begin(0x41), p1(2); *v; v++)
             p1((uint32_t)*v);
@@ -1217,19 +1231,22 @@ void app_frame(void)
     static uint32_t t_draw, t_hi, part, was_hand = 2;
     static int32_t print, color = -1;
     const uint32_t now = plat_ms();
+    test_tick();
     input();
     play();
     link_fast(now);
     if (phone_on()) {          /* who we are, every 2 s until the page has said its mode */
         if (!ph.talks && (int32_t)(now - t_hi) >= 1000)
             t_hi = now, to_phone(103u, 1u);
-        if (ph.talks && was_hand != ph.hand) {
+        if (ph.talks && was_hand != ph.hand && !testing(0)) {
             if (!(set.mode == M_MINI && was_hand == 2u))   /* (linking a phone doesn't end MINI; its buttons do) */
                 mode_set(ph.hand ? M_HAND : M_WAND, 0);
             was_hand = ph.hand;
         }
     } else {
-        ph.talks = 0, ph.n = 0, was_hand = 2;
+        if (!testing(1))
+            ph.talks = 0, ph.n = 0;
+        was_hand = 2;
     }
     if (rec.on && rec.n >= REC_N) {
         rec.on = 0, rec.full = 1;
@@ -1307,10 +1324,18 @@ void app_host_ms(void)                   /* the hum of a hand resting on the key
         acc -= 1000u;
 }
 #endif
+#include <stdio.h>
+#include <string.h>
+#ifndef PLAT_WEB
+#include "tests/audit.inc"
+#else
+static int audit(void) { return 0; }
+#endif
 int app_expect(const char *what, int *got)
 {
     uint32_t p;
-    if (!strcmp(what, "mode")) *got = set.mode;
+    if (!strcmp(what, "audit")) *got = audit();
+    else if (!strcmp(what, "mode")) *got = set.mode;
     else if (!strcmp(what, "page")) *got = ui.page;
     else if (!strcmp(what, "cents")) *got = (int)(air_note_now() * 100.0f + 0.5f);
     else if (!strcmp(what, "level")) *got = (int)(ctl[ctl_i].level * 100.0f + 0.5f);

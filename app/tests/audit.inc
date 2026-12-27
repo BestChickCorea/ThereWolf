@@ -1,0 +1,130 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* The simulator's conflict check (expect audit 0): in many states of the instrument, is each lit control heard when it is turned, and each
+ * dim one not? And each movement's job, against what the matrix says of it? Sound, not settings: two renders are compared. */
+#define AU_N 16
+static float au_l[256], au_r[256], au_ref[AU_N * 420], au_rr[AU_N * 420];
+#include <sys/mman.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#include <stdlib.h>
+/* a render in a process of its own, so that every one starts from the very same engine */
+static void au_play(float *out, float *outr)      /* 2.4 s: nothing, the hand low, then high, gone; two keys along with it */
+{
+    uint32_t b, i, k, at = 0;
+    const float was = pl.x;
+    air_init();
+    pl.still = 0.0f, pl.note = 57.0f;
+    memset(ctl, 0, sizeof ctl), ctl_i = 0;
+    for (i = 0; i < AIR_KEYS; i++)
+        k_slot[i] = 0;
+    for (b = 0; b < 420u; b++) {
+        const float t = (float)b / 172.0f;
+        pl.here = t > 0.15f && t < 1.7f, pl.t_here = 1u;
+        pl.x = t < 0.9f ? 0.3f : 0.62f;
+        pl.src[SRC_MAIN] = pl.x;
+        keys_held = t > 0.2f && t < 1.6f ? 1u << 4 | 1u << 11 : 0u;
+        k_slot[0] = 5, k_slot[1] = 12;
+        notes(256.0f / 44118.0f);
+        air_render(au_l, au_r, 256u, &ctl[ctl_i]);
+        for (k = 0; k < AU_N; k++, at++) {
+            float s = 0.0f, r = 0.0f;
+            for (i = 0; i < 16u; i++)
+                s += au_l[k * 16u + i] * (i & 1 ? 0.5f : 1.0f), r += au_r[k * 16u + i];
+            out[at] = s, outr[at] = r;
+        }
+    }
+    pl.x = was;
+}
+static float *au_sh;
+static void au_ref_take(void)
+{
+    if (!fork()) {
+        au_play(au_sh, au_sh + AU_N * 420), _exit(0);
+    }
+    wait(0);
+    memcpy(au_ref, au_sh, sizeof au_ref), memcpy(au_rr, au_sh + AU_N * 420, sizeof au_rr);
+}
+static float au_diff(void)               /* how unlike the reference it is now: 0 the same */
+{
+    float d = 0.0f, e = 1e-6f, *now_ = au_sh, *nr = au_sh + AU_N * 420;
+    uint32_t i;
+    if (!fork()) {
+        au_play(au_sh, au_sh + AU_N * 420), _exit(0);
+    }
+    wait(0);
+    for (i = 0; i < AU_N * 420u; i++)
+        d += fm_fabsf(now_[i] - au_ref[i]) + fm_fabsf(nr[i] - au_rr[i]), e += fm_fabsf(au_ref[i]) + fm_fabsf(au_rr[i]);
+    return d / e;
+}
+static void au_state(char *t)
+{
+    sprintf(t, "%s notes by %s, arp %s%s, voice %s, scale %s", MODE_NAME[set.mode], P(P_BY) ? "keys" : "hand", P(P_APAT) ? "on" : "off", P(P_AAIR) ? " (air=speed)" : "", PAR[P_VOICE].list[P(P_VOICE)], PAR[P_SCALE].list[P(P_SCALE)]);
+}
+static int audit(void)
+{
+    static uint8_t seen[3][P_N][2];
+    int bad = 0, n = 0;
+    uint32_t m, by, arp, air_, v, g, k, s, d;
+    char t[200];
+    const uint8_t page = ui.page;
+    static uint8_t keep[sizeof set];
+    memcpy(keep, &set, sizeof set);
+    memset(seen, 0, sizeof seen);
+    au_sh = mmap(0, 2u * AU_N * 420u * sizeof(float), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+    fflush(stdout);
+    for (m = 0; m < M_N; m++) if (!getenv("TW_MODE") || (uint32_t)atoi(getenv("TW_MODE")) == m) for (by = 0; by < 2u; by++) for (arp = 0; arp < 2u; arp++) for (air_ = 0; air_ <= arp; air_++) for (v = 0; v < 2u; v++) {
+        defaults();
+        set.mode = (uint8_t)m;
+        P(P_BY) = (int16_t)by, P(P_APAT) = (int16_t)(arp ? ARP_UP : 0), P(P_AAIR) = (int16_t)air_, P(P_VOICE) = v ? V_SINGER : V_SINE, P(P_SCALE) = (int16_t)(v ? 3 : 0), P(P_VMODE) = (int16_t)(v ? 2 : 0), P(P_ECHO) = (int16_t)(v ? 30 : 0), P(P_ATMP) = 180, P(P_ALEAD) = 50;
+        pl.raw = m == M_MINI ? 3.0f : 40.0f, playing = 1;
+        for (s = 0; s < SRC_N; s++)
+            pl.src[s] = 0.7f;
+        au_state(t);
+        au_ref_take();
+        for (g = 0; g < PG_N; g++) for (k = 0; k < 4u; k++) {      /* every box on every page */
+            uint32_t p;
+            int32_t lo, hi, was;
+            float best = 0.0f;
+            ui.page = (uint8_t)g;
+            if (g == PG_CTL || g == PG_PHONE || (p = knob(k)) == NONE || p == P_RESP || p == P_DIR || (g != PG_NOTES && (p == P_VOICE || p == P_SCALE || p == P_PULL || p == P_KEYS) && g != PG_SOUND && g != PG_HOME))
+                continue;
+            par_range(p, &lo, &hi), was = P(p);
+            {
+                const char *why = idle(p);
+                const int32_t to[4] = {lo, hi, lo + 1, (lo + hi) / 2};
+                uint32_t q;
+                for (q = 0; q < 4u && best < 0.02f; q++)
+                    if (to[q] != was)
+                        P(p) = (int16_t)to[q], best = fm_clampf(au_diff(), best, 9.0f);
+                P(p) = (int16_t)was, n++;
+                if ((!why && best < 0.002f) || (why && best > 0.02f)) {
+                    if (!seen[m][p][why != 0])
+                        printf("AUDIT %s: %s (%s page) %s [%.4f] %s\n", t, pname(p), PAGE[g].name, why ? "is DIM but changes the sound:" : "is LIT but changes nothing", (double)best, why ? why : "");
+                    seen[m][p][why != 0] = 1, bad++;
+                }
+            }
+        }
+        if (air_ == 0u) for (s = 0; s < SRC_N; s++) for (d = 1; d < D_N; d++) {     /* every movement to every job */
+            const int16_t a0 = P(P_M0 + 2 * s), a1 = P(P_M0 + 2 * s + 1);
+            float diff;
+            int lit;
+            P(P_M0 + 2 * s) = (int16_t)d, P(P_M0 + 2 * s + 1) = 0;
+            au_ref_take();
+            P(P_M0 + 2 * s + 1) = -60, diff = au_diff();
+            P(P_M0 + 2 * s + 1) = 60, diff = fm_clampf(diff + au_diff(), 0.0f, 9.0f);
+            lit = src_has(s) && !dead(s);
+            n++;
+            if (lit ? diff < 0.002f : diff > 0.02f) {
+                static uint8_t sm[3][SRC_N][D_N];
+                if (!sm[m][s][d])
+                    printf("AUDIT %s: matrix %s to %s %s [%.4f] %s\n", t, src_name(s), D_NAME[d], lit ? "is LIT but changes nothing" : src_has(s) ? "is DIM but changes the sound" : "isn't listed but changes the sound", (double)diff, dead(s) ? dead(s) : "");
+                sm[m][s][d] = 1, bad++;
+            }
+            P(P_M0 + 2 * s) = a0, P(P_M0 + 2 * s + 1) = a1;
+        }
+    }
+    memcpy(&set, keep, sizeof set), ui.page = page;
+    air_init();
+    printf("audit: %d checks, %d wrong\n", n, bad);
+    return bad;
+}
