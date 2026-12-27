@@ -375,18 +375,21 @@ static float held_scale(void)            /* the notes the keys hold, as a scale 
             s |= 1u << ((53u + k) % 12u);
     return (float)s;
 }
+static float note_at(float x, uint32_t scale, float *on)     /* the note at place x of the reach, 0 low .. 1 high */
+{
+    static const float CV[5] = {2.0f, 1.4f, 1.0f, 1.4f, 2.0f};
+    const int32_t c = P(P_CURVE);
+    x = c < 2 ? fm_powf(x + 1e-6f, CV[c]) : c > 2 ? 1.0f - fm_powf(1.000001f - x, CV[c]) : x;
+    return air_pull((float)(12 * (P(P_OCT) + 1) + P(P_KEY)) + x * (float)RANGE_ST[P(RANGE_P)], scale, P(P_SCALE) == SCALE_N - 1 ? 0 : P(P_KEY), PF(P_PULL), on);
+}
 static float mods[D_N];
 static void notes(float dt)
 {
-    const int32_t span = RANGE_ST[P(RANGE_P)], low = 12 * (P(P_OCT) + 1) + P(P_KEY);
-    static const float CV[5] = {2.0f, 1.4f, 1.0f, 1.4f, 2.0f};
+    const int32_t low = 12 * (P(P_OCT) + 1) + P(P_KEY);
     uint32_t s, scale = P(P_SCALE) == SCALE_N - 1 ? (uint32_t)held_scale() : AIR_SCALE[P(P_SCALE)], w = !ctl_i;
     air_ctl_t *c = &ctl[w];
     float x = pl.x, n, vib, vol = 1.0f, gate;
-    /* the curve: fine at one end (low: the first half of the reach covers less) */
-    x = P(P_CURVE) < 2 ? fm_powf(x + 1e-6f, CV[P(P_CURVE)]) : P(P_CURVE) > 2 ? 1.0f - fm_powf(1.000001f - x, CV[P(P_CURVE)]) : x;
-    n = (float)low + x * (float)span;
-    n = air_pull(n, scale, P(P_SCALE) == SCALE_N - 1 ? 0 : P(P_KEY), PF(P_PULL), &pl.on_note);
+    n = note_at(x, scale, &pl.on_note);
     pl.speed += (fm_fabsf(n - pl.note) / dt - pl.speed) * (dt / (dt + 0.08f));
     pl.still = pl.speed < 3.0f ? pl.still + dt : 0.0f;
     pl.note = n;
@@ -544,8 +547,8 @@ enum { PG_HOME, PG_SOUND, PG_NOTES, PG_GLIDE, PG_REACH, PG_FADE, PG_VIB, PG_CTL,
 static const page_t PAGE[PG_N] = {
     {"PLAY", B_HOME, {P_VOICE, P_RANGE, P_SCALE, P_PULL}}, {"SOUND", B_HOME, {P_BRIGHT, P_VOWEL, P_DRIVE, P_KEYS}},
     {"NOTES", B_EDIT, {P_KEY, P_OCT, P_SCALE, P_PULL}}, {"GLIDE", B_EDIT, {P_GLUP, P_GLDN, P_CURVE, P_DIR}}, {"REACH", B_EDIT, {P_RESP, P_BY, NONE, NONE}},
-    {"FADE", B_ENV, {P_VOLW, P_RISE, P_FALL, P_KEYS}}, {"VIBRATO", B_LFO, {P_VMODE, P_VDEPTH, P_VRATE, P_VWAIT}}, {"CONTROLS", B_LFO, {NONE, NONE, NONE, NONE}},
-    {"ECHO + SPACE", B_FX, {P_ECHO, P_ETIME, P_SPACE, P_SHIM}}, {"PHONE", B_GLO, {NONE, NONE, NONE, NONE}},
+    {"FADE", B_ENV, {P_VOLW, P_RISE, P_FALL, P_KEYS}}, {"VIBRATO", B_LFO, {P_VMODE, P_VDEPTH, P_VRATE, P_VWAIT}}, {"MOD MATRIX", B_LFO, {NONE, NONE, NONE, NONE}},
+    {"ECHO + SPACE", B_FX, {P_ECHO, P_ETIME, P_SPACE, P_SHIM}}, {"PHONE + SCREEN", B_GLO, {P_PRINT, P_COLOR, NONE, NONE}},
     {"ARPEGGIO", B_ARP, {P_APAT, P_ASPD, P_ACHD, P_AOCT}}, {"ARP TIME", B_ARP, {P_ATMP, P_ALEN, P_ASWG, P_ARHY}}, {"ARP MIX", B_ARP, {P_ALEV, P_ALEAD, P_ARING, P_AACC}},
     {"ARP AIR", B_ARP, {P_AAIR, NONE, NONE, NONE}},
 };
@@ -554,6 +557,8 @@ static struct {
     uint32_t until, btn, keys;
     uint8_t page, src, teach, big;       /* src: CONTROLS' own choice; teach: 1 asks for the low end, 2 the high */
     uint8_t big_p;                       /* the control just turned, shown large */
+    uint32_t t_knob;                     /* when, | 1; and which, for the page's boxes and its line of help */
+    uint8_t knob_p;
 } ui;
 static void cat(char *d, const char *s) { while (*d) d++; while (*s) *d++ = *s++; *d = 0; }
 static void num(int32_t v, char *b)      /* appended */
@@ -591,16 +596,34 @@ void app_say(const char *a, const char *b)
         ann_say(t, 0, ANN_NOW);
     }
 }
+/* the matrix's rows: what moves in this mode, and its name here */
+static int src_has(uint32_t s)
+{
+    static const uint16_t HAS[M_N] = {1u << SRC_MAIN | 1u << SRC_ROLL | 1u << SRC_TX | 1u << SRC_TY | 1u << SRC_SHAKE | 1u << SRC_DIST | 1u << SRC_KEYS,
+                                      1u << SRC_MAIN | 1u << SRC_OPEN | 1u << SRC_SIDE | 1u << SRC_DIST | 1u << SRC_KEYS, 1u << SRC_MAIN};
+    return HAS[set.mode] >> s & 1u;
+}
+static const char *src_name(uint32_t s) { return s == SRC_MAIN ? set.mode == M_WAND ? "TILT" : "HEIGHT" : SRC_NAME[s]; }
+static uint32_t src_next(uint32_t s, int32_t e)
+{
+    int32_t k = (int32_t)s;
+    do
+        k += e;
+    while (k >= 0 && k < SRC_N && !src_has((uint32_t)k));
+    return k >= 0 && k < SRC_N ? (uint32_t)k : s;
+}
 static uint32_t knob(uint32_t k)         /* what knob k does on this page: a parameter, or NONE */
 {
     uint32_t p = PAGE[ui.page].k[k];
+    if (!src_has(ui.src))
+        ui.src = SRC_MAIN;
     if (ui.page == PG_CTL)
         return k == 1u ? P_M0 + 2u * ui.src : k == 2u ? P_M0 + 2u * ui.src + 1u : NONE;
     if (p == P_VOLW && set.mode != M_WAND)
         return set.mode == M_HAND ? P_VOLH : NONE;
     return p == P_RANGE ? RANGE_P : p;
 }
-static const char *pname(uint32_t p) { return ISMOD(p) ? ((p - P_M0) & 1u ? "HOW MUCH" : "DOES") : PAR[p].name; }
+static const char *pname(uint32_t p) { return ISMOD(p) ? ((p - P_M0) & 1u ? "AMOUNT" : "TO") : PAR[p].name; }
 static void pval(uint32_t p, char *t)
 {
     const int32_t v = P(p);
@@ -657,7 +680,8 @@ static void turn(uint32_t p, int32_t e)
     set.p[p] = (int16_t)clamp((P(p) / s + e) * s, lo, hi);
     set_dirty = 1;
     ui.big = 1;
-    ui.big_p = (uint8_t)p;
+    ui.big_p = ui.knob_p = (uint8_t)p;
+    ui.t_knob = plat_ms() | 1u;
     ui.until = plat_ms() + 1600u;
     if (ann_on()) {
         pval(p, v);
@@ -683,6 +707,7 @@ static void page_set(uint32_t p)
 {
     ui.page = (uint8_t)p;
     ui.until = 0;
+    ui.t_knob = 0;
     ui.teach = 0;
     if (ann_on())
         ann_say(PAGE[p].name, 0, ANN_NOW);
@@ -694,9 +719,15 @@ static void input(void)
     uint32_t k, s;
     int32_t e;
     char t[24];
-    static uint32_t arp_t;               /* ARP is down since */
+    static uint32_t arp_t, glo_t;        /* ARP, GLO are down since */
     static uint8_t arp_was, arp_last = ARP_UP;
     ui.btn = btn;
+    if (hit >> B_GLO & 1u)
+        glo_t = plat_ms() | 1u;
+    if (!(btn >> B_GLO & 1u))
+        glo_t = 0;
+    if (glo_t && (int32_t)(plat_ms() - glo_t) >= 1500)         /* held: large print on or off, as Subtract 101's Zoom */
+        glo_t = 0, set.p[P_PRINT] ^= 1, set_dirty = 1, app_say("PRINT", PRINT_NAME[P(P_PRINT)]);
     if (hit >> B_ARP & 1u)
         arp_t = plat_ms() | 1u, arp_was = P(P_APAT) != 0;
     if (!(btn >> B_ARP & 1u))
@@ -780,9 +811,10 @@ static void input(void)
         } else if (k == EN_SELECT) {
             turn(P_KEY, e > 0 ? 1 : -1);
         } else if (ui.page == PG_CTL && k == EN_K1) {
-            ui.src = (uint8_t)clamp((int32_t)ui.src + (e > 0 ? 1 : -1), 0, SRC_N - 1);
+            ui.src = (uint8_t)src_next(ui.src, e > 0 ? 1 : -1);
+            ui.t_knob = plat_ms() | 1u, ui.knob_p = NONE;
             if (ann_on())
-                ann_say(SRC_NAME[ui.src], 0, ANN_NOW);
+                ann_say(src_name(ui.src), 0, ANN_NOW);
         } else if ((s = knob(k - EN_K1)) != NONE) {
             turn(s, !ISMOD(s) && PAR[s].fmt == F_LIST ? (e > 0 ? 1 : -1) : e);
         }
@@ -859,7 +891,8 @@ static void row(int32_t y, const char *name, const char *val, int dim)
     cv_text(8, y + 12, &FONT_B, name, C_GRAY);
     fit(232, y + 4, 222 - text_w(&FONT_B, name), val, dim ? C_DIM : C_HI);
 }
-static void draw(uint32_t part)          /* one strip a frame */
+#include "screen.inc"
+static void draw_large(uint32_t part)    /* large print, one strip a frame */
 {
     const uint32_t now = plat_ms();
     const int say = ui.until && (int32_t)(ui.until - now) > 0;
@@ -984,8 +1017,10 @@ static void draw(uint32_t part)          /* one strip a frame */
     if (ui.page == PG_CTL) {
         p = knob(i);
         if (i == 0u) {
-            cv_text(8, 0, &FONT_XS, "K1  THIS CONTROL", C_GRAY);
-            cv_text(8, 15, text_w(&FONT_L, SRC_NAME[ui.src]) <= 226 ? &FONT_L : &FONT_M, SRC_NAME[ui.src], C_WHITE);
+            cv_text(8, 0, &FONT_XS, "K1  FROM", C_GRAY);
+            if (always(ui.src))
+                cv_text(232 - text_w(&FONT_XS, "ALWAYS MOVES"), 4, &FONT_XS, "ALWAYS MOVES", C_GRAY), cv_text(232 - text_w(&FONT_B, always(ui.src)), 24, &FONT_B, always(ui.src), C_WHITE);
+            cv_text(8, 15, text_w(&FONT_L, src_name(ui.src)) <= 226 ? &FONT_L : &FONT_M, src_name(ui.src), C_WHITE);
         } else if (i < 3u) {
             pval(p, t);
             row(0, pname(p), t, i == 2u && P(p - 1u) == D_NONE);
@@ -1004,15 +1039,12 @@ static void draw(uint32_t part)          /* one strip a frame */
             }
         }
     } else if (ui.page == PG_PHONE) {
-        const char *const NAME[4] = {"PHONE", set.mode == M_MINI ? "HAND / ROOM" : "SAYS", "ENGINE", "VERSION"};
+        const char *const NAME[4] = {"PRINT", "COLOR", set.mode == M_MINI ? "HAND / ROOM" : "PHONE", "ENGINE"};
         t[0] = 0;
-        if (i == 0u && phone_on() && link_iv) num((int32_t)((link_iv * 5u + 2u) / 4u), t), cat(t, " MS LINK");
-        else if (i == 0u) cat(t, phone_on() ? "LINKED" : phone_near() ? "LINKING" : "NOT LINKED");
-        if (i == 1u && set.mode == M_MINI && pl.cal != 0.0f) cat(t, "HANDS OFF");
-        else if (i == 1u && set.mode == M_MINI) num((int32_t)(pl.slow * 1000.0f), t), cat(t, " / "), num((int32_t)(pl.base * 1000.0f), t);
-        else if (i == 1u) cat(t, !pl.fresh ? "NOTHING" : ph.talks ? ph.hand ? "HAND" : "WAND" : "OLD PAGE");
-        if (i == 2u) num((int32_t)plat_cpu_pct(), t), cat(t, "%");
-        if (i == 3u) cat(t, APP_VERSION);
+        if (i < 2u)
+            pval(knob(i), t);
+        else
+            info(i, t);
         row(0, NAME[i], t, 0);
     } else if ((p = knob(i)) != NONE) {
         pval(p, t);
@@ -1027,12 +1059,12 @@ static void draw(uint32_t part)          /* one strip a frame */
             cv_text(8, 38, &FONT_XS, "REC SETS BOTH", C_GRAY);
     }
     if (ui.page == PG_AAIR && i) {
-        static const char *const SAY[3][2] = {{"YOUR HAND MOVES THE CHORD", "YOUR HAND SETS THE SPEED"}, {"UP AND DOWN THE SCALE.", "A KEY SETS THE CHORD'S NOTE."}, {"ROLL OR THUMB CAN SET THE", "SPEED TOO: SEE CONTROLS."}};
+        static const char *const SAY[3][2] = {{"YOUR HAND MOVES THE CHORD", "YOUR HAND SETS THE SPEED"}, {"UP AND DOWN THE SCALE.", "A KEY SETS THE CHORD'S NOTE."}, {"ROLL OR THUMB CAN SET THE", "SPEED TOO: LFO, TWICE."}};
         cv_text(8, i == 3u ? 14 : 12, &FONT_B, i == 3u ? SAY[2][0] : SAY[i - 1u][P(P_AAIR)], i == 3u ? C_GRAY : C_WHITE);
         if (i == 3u)
             cv_text(8, 32, &FONT_B, SAY[2][1], C_GRAY);
     }
-    if (ui.page == PG_PHONE && i == 1u && set.mode == M_MINI)
+    if (ui.page == PG_PHONE && i == 2u && set.mode == M_MINI)
         cv_text(8, 38, &FONT_XS, rec.full ? "TEST KEPT: PLUG IN USB" : "REC: A 48 SECOND TEST", C_GRAY);
     cv_blit(0, 36 + 51 * i);
 }
@@ -1132,6 +1164,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
 void app_frame(void)
 {
     static uint32_t t_draw, t_hi, part, was_hand = 2;
+    static int32_t print, color = -1;
     const uint32_t now = plat_ms();
     input();
     play();
@@ -1154,10 +1187,16 @@ void app_frame(void)
     if (rec.on && (set.mode != M_MINI || !pl.field))
         rec.on = 0;
     stream();
+    if (P(P_COLOR) != color)
+        palette_set((uint32_t)(color = P(P_COLOR)));
     speak();
     if ((int32_t)(now - t_draw) >= 12) {
         t_draw = now;
-        draw(part);
+        if (P(P_PRINT) != print) {       /* the other print: the whole screen anew */
+            print = P(P_PRINT), part = 0;
+            lcd_fill(0, 0, 240, 240, C_BLACK);
+        }
+        if (print) draw_large(part); else draw_page(part);
         part = (part + 1u) % 5u;
     }
 }

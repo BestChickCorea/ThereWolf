@@ -10,7 +10,7 @@ Or with no phone at all: **MINI**, a hand close over the FM-1's own keys.
 <p><img src="docs/img/screen-wand.png" width="180" alt="The FM-1's screen in WAND: the note as it sounds, over a ribbon of notes">
 <img src="docs/img/screen-hand.png" width="180" alt="The FM-1's screen in HAND">
 <img src="docs/img/screen-mini.png" width="180" alt="The FM-1's screen in MINI: a bare hand over the keys">
-<img src="docs/img/screen-controls.png" width="180" alt="CONTROLS: what a movement does"></p>
+<img src="docs/img/screen-controls.png" width="180" alt="MOD MATRIX: what a movement does"></p>
 
 **It is very new.** WAND, HAND and MINI all play on the one FM-1 it has been tried on, MINI well on a USB cable and poorly on battery.
 Expect changes, and please open an issue with what you find.
@@ -45,17 +45,17 @@ Claude's helper on a computer (`tools/therewolf-mcp`) reads it over USB as a SEN
 | OCT − + | the lowest octave |
 | SAVE | keeps everything for the next time (lit when something isn't kept) |
 
-Buttons with pages; press again for the next. Knobs 1 to 4 are the four lines, top to bottom.
+Buttons with pages; press again for the next. The four boxes on the screen are knobs 1 to 4, left to right. Hold GLO for large print.
 
 | | |
 | --- | --- |
 | HOME | PLAY: voice, range, scale, pull. SOUND: brightness, vowel, drive, the keys' level |
 | EDIT | NOTES: key, octave, scale, pull to notes. GLIDE: up, down, curve, direction. REACH: RESPONSE (SMOOTH, QUICK, FASTEST), pitch from the air or the keys |
 | ENV | FADE: what makes the sound (always, the thumb pad or an open hand, the other hand on the keys), fade in and out |
-| LFO | VIBRATO: your own, always, or when you hold still. CONTROLS: K1 picks a movement, K2 what it does, K3 how much |
+| LFO | VIBRATO: your own, always, or when you hold still. MOD MATRIX: K1 picks a movement, K2 what it changes, K3 how much |
 | FX | echo, space, shimmer |
 | ARP | ARPEGGIO: pattern, steps, chord, octaves. TIME: tempo, length, swing, rhythm. MIX: its level, the gliding voice's, ring, accent. AIR: whether your hand sets the notes or the speed |
-| GLO | the phone's link and how often it talks (30 MS is slow, 8 to 15 good), how busy the FM-1 is, the version |
+| GLO | large print, the screen's color, the phone's link and how often it talks (30 MS is slow, 8 to 15 good), how busy the FM-1 is, the version |
 
 **RESPONSE**: QUICK is the usual. FASTEST overshoots a little when a HAND stops suddenly. GLIDE (EDIT) adds its own time on top.
 
@@ -64,7 +64,7 @@ PLAY in time for the tempo. A MIDI clock, by USB or the TRS socket, sets it by i
 
 **PULL TO NOTES** needs a scale: 0% glides freely, 50% leans towards the notes, 100% stands on them. **KEYS HELD** as the scale uses the keys you hold.
 **KEYS HAND** lets the other hand play: rested on the keys it is strong, lifted it fades. Eleven keys in the middle don't play while it is used.
-**CONTROLS** can send tilt or height, roll, distance, the thumb pad, shaking, how open the hand is, its place left to right, and the hand on the keys to
+The **MOD MATRIX** can send tilt or height, roll, distance, the thumb pad, shaking, how open the hand is, its place left to right, and the hand on the keys to
 volume, brightness, vowel, vibrato, bend, echo, space, shimmer, or the arpeggio's speed or length.
 
 Not yet: the looper, the sequencer, MIDI out, Claude's helper for more than MINI's readings.

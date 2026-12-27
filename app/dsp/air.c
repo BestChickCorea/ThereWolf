@@ -162,7 +162,7 @@ LOOP int16_t s16(float x) { x = fm_clampf(x, -1.0f, 1.0f) * 32000.0f; return (in
 
 /* ------------------------------------------------------------------------------------- the arpeggio --- */
 static struct { float env, note, amp, by; int32_t left; } an[AIR_ARP];   /* by: how far above the root; left: samples till it lets go */
-static struct { int32_t to, i; uint32_t rnd; uint32_t hit; uint8_t on, odd, lost; float now; } arp = {.rnd = 1};
+static struct { int32_t to, i, last; uint32_t rnd; uint32_t hit; uint8_t on, odd, lost; float now; } arp = {.rnd = 1};
 float air_arp_now(void) { return arp.on ? arp.now : 0.0f; }
 /* A clock from outside, as AE FM1's gen_clock follows one (same author, MPL-2.0). 24 ticks to a beat, and they come unevenly: a computer
  * sends them when it gets round to it, and they are read once a block. So nothing is stepped by them. The arpeggio goes at the tempo they
@@ -227,11 +227,32 @@ static float arp_by(const air_ctl_t *c, int32_t i, int32_t cn)
                 k--;
     return (float)(n - r + 12 * (i / cn));
 }
+LOOP int32_t arp_all(const air_ctl_t *c, int32_t *cn)
+{
+    const int8_t *h = CHORD[c->arp.chord];
+    *cn = h[2] < 0 ? 2 : h[3] < 0 ? 3 : h[4] < 0 ? 4 : 5;
+    return *cn * c->arp.octs;
+}
+LOOP int32_t arp_round(int32_t pat, int32_t all) { return pat == ARP_UPDOWN && all > 1 ? 2 * all - 2 : pat == ARP_PICK ? 2 * all : all; }
+LOOP int32_t arp_at(int32_t pat, int32_t at, int32_t all, int32_t round)   /* the at-th step of a round: which note, counted upwards */
+{
+    return pat == ARP_DOWN ? all - 1 - at : pat == ARP_UPDOWN ? (at < all ? at : round - at)
+         : pat == ARP_PICK ? (at & 1 ? all - 1 - (at >> 1) % (all > 2 ? 2 : 1) : (at >> 1) % (all > 1 ? all - 1 : 1)) : at;
+}
+int air_arp_view(const air_ctl_t *c, float *by, int max)
+{
+    int32_t cn, i, all = arp_all(c, &cn), round = arp_round(c->arp.pat, all);
+    for (i = 0; i < round && i < max; i++)
+        by[i] = arp_by(c, arp_at(c->arp.pat, i, all, round), cn);
+    return i;
+}
+int air_arp_place(void) { return arp.on ? arp.last : -1; }
+uint32_t air_arp_hits(void) { return arp.hit; }
 static void arp_step(const air_ctl_t *c)
 {
     const int sync = ck.ext && c->arp.grid;
-    const int32_t cn = CHORD[c->arp.chord][2] < 0 ? 2 : CHORD[c->arp.chord][3] < 0 ? 3 : CHORD[c->arp.chord][4] < 0 ? 4 : 5;
-    const int32_t all = cn * c->arp.octs, i = arp.i, round = c->arp.pat == ARP_UPDOWN && all > 1 ? 2 * all - 2 : c->arp.pat == ARP_PICK ? 2 * all : all;
+    int32_t cn;
+    const int32_t all = arp_all(c, &cn), i = arp.i, round = arp_round(c->arp.pat, all);
     const float half = sync ? ck.beat / (float)c->arp.grid : c->arp.step_s * AIR_SR, st = half * (arp.odd ? 1.0f - c->arp.swing : 1.0f + c->arp.swing);
     uint32_t used = 0;
     const int hit = air_euclid(arp.hit, (uint32_t)c->arp.steps, (uint32_t)c->arp.hits);   /* (a rest takes no note of the pattern) */
@@ -240,9 +261,6 @@ static void arp_step(const air_ctl_t *c)
     if (!hit)
         many = 0;
     switch (c->arp.pat) {
-    case ARP_DOWN: at = all - 1 - at; break;
-    case ARP_UPDOWN: at = at < all ? at : round - at; break;
-    case ARP_PICK: at = at & 1 ? all - 1 - (at >> 1) % (all > 2 ? 2 : 1) : (at >> 1) % (all > 1 ? all - 1 : 1); break;
     case ARP_RANDOM:
         arp.rnd = arp.rnd * 1664525u + 1013904223u;
         k = (int32_t)((arp.rnd >> 16) % (uint32_t)all);
@@ -250,8 +268,10 @@ static void arp_step(const air_ctl_t *c)
         first = 1;
         break;
     case ARP_ALL: at = cn * (i % c->arp.octs); break;
-    default: break;
+    default: arp.last = at, at = arp_at(c->arp.pat, at, all, round); break;
     }
+    if (c->arp.pat >= ARP_RANDOM)
+        arp.last = at;
     for (j = 0; j < many; j++) {
         for (v = -1, k = 0; k < AIR_ARP; k++)        /* the quietest voice this step hasn't taken */
             if (!(used >> k & 1u) && (v < 0 || an[k].env < an[v].env))

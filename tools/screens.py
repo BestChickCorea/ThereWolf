@@ -19,7 +19,13 @@ tap("HOME", "sound", W); tap("EDIT", "notes", W); tap("EDIT", "glide", W); tap("
 tap("ENV", "fade", W); tap("LFO", "vibrato", W); tap("LFO", None, W)
 o += ["turn K1 1"]; pose(30, *W); o += ["turn K2 5"]; pose(30, *W); o.append("shot screen-controls.png")
 tap("FX", "fx", W); tap("GLO", "phone", W)
-tap("HOME", None, W); o.append("turn K2 1"); pose(4, *W); o.append("shot screen-big.png"); o.append("turn K2 -1"); pose(30, *W)
+tap("LFO", None, W); tap("LFO", None, W); o += ["turn K1 -1"]; pose(30, *W); o.append("shot screen-matrix2.png")
+tap("HOME", None, W); o.append("turn K2 1"); pose(4, *W); o.append("shot screen-turn.png"); o.append("turn K2 -1"); pose(30, *W)
+o.append("press GLO"); pose(40, *W); o += ["release GLO", "expect p62 1", "tap HOME"]; pose(40, *W); o.append("shot screen-large.png")
+o.append("turn K2 1"); pose(8, *W); o.append("shot screen-largeturn.png"); o.append("turn K2 -1"); pose(30, *W)
+for k, nm in (("EDIT", "largenotes"), ("LFO", None), ("LFO", "largematrix"), ("GLO", "largeglo"), ("ARP", "largearp")): tap(k, nm, W)
+o.append("press ARP"); pose(16, *W); o.append("release ARP")
+o.append("press GLO"); pose(40, *W); o += ["release GLO", "expect p62 0", "tap HOME"]; pose(30, *W)
 tap("REC", None, None); 
 pose(20, *W); o.append("shot screen-teach.png"); 
 tap("REC", None, W); tap("REC", None, (deg(60), 8192, 0)); tap("REC", None, (deg(60), 8192, 0))

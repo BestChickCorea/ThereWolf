@@ -1,0 +1,495 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* The screen, normal print: laid out as Subtract 101's and FM 101's (same author). Top to bottom: the sound; the page, and which button
+ * and press it is; what PRESETS' neighbours do; a picture of the page's part of the sound; KNOB 1 to 4 as four boxes, in the knobs' own
+ * order; what the page, or the knob just turned, does; where the hand is now. Large print (app.c draw_large): GLO held, or PRINT. */
+
+/* a page's one line, and a control's: two lines of some 38 letters each */
+static const char *const PAGE_SAY[PG_N] = {
+    "YOUR HAND MOVES ALONG THE LINE. THE TALL MARKS ARE YOUR KEY.", "THE SOUND GOES LEFT TO RIGHT. THESE KNOBS SHAPE THE LIT BOXES.",
+    "THE LIT KEYS ARE THE NOTES OF YOUR SCALE. PULL DRAWS YOU TO THEM.", "HOW YOUR HAND'S PLACE, LEFT TO RIGHT, BECOMES A NOTE.",
+    "HOW FAR YOU REACH. REC TEACHES IT: YOUR LOWEST NOTE, THEN HIGHEST.", "HOW THE SOUND COMES IN AND GOES AWAY.",
+    "A WAVER IN THE PITCH. PRESS LFO AGAIN FOR THE MOD MATRIX.", "", "ECHO REPEATS, SPACE RINGS. SHIMMER MAKES THE SPACE CLIMB.",
+    "HOLD GLO TO SWITCH LARGE PRINT ON OR OFF, FROM ANY PAGE.", "YOUR HAND CARRIES THIS CHORD. HOLD ARP TO STOP IT.",
+    "HOLD ARP AND TAP PLAY FOR THE TEMPO. A MIDI CLOCK TAKES OVER.", "HOW LOUD THE ARPEGGIO IS, AND HOW ITS NOTES DIE AWAY.",
+    "YOUR HAND CAN PICK THE CHORD'S NOTE, OR THE SPEED."};
+static const char *const SAY_[P_N] = {
+    [P_VOICE] = "WHAT MAKES THE SOUND. ALGORITHM TURNS IT TOO, ON EVERY PAGE.", [P_BRIGHT] = "HOW MANY OVERTONES YOU HEAR: DARK TO BRIGHT.", [P_VOWEL] = "THE SINGER'S MOUTH: A, E, I, O, U.",
+    [P_DRIVE] = "PUSHES THE SOUND HARDER, UNTIL IT GROWLS.", [P_RANGE] = "HOW MANY NOTES FIT IN YOUR REACH. LESS IS EASIER TO PLAY.", [P_MRANGE] = "HOW MANY NOTES FIT OVER THE KEYS. LESS IS EASIER TO PLAY.",
+    [P_KEY] = "THE NOTE THE SCALE STARTS ON. SELECT TURNS IT TOO.", [P_OCT] = "WHERE YOUR LOWEST NOTE IS. OCT- AND OCT+ TURN IT TOO.", [P_SCALE] = "THE NOTES THAT BELONG. FREE HAS NONE: A TRUE THEREMIN.",
+    [P_PULL] = "OFF GLIDES FREELY. 50% LEANS TO THE NOTES. 100% STANDS ON THEM.", [P_GLUP] = "HOW LONG THE PITCH TAKES TO RISE TO YOUR HAND.", [P_GLDN] = "HOW LONG THE PITCH TAKES TO FALL TO YOUR HAND.",
+    [P_CURVE] = "MORE ROOM FOR THE LOW NOTES, OR FOR THE HIGH ONES.", [P_DIR] = "WHICH WAY IS HIGHER.", [P_BY] = "THE KEYS CAN PLAY THE NOTES, AND YOUR HAND THE LOUDNESS.",
+    [P_VMODE] = "YOUR OWN WAVER, ONE THAT'S ALWAYS THERE, OR WHEN YOU HOLD STILL.", [P_VDEPTH] = "HOW FAR IT WAVERS. 100 CENTS IS ONE KEY.", [P_VRATE] = "HOW FAST IT WAVERS.", [P_VWAIT] = "HOW LONG YOU HOLD STILL BEFORE IT STARTS.",
+    [P_VOLW] = "WHAT LETS THE SOUND OUT: ALWAYS, YOUR THUMB, OR A HAND ON THE KEYS.", [P_VOLH] = "WHAT LETS THE SOUND OUT: ALWAYS, AN OPEN HAND, OR ONE ON THE KEYS.", [P_RISE] = "HOW SLOWLY THE SOUND COMES IN.", [P_FALL] = "HOW SLOWLY THE SOUND GOES AWAY.",
+    [P_ECHO] = "HOW LOUD THE REPEATS ARE.", [P_ETIME] = "THE TIME BETWEEN REPEATS.", [P_SPACE] = "A SMALL ROOM, UP TO A CATHEDRAL.", [P_SHIM] = "THE SPACE RINGS ON AN OCTAVE HIGHER, AGAIN AND AGAIN.", [P_KEYS] = "HOW LOUD NOTES YOU PLAY ON THE KEYS ARE.",
+    [P_RESP] = "SMOOTH IS CALM. FASTEST CAN OVERSHOOT WHEN YOU STOP SHORT.",
+    [P_APAT] = "THE ORDER THE CHORD'S NOTES COME IN.", [P_ASPD] = "HOW MANY NOTES TO A BEAT.", [P_ACHD] = "BUILT FROM YOUR SCALE, SO IT FITS WHEREVER YOU ARE.", [P_AOCT] = "HOW FAR IT CLIMBS.",
+    [P_ATMP] = "BEATS A MINUTE. OR HOLD ARP AND TAP PLAY IN TIME.", [P_ALEN] = "SHORT AND DRY, UP TO NOTES THAT RUN TOGETHER.", [P_ASWG] = "LONG, SHORT, LONG, SHORT.", [P_ARHY] = "SOME STEPS REST. 3 OF 8 PLAYS THREE, SPREAD OUT EVENLY.",
+    [P_AAIR] = "WITH THE SPEED, A KEY CHOOSES THE CHORD'S NOTE.", [P_ALEV] = "HOW LOUD THE ARPEGGIO IS.", [P_ALEAD] = "HOW MUCH OF THE GLIDING VOICE PLAYS ALONG.", [P_ARING] = "HOW LONG A NOTE RINGS AFTER IT IS LET GO.", [P_AACC] = "HOW MUCH THE FIRST NOTE OF A ROUND STANDS OUT.",
+    [P_PRINT] = "LARGE SHOWS FEWER THINGS, MUCH BIGGER. HOLDING GLO DOES IT TOO.", [P_COLOR] = "THE COLOR OF THE SCREEN."};
+static const char *const SRC_SAY[SRC_N] = {"", "TURN YOUR WRIST, LEFT OR RIGHT.", "HOW NEAR THE PHONE IS TO THE FM-1. ROUGH.", "YOUR THUMB, LEFT TO RIGHT ON THE PAD.", "YOUR THUMB, DOWN TO UP ON THE PAD.",
+    "SHAKE THE PHONE.", "OPEN YOUR HAND, OR CLOSE IT.", "YOUR HAND, LEFT TO RIGHT.", "YOUR OTHER HAND, RESTING ON THE FM-1'S KEYS."};
+static const char *short_name(uint32_t p)
+{
+    return p == P_PULL ? "PULL" : p == P_OCT ? "LOW OCT" : p == P_GLDN ? "GLIDE DN" : p == P_DIR ? "WHICH WAY" : p == P_KEYS ? "KEYS" : pname(p);
+}
+/* which control a matrix job moves, so its box can show it */
+static const char *always(uint32_t s)    /* what a movement does whatever the matrix says */
+{
+    const int32_t by = set.mode == M_WAND ? P(P_VOLW) : P(P_VOLH);
+    return s == SRC_MAIN ? P(P_APAT) && P(P_AAIR) ? "ARP SPEED" : P(P_BY) ? 0 : "THE NOTES" : (s == SRC_KEYS && by == 2) || (s == SRC_OPEN && by == 1) ? "THE SOUND" : 0;
+}
+static uint32_t dest_p(uint32_t d)
+{
+    static const uint8_t DP[D_N] = {NONE, NONE, P_BRIGHT, P_VOWEL, P_VDEPTH, NONE, P_ECHO, P_SPACE, P_SHIM, P_ASPD, P_ALEN};
+    return DP[d];
+}
+static int moved_by(uint32_t p)          /* the first movement sent to p, or -1 */
+{
+    uint32_t s;
+    for (s = 0; s < SRC_N; s++)
+        if (src_has(s) && P(P_M0 + 2u * s + 1u) && P(P_M0 + 2u * s) && dest_p((uint32_t)P(P_M0 + 2u * s)) == p)
+            return (int)s;
+    return -1;
+}
+static float live(uint32_t p)            /* p as it sounds now, moved: 0..1 of its box's bar, or -1 */
+{
+    const air_ctl_t *c = &ctl[ctl_i];
+    return p == P_BRIGHT ? c->bright : p == P_VOWEL ? c->vowel : p == P_ECHO ? c->echo : p == P_SPACE ? c->space : p == P_SHIM ? c->shimmer : p == P_VDEPTH ? c->vib_st * 0.5f : p == P_ALEN ? c->arp.len * 0.5f : -1.0f;
+}
+static void info(uint32_t i, char *t)    /* GLO's two boxes that only tell */
+{
+    if (i == 2u && set.mode == M_MINI) {
+        if (pl.cal != 0.0f) cat(t, "HANDS OFF");
+        else num((int32_t)(pl.slow * 1000.0f), t), cat(t, " / "), num((int32_t)(pl.base * 1000.0f), t);
+    } else if (i == 2u) {
+        if (phone_on() && link_iv) num((int32_t)((link_iv * 5u + 2u) / 4u), t), cat(t, " MS LINK");
+        else cat(t, phone_on() ? "LINKED" : phone_near() ? "LINKING" : "NOT LINKED");
+    } else {
+        num((int32_t)plat_cpu_pct(), t), cat(t, "%");
+    }
+}
+static int32_t wrapped(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, int32_t lh, const char *s, uint16_t c)   /* in lines of w; how many */
+{
+    char t[48];
+    int32_t lines = 0;
+    while (*s) {
+        int32_t n = 0, cut = 0;
+        for (t[0] = 0; s[n] && n < 46; n++) {
+            t[n] = s[n], t[n + 1] = 0;
+            if (text_w(f, t) > w)
+                break;
+            if (!s[n + 1] || s[n + 1] == ' ')
+                cut = n + 1;
+        }
+        n = cut ? cut : n ? n : 1;
+        t[n] = 0;
+        cv_text(x, y + lines++ * lh, f, t, c);
+        for (s += n; *s == ' '; s++)
+            ;
+    }
+    return lines;
+}
+/* a knob's box: its name, its value (two lines where it needs them), a bar for where it stands. A gold corner: a movement works it, and
+ * the bar's white mark is where that has it now */
+static void cell(int32_t x, int32_t w, int32_t h, const char *name, const char *val, int32_t v, int32_t lo, int32_t hi, int lit, int dim, float now_, int by)
+{
+    const felucca_font_t *f = text_w(&FONT_XS, val) <= w - 6 ? &FONT_XS : &FONT_T;
+    const uint16_t c = dim ? C_GRAY : C_WHITE;
+    cv_rect(x, 0, w, h, lit ? C_DIM : C_LINE);
+    cv_text(x + 3, 2, &FONT_T, name, lit ? C_WHITE : C_GRAY);
+    if (by)
+        cv_rect(x + w - 5, 0, 5, 5, C_HI);
+    if (f == &FONT_XS)
+        cv_text(x + 3, 15, f, val, c);
+    else
+        wrapped(x + 3, 15, w - 5, &FONT_T, 12, val, c);
+    if (hi > lo) {
+        const int32_t W = w - 6, z = lo < 0 ? W / 2 : 0, e = (v - lo) * W / (hi - lo);
+        cv_rect(x + 3, h - 6, W, 3, lit ? C_LINE : C_BLACK);
+        cv_rect(x + 3 + (e < z ? e : z), h - 6, e < z ? z - e : e - z, 3, dim ? C_DIM : C_HI);
+        if (now_ >= 0.0f)
+            cv_rect(x + 2 + (int32_t)(fm_clampf(now_, 0.0f, 1.0f) * (float)W), h - 9, 3, 8, C_WHITE);
+    }
+}
+static void ribbon(int32_t y, int32_t h)  /* the reach as a line: the scale's notes, the key's tall; the hand; the arpeggio's note */
+{
+    const uint32_t sc = P(P_SCALE) == SCALE_N - 1 ? (uint32_t)held_scale() : AIR_SCALE[P(P_SCALE)];
+    const int32_t key = P(P_SCALE) == SCALE_N - 1 ? 0 : P(P_KEY), span = RANGE_ST[P(RANGE_P)], low = 12 * (P(P_OCT) + 1) + P(P_KEY);
+    int32_t n, x;
+    cv_rect(8, y + h / 2, 224, 1, C_DIM);
+    for (n = 0; n <= span; n++) {
+        const int32_t q = low + n, home = (q - P(P_KEY)) % 12 == 0;
+        if (!home && sc && !(sc >> ((q - key) % 12) & 1u))
+            continue;
+        x = 8 + n * 224 / span;
+        cv_rect(x - (home ? 1 : 0), home ? y + 2 : y + h / 3, home ? 3 : 1, home ? h - 4 : h - 2 * (h / 3), home ? C_AMB : C_GRAY);
+    }
+    if (pl.here || pl.low) {
+        float q = air_arp_now();
+        for (; q > (float)(low + span) + 0.5f; q -= 12.0f)
+            ;
+        if (q > (float)low - 0.5f)
+            cv_rect(8 + (int32_t)((q - (float)low) * 224.0f / (float)span) - 4, y + h - 4, 9, 4, C_HI);
+        x = 8 + (int32_t)(fm_clampf(air_note_now() - (float)low, 0.0f, (float)span) * 224.0f / (float)span);
+        cv_rect(x - 2, y, 5, h, C_WHITE);
+    }
+}
+static void where(char *t)               /* "C#4 -22" */
+{
+    const float n = air_note_now();
+    const int32_t c = (int32_t)((n - (float)(int32_t)(n + 0.5f)) * 100.0f);
+    note_name(n, t);
+    if (c <= -8 || c >= 8)
+        cat(t, c > 0 ? " +" : " "), num(c, t);
+}
+static void box(int32_t x, int32_t y, int32_t w, const char *a, const char *b, int on)
+{
+    cv_rect(x, y, w, 32, on ? C_HI : C_DIM);
+    cv_rect(x + 1, y + 1, w - 2, 30, C_BLACK);
+    cv_text(x + 4, y + 3, &FONT_T, a, on ? C_WHITE : C_GRAY);
+    cv_text(x + 4, y + 16, &FONT_T, b, on ? C_HI : C_GRAY);
+}
+static void path(int fx)                 /* the sound's way through: SOUND lights its first half, FX its second */
+{
+    char v[24];
+    box(4, 20, 54, "VOICE", PAR[P_VOICE].list[P(P_VOICE)], !fx);
+    cv_rect(58, 35, 6, 2, C_GRAY);
+    pval(P_DRIVE, v), box(64, 20, 44, "DRIVE", v, !fx);
+    cv_rect(108, 35, 6, 2, C_GRAY);
+    pval(P_ECHO, v), box(114, 20, 42, "ECHO", v, fx);
+    cv_rect(156, 35, 6, 2, C_GRAY);
+    pval(P_SPACE, v), box(162, 20, 44, "SPACE", v, fx);
+    cv_rect(206, 35, 6, 2, C_GRAY);
+    cv_text(214, 30, &FONT_T, "OUT", C_GRAY);
+}
+static void curve(int32_t x0, int32_t y0, int32_t x1, int32_t y1) { cv_line(x0, y0, x1, y1, C_HI), cv_line(x0, y0 + 1, x1, y1 + 1, C_HI); }
+static void picture(int32_t H)
+{
+    const float W = 224.0f;
+    char t[40];
+    int32_t i, x, y, px = 0, py = 0;
+    switch (ui.page) {
+    case PG_HOME: {
+        const char *a = advice();
+        if (a) {
+            mid(8, text_w(&FONT_M, a) <= 236 ? &FONT_M : &FONT_B, a, C_AMB);
+        } else {
+            where(t);
+            for (i = 0; t[i] && t[i] != ' '; i++)
+                ;
+            t[t[i] ? i++ : i] = 0;
+            cv_text(120 - text_w(&FONT_L, t) / 2, 0, &FONT_L, t, C_WHITE);
+            if (t[0])
+                cv_text(168, 12, &FONT_XS, t + i, C_GRAY);
+        }
+        ribbon(36, H - 38);
+        break;
+    }
+    case PG_SOUND: path(0); break;
+    case PG_FX: path(1); break;
+    case PG_NOTES: {                     /* an octave of keys from the key: lit ones belong */
+        static const uint8_t BLK[12] = {0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0};
+        const uint32_t sc = P(P_SCALE) == SCALE_N - 1 ? (uint32_t)held_scale() : AIR_SCALE[P(P_SCALE)] ? AIR_SCALE[P(P_SCALE)] : 0xFFFu;
+        const int32_t key = P(P_SCALE) == SCALE_N - 1 ? 0 : P(P_KEY), now_n = ((int32_t)(air_note_now() + 0.5f)) % 12;
+        int32_t w = 0, pass;
+        for (pass = 0; pass < 2; pass++)
+            for (i = 0, w = 0; i < 12; i++) {
+                const int on = sc >> ((i - key + 12) % 12) & 1u, here = (pl.here || pl.low) && i == now_n;
+                if (!BLK[i]) {
+                    if (!pass) {
+                        cv_rect(8 + w * 32, 4, 30, H - 8, here ? C_WHITE : on ? C_HI : C_DIM);
+                        cv_text(8 + w * 32 + 15 - text_w(&FONT_T, NOTE[i]) / 2, H - 20, &FONT_T, NOTE[i], on || here ? C_BLACK : C_GRAY);
+                        if (i == P(P_KEY))
+                            cv_rect(8 + w * 32 + 3, H - 7, 24, 2, C_BLACK);
+                    }
+                    w++;
+                } else if (pass) {
+                    cv_rect(8 + w * 32 - 12, 2, 22, H - 30, C_BLACK);
+                    cv_rect(8 + w * 32 - 10, 4, 18, H - 34, here ? C_WHITE : on ? C_HI : C_DIM);
+                    if (i == P(P_KEY))
+                        cv_rect(8 + w * 32 - 7, H - 35, 12, 2, C_BLACK);
+                }
+            }
+        break;
+    }
+    case PG_GLIDE: {                     /* the note for each place of the hand */
+        const uint32_t sc = P(P_SCALE) == SCALE_N - 1 ? (uint32_t)held_scale() : AIR_SCALE[P(P_SCALE)];
+        const float lo = (float)(12 * (P(P_OCT) + 1) + P(P_KEY)), sp = (float)RANGE_ST[P(RANGE_P)];
+        float on = -1.0f;
+        cv_rect(8, H - 14, 224, 1, C_DIM);
+        for (i = 0; i <= 56; i++) {
+            const float u = (float)i / 56.0f;
+            x = 8 + i * 4, y = H - 16 - (int32_t)((note_at(P(P_DIR) ? 1.0f - u : u, sc, &on) - lo) / sp * (float)(H - 20));
+            if (i)
+                curve(px, py, x, y);
+            px = x, py = y;
+        }
+        cv_text(8, H - 12, &FONT_T, set.mode == M_WAND ? "NOSE DOWN" : "HAND LOW", C_GRAY);
+        cv_text(232 - text_w(&FONT_T, set.mode == M_WAND ? "NOSE UP" : "HAND HIGH"), H - 12, &FONT_T, set.mode == M_WAND ? "NOSE UP" : "HAND HIGH", C_GRAY);
+        if (pl.here) {
+            const float u = P(P_DIR) ? 1.0f - pl.x : pl.x;
+            x = 8 + (int32_t)(u * W), y = H - 16 - (int32_t)((pl.note - lo) / sp * (float)(H - 20));
+            cv_rect(x - 3, y - 3, 7, 7, C_WHITE);
+        }
+        break;
+    }
+    case PG_REACH:
+        cv_text(8, 4, &FONT_XS, "LOWEST NOTE AT", C_GRAY), cv_text(232 - text_w(&FONT_XS, "HIGHEST AT"), 4, &FONT_XS, "HIGHEST AT", C_GRAY);
+        for (i = 0; i < 2; i++) {
+            const float v = end_at(i) * (set.mode == M_MINI ? 10.0f : 1.0f);
+            t[0] = 0;
+            num((int32_t)(v + (v < 0.0f ? -0.5f : 0.5f)), t), cat(t, set.mode == M_MINI ? "" : set.mode ? " CM" : " DEG");
+            cv_text(i ? 232 - text_w(&FONT_B, t) : 8, 20, &FONT_B, t, C_HI);
+        }
+        cv_rect(8, 50, 224, 3, C_DIM);
+        if (pl.here)
+            cv_rect(8 + (int32_t)(pl.x * W) - 3, 42, 7, 19, C_WHITE);
+        break;
+    case PG_FADE: {
+        const int32_t r_ = 10 + P(P_RISE) * 70 / 2000, f_ = 10 + P(P_FALL) * 90 / 3000, b = H - 14;
+        curve(8, b, 8 + r_, 8), curve(8 + r_, 8, 232 - f_, 8);
+        for (i = 0, px = 232 - f_, py = 8; i <= 12; i++) {
+            x = 232 - f_ + f_ * i / 12, y = b - (int32_t)((float)(b - 8) * fm_exp2f(-(float)i * 0.45f));
+            curve(px, py, x, y), px = x, py = y;
+        }
+        cv_text(8, H - 12, &FONT_T, "HAND IN", C_GRAY), cv_text(232 - text_w(&FONT_T, "HAND GONE"), H - 12, &FONT_T, "HAND GONE", C_GRAY);
+        break;
+    }
+    case PG_VIB: {
+        const float d = (float)P(P_VDEPTH) / 200.0f * 0.92f + 0.08f, w8 = P(P_VMODE) == 2 ? (float)P(P_VWAIT) * 0.001f : 0.0f;
+        for (i = 0; i <= 112; i++) {     /* two seconds */
+            const float s = (float)i / 56.0f, a = P(P_VMODE) ? fm_clampf((s - w8) * (P(P_VMODE) == 2 ? 2.0f : 100.0f), 0.0f, 1.0f) : 0.0f, p = s * (float)P(P_VRATE) * 0.1f;
+            x = 8 + i * 2, y = H / 2 - (int32_t)(fm_sinf((p - (float)(int32_t)p) * 6.2831853f) * d * a * (float)(H / 2 - 4));
+            if (i)
+                curve(px, py, x, y);
+            px = x, py = y;
+        }
+        if (P(P_VMODE) == 0)
+            mid(H / 2 - 22, &FONT_XS, "ONLY WHAT YOUR HAND DOES", C_GRAY);
+        else if (P(P_VMODE) == 2)
+            cv_text(8, 0, &FONT_T, "YOU HOLD STILL", C_GRAY);
+        break;
+    }
+    case PG_CTL: {                       /* the matrix: each movement, how it moves now, where it goes, how much */
+        uint32_t s, k = 0, sel = 0, n = 0, top;
+        for (s = 0; s < SRC_N; s++)
+            if (src_has(s))
+                sel = s == ui.src ? n : sel, n++;
+        top = sel > 4u ? sel - 4u : 0u;
+        for (s = 0; s < SRC_N; s++) {
+            const int32_t d = P(P_M0 + 2u * s), a = P(P_M0 + 2u * s + 1u), on = d && a, tied = on || always(s), me = s == ui.src;
+            const float v = pl.src[s];
+            if (!src_has(s) || k++ < top || k > top + 5u)
+                continue;
+            y = (int32_t)(k - 1u - top) * 15;
+            if (me)
+                cv_rect(4, y, 232, 15, C_DIM);
+            cv_text(8, y + 1, &FONT_T, src_name(s), me ? C_WHITE : C_GRAY);
+            cv_rect(88, y + 5, 40, 5, me ? C_LINE : C_LINE);
+            if (s == SRC_ROLL || s == SRC_SIDE)
+                cv_rect(108 + (v < 0.0f ? (int32_t)(v * 20.0f) : 0), y + 5, (int32_t)(fm_fabsf(v) * 20.0f) + 1, 5, tied || me ? C_HI : C_GRAY);
+            else
+                cv_rect(88, y + 5, (int32_t)(v * 40.0f), 5, tied || me ? C_HI : C_GRAY);
+            cv_line(134, y + 7, 144, y + 7, tied ? C_HI : C_DIM), cv_line(141, y + 4, 144, y + 7, tied ? C_HI : C_DIM), cv_line(141, y + 10, 144, y + 7, tied ? C_HI : C_DIM);
+            if (always(s) && !on) {      /* (a lock on it: not the matrix's to change) */
+                cv_text(150, y + 1, &FONT_T, always(s), C_WHITE);
+                cv_text(234 - text_w(&FONT_T, "ALWAYS"), y + 1, &FONT_T, "ALWAYS", me ? C_WHITE : C_GRAY);
+                continue;
+            }
+            cv_text(150, y + 1, &FONT_T, D_NAME[d], on ? C_HI : C_GRAY);
+            if (d) {
+                t[0] = 0;
+                cat(t, a > 0 ? "+" : ""), num(a, t), cat(t, "%");
+                cv_text(234 - text_w(&FONT_T, t), y + 1, &FONT_T, t, on ? me ? C_WHITE : C_HI : C_GRAY);
+            }
+        }
+        if (n > 5u)
+            cv_rect(237, (int32_t)top * 75 / (int32_t)n, 2, 5 * 75 / (int32_t)n, C_AMB);
+        break;
+    }
+    case PG_PHONE:
+        cv_text(8, 2, &FONT_XS, set.mode == M_MINI ? "HAND / ROOM" : "PHONE", C_GRAY);
+        t[0] = 0, info(2, t), cv_text(232 - text_w(&FONT_B, t), 1, &FONT_B, t, C_HI);
+        cv_text(8, 20, &FONT_XS, set.mode == M_MINI ? "TEST" : "ITS PAGE SAYS", C_GRAY);
+        t[0] = 0;
+        cat(t, set.mode == M_MINI ? rec.full ? "KEPT: PLUG IN USB" : "REC: 48 SECONDS" : !pl.fresh ? "NOTHING" : ph.talks ? ph.hand ? "HAND" : "WAND" : "OLD PAGE");
+        cv_text(232 - text_w(&FONT_B, t), 19, &FONT_B, t, C_HI);
+        cv_text(8, 38, &FONT_XS, "THEREWOLF", C_GRAY), cv_text(232 - text_w(&FONT_B, APP_VERSION), 37, &FONT_B, APP_VERSION, C_HI);
+        cv_text(8, 56, &FONT_XS, "PAGE FOR YOUR PHONE: SEE THE GUIDE", C_GRAY);
+        break;
+    case PG_ARP: {
+        float by[48], top = 1.0f;
+        const air_ctl_t *c = &ctl[ctl_i];
+        const int32_t n = c->arp.pat ? air_arp_view(c, by, 48) : 0, at = air_arp_place(), all = c->arp.pat == ARP_ALL;
+        if (!n) {
+            mid(H / 2 - 14, &FONT_M, "OFF", C_GRAY);
+            break;
+        }
+        for (i = 0; i < n; i++)
+            top = by[i] > top ? by[i] : top;
+        for (i = 0; i < n; i++) {
+            const int32_t w = 224 / n, h = 8 + (int32_t)(by[i] / top * (float)(H - 14)), k = c->arp.chord == CH_OCTAVES ? 2 : 1;
+            const int lit = at >= 0 && (all ? i / (n / c->arp.octs) == at / (n / c->arp.octs) : i == at);
+            (void)k;
+            cv_rect(8 + i * 224 / n, H - 2 - h, w > 3 ? w - 2 : 2, h, lit ? C_WHITE : C_HI);
+        }
+        break;
+    }
+    case PG_ATIME: {                     /* the rhythm: the steps, those that play, the one now */
+        const int32_t n = ARHY[P(P_ARHY)][1] ? ARHY[P(P_ARHY)][1] : 8, at = air_arp_place() >= 0 ? (int32_t)((air_arp_hits() - 1u) % (uint32_t)n) : -1, w = 224 / n;
+        const float sw = P(P_ASWG) * 0.0034f * (float)w;
+        t[0] = 0;
+        pval(P_ATMP, t), cat(t, air_clock_bpm() > 0.0f ? "  MIDI CLOCK" : "");
+        cv_text(8, 0, &FONT_XS, t, C_WHITE);
+        for (i = 0; i < n; i++) {
+            const int hit = air_euclid((uint32_t)i, ARHY[P(P_ARHY)][1], ARHY[P(P_ARHY)][0]);
+            const int32_t l = (int32_t)((float)(w - 2) * fm_clampf(PF(P_ALEN), 0.15f, 1.0f));
+            x = 8 + i * w + (i & 1 ? (int32_t)sw : 0);
+            cv_rect(x, 22, w - 2 - (i & 1 ? (int32_t)sw : 0), H - 28, C_LINE);
+            if (hit)
+                cv_rect(x, 22, l, H - 28, i == at ? C_WHITE : C_HI);
+            else if (i == at)
+                cv_rect(x, H - 9, w - 2, 3, C_WHITE);
+        }
+        break;
+    }
+    case PG_AMIX: {                      /* three notes, dying away */
+        const float acc = 1.0f - 0.75f * PF(P_AACC);
+        for (i = 0; i < 3; i++) {
+            const int32_t b = H - 4, x0 = 8 + i * 75, h = (int32_t)((float)(b - 4) * (0.15f + 0.85f * PF(P_ALEV)) * (i ? acc : 1.0f)), hold = 8 + P(P_ALEN) * 26 / 200;
+            int32_t k;
+            curve(x0, b, x0 + 2, b - h), curve(x0 + 2, b - h, x0 + hold, b - h);
+            for (k = 0, px = x0 + hold, py = b - h; k <= 12; k++) {
+                x = x0 + hold + k * 3, y = b - (int32_t)((float)h * fm_exp2f(-(float)k * 260.0f / (float)P(P_ARING)));
+                curve(px, py, x, y), px = x, py = y;
+            }
+        }
+        break;
+    }
+    case PG_AAIR:
+        mid(6, &FONT_B, P(P_AAIR) ? "HAND: THE SPEED" : "HAND: THE CHORD'S NOTE", C_HI);
+        mid(28, &FONT_XS, P(P_AAIR) ? "PRESS A KEY FOR THE CHORD'S NOTE" : "UP AND DOWN YOUR SCALE", C_WHITE);
+        mid(48, &FONT_XS, "ROLL OR THUMB: SEE MOD MATRIX (LFO)", C_GRAY);
+        break;
+    default: break;
+    }
+}
+static void help(void)                   /* what was just turned, or what the page is */
+{
+    const uint32_t now = plat_ms();
+    char t[120];
+    const char *s = PAGE_SAY[ui.page];
+    uint16_t c = C_GRAY;
+    if (ui.until && (int32_t)(ui.until - now) > 0 && !ui.big) {      /* a message */
+        t[0] = 0;
+        cat(t, ui.msg[0]), cat(t, ui.msg[1][0] ? "  " : ""), cat(t, ui.msg[1]);
+        mid(6, text_w(&FONT_B, t) <= 236 ? &FONT_B : &FONT_XS, t, C_WHITE);
+        return;
+    }
+    if (ui.page == PG_CTL) {             /* the row, as a sentence */
+        const int32_t d = P(P_M0 + 2u * ui.src), a = P(P_M0 + 2u * ui.src + 1u);
+        t[0] = 0;
+        const char *fix = always(ui.src);
+        if (!d && fix) cat(t, src_name(ui.src)), cat(t, " ALWAYS MOVES "), cat(t, fix), cat(t, ". KNOB 2 GIVES IT A SECOND JOB.");
+        else if (!d) cat(t, src_name(ui.src)), cat(t, " DOES NOTHING YET. KNOB 2 GIVES IT A JOB.");
+        else if (!a) cat(t, "KNOB 3 SETS HOW MUCH "), cat(t, src_name(ui.src)), cat(t, " MOVES "), cat(t, D_NAME[d]), cat(t, ".");
+        else if (ui.src == SRC_KEYS && !pl.field) cat(t, SRC_SAY[ui.src]);
+        else cat(t, src_name(ui.src)), cat(t, a > 0 ? " MORE, " : " MORE, LESS "), cat(t, a > 0 ? "MORE " : ""), cat(t, D_NAME[d]), cat(t, ". "), cat(t, SRC_SAY[ui.src]);
+        s = t, c = C_AMB;
+    } else if (ui.t_knob && (int32_t)(now - ui.t_knob) < 4000 && ui.knob_p != NONE) {
+        const uint32_t p = ui.knob_p;
+        const int by = moved_by(p);
+        const char *no = idle(p);
+        s = no ? no : ISMOD(p) ? s : SAY_[p] ? SAY_[p] : s, c = C_AMB;
+        if (by >= 0 && !no) {
+            t[0] = 0;
+            cat(t, src_name((uint32_t)by)), cat(t, " MOVES THIS TOO: SEE MOD MATRIX (LFO, TWICE).");
+            s = t;
+        }
+    }
+    wrapped(6, 0, 230, &FONT_XS, 15, s, c);
+}
+static void draw_page(uint32_t part)     /* one strip a frame */
+{
+    static const int32_t Y[5] = {0, 47, 124, 176, 208}, H[5] = {47, 77, 52, 32, 32};
+    const uint32_t now = plat_ms(), lit = ui.t_knob && (int32_t)(now - ui.t_knob) < 900 ? 1u : 0u;
+    char t[48];
+    uint32_t i, k, n, p;
+    int32_t lo, hi, x;
+    cv_begin(240, (uint32_t)H[part], C_BLACK);
+    if (part == 0u) {
+        cv_text(6, 1, &FONT_B, SOUND[set.sound].name, C_WHITE);
+        for (i = M_N, x = 236; i-- > 0u;) {
+            const int32_t w = text_w(&FONT_T, MODE_NAME[i]) + 8;
+            x -= w;
+            cv_rect(x, 1, w - 2, 15, set.mode == i ? C_HI : C_LINE);
+            cv_text(x + 3, 2, &FONT_T, MODE_NAME[i], set.mode == i ? C_BLACK : C_GRAY);
+        }
+        cv_text(6, 18, &FONT_XS, PAGE[ui.page].name, C_HI);
+        t[0] = 0;
+        cat(t, PAGE[ui.page].btn == B_HOME ? "HOME" : PAGE[ui.page].btn == B_EDIT ? "EDIT" : PAGE[ui.page].btn == B_ENV ? "ENV" : PAGE[ui.page].btn == B_LFO ? "LFO" : PAGE[ui.page].btn == B_FX ? "FX" : PAGE[ui.page].btn == B_GLO ? "GLO" : "ARP");
+        for (i = k = n = 0; i < PG_N; i++)
+            if (PAGE[i].btn == PAGE[ui.page].btn)
+                n++, k = i <= ui.page ? n : k;
+        if (n > 1u)
+            cat(t, " "), num((int32_t)k, t), cat(t, "/"), num((int32_t)n, t);
+        cv_text(234 - text_w(&FONT_XS, t), 18, &FONT_XS, t, C_GRAY);
+        x = cv_text(6, 33, &FONT_T, "ALGORITHM ", C_GRAY), x = cv_text(x, 33, &FONT_T, PAR[P_VOICE].list[P(P_VOICE)], C_WHITE);
+        cv_text(130, 33, &FONT_T, "SELECT ", C_GRAY), t[0] = 0, cat(t, "KEY "), cat(t, NOTE[P(P_KEY)]);
+        cv_text(130 + text_w(&FONT_T, "SELECT "), 33, &FONT_T, t, C_WHITE);
+    } else if (part == 1u) {
+        if (rec.on) {
+            const uint32_t r = rec.n < REC_N ? rec.n : REC_N - 1u, st = r / REC_STEP, in = r % REC_STEP;
+            t[0] = 0;
+            if (REC_CM[st] == 127u) cat(t, "HANDS OFF"); else if (REC_CM[st]) num(REC_CM[st], t), cat(t, " CM UP"); else cat(t, "REST ON THE KEYS");
+            mid(8, &FONT_M, t, C_WHITE);
+            t[0] = 0;
+            cat(t, in < 909u ? "GET THERE " : "KEEP STILL "), num((int32_t)(((in < 909u ? 909u : REC_STEP) - in + 302u) / 303u), t);
+            mid(40, &FONT_M, t, in < 909u ? C_AMB : C_HI);
+        } else if (ui.teach) {
+            mid(0, &FONT_B, ui.teach == 1u ? "GO TO YOUR" : "NOW GO TO YOUR", C_GRAY);
+            mid(20, &FONT_M, ui.teach == 1u ? "LOWEST NOTE" : "HIGHEST NOTE", C_WHITE);
+            mid(52, &FONT_B, "THEN PRESS REC", C_AMB);
+        } else {
+            picture(H[1] - 2);
+        }
+    } else if (part == 2u) {
+        for (i = 0; i < 4u; i++) {
+            x = 4 + (int32_t)i * 58;
+            t[0] = 0;
+            if (ui.page == PG_CTL && i == 0u) {
+                cell(x, 56, 50, "FROM", src_name(ui.src), 0, 0, 0, lit && ui.knob_p == NONE, 0, -1.0f, 0);
+            } else if (ui.page == PG_PHONE && i == 3u) {
+                info(3, t), cell(x, 56, 50, "ENGINE", t, (int32_t)plat_cpu_pct(), 0, 100, 0, 0, -1.0f, 0);
+            } else if ((p = knob(i)) == NONE) {
+                cv_rect(x, 0, 56, 50, C_LINE);
+            } else {
+                const int by = moved_by(p);
+                par_range(p, &lo, &hi), pval(p, t);
+                cell(x, 56, 50, short_name(p), t, P(p), lo, (ISMOD(p) ? !((p - P_M0) & 1u) : PAR[p].fmt == F_LIST && p != P_ASPD) ? lo : hi, lit && ui.knob_p == p, idle(p) != 0, by >= 0 ? live(p) : -1.0f, by >= 0);
+            }
+        }
+    } else if (part == 3u) {
+        help();
+    } else {                             /* the hand, on every page */
+        if (ui.page != PG_HOME)
+            ribbon(0, 15);
+        t[0] = 0;
+        if (pl.here || pl.low)
+            where(t);
+        else
+            cat(t, "NO HAND");
+        cv_text(6, 18, &FONT_T, t, C_WHITE);
+        t[0] = 0;
+        if (pl.here && set.mode != M_MINI)
+            num((int32_t)(pl.raw + (pl.raw < 0.0f ? -0.5f : 0.5f)), t), cat(t, set.mode ? " CM" : " DEG");
+        cv_text(72, 18, &FONT_T, t, C_GRAY);
+        t[0] = 0;
+        cat(t, !playing ? "SOUND OFF: PRESS PLAY" : P(P_APAT) ? "ARP ON" : set_dirty ? "NOT SAVED" : "");
+        cv_text(120, 18, &FONT_T, t, !playing ? C_AMB : C_GRAY);
+        t[0] = 0;
+        cat(t, "CPU "), num((int32_t)plat_cpu_pct(), t), cat(t, "%");
+        cv_text(234 - text_w(&FONT_T, t), 18, &FONT_T, t, C_GRAY);
+    }
+    cv_blit(0, (uint32_t)Y[part]);
+}

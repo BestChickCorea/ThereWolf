@@ -8,6 +8,12 @@ An air theremin for the M-VAVE FM-1. Still very new.
 - Your hand can set the speed instead of the notes, and roll, thumb or an open hand can change the speed or the length.
 - Three new sounds: MOON STEPS, PACK RUN and SLOW HOWL.
 
+### New screens
+
+- Laid out as Subtract 101 and FM 101: four boxes for the four knobs, a live picture of what they shape, and a plain line saying what each one does.
+- The mod matrix on one page: each movement, what it changes and by how much. A gold corner on a box shows that a movement works it.
+- Large print is a choice now: hold GLO for a second and a half. Five colors.
+
 **Try it in the browser, no FM-1 needed:** https://bestchickcorea.github.io/ThereWolf/emu/ ·
 **Install:** https://bestchickcorea.github.io/ThereWolf/install/ (back up your FM-1 first) ·
 **Guide:** https://bestchickcorea.github.io/ThereWolf/manual/

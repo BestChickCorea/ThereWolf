@@ -30,6 +30,9 @@ enum { CH_TRIAD, CH_SEVENTH, CH_NINTH, CH_SUS, CH_FIFTHS, CH_OCTAVES, CH_RUN, CH
 void air_clock(uint32_t st, uint32_t t24);   /* MIDI's F8 tick and FA start, and when (24 MHz). The audio interrupt */
 float air_clock_bpm(void);               /* the clock's tempo, 0 without one */
 int air_euclid(uint32_t i, uint32_t steps, uint32_t hits);
+int air_arp_view(const air_ctl_t *c, float *by, int max);   /* a round of it, in the order played (random: upwards): semitones above the root; how many */
+int air_arp_place(void);                 /* the note of that round sounding now, -1 none */
+uint32_t air_arp_hits(void);             /* steps begun, for the rhythm's picture */
 float air_arp_now(void);                 /* the arpeggio's note as it sounds, 0 while it doesn't */
 float air_note_now(void);                /* the air voice's pitch as it sounds (vibrato left out) */
 

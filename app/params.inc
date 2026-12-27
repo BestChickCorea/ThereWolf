@@ -4,7 +4,7 @@
 enum { P_VOICE, P_BRIGHT, P_VOWEL, P_DRIVE, P_RANGE, P_KEY, P_OCT, P_SCALE, P_PULL, P_GLUP, P_GLDN, P_CURVE, P_DIR, P_BY, P_VMODE,
        P_VDEPTH, P_VRATE, P_VWAIT, P_VOLW, P_VOLH, P_RISE, P_FALL, P_ECHO, P_ETIME, P_SPACE, P_SHIM, P_KEYS,
        P_M0, P_RESP = P_M0 + 18, P_MRANGE, P_MLO, P_MHI,
-       P_APAT, P_ASPD, P_ACHD, P_AOCT, P_ATMP, P_ALEN, P_ASWG, P_AAIR, P_ALEV, P_ALEAD, P_ARING, P_AACC, P_ARHY, P_N };          /* from P_M0: each control's job and how much, SRC_N pairs. MRANGE, MLO, MHI: MINI's own range and ends (x 100) */
+       P_APAT, P_ASPD, P_ACHD, P_AOCT, P_ATMP, P_ALEN, P_ASWG, P_AAIR, P_ALEV, P_ALEAD, P_ARING, P_AACC, P_ARHY, P_PRINT, P_COLOR, P_N };          /* from P_M0: each control's job and how much, SRC_N pairs. MRANGE, MLO, MHI: MINI's own range and ends (x 100) */
 #define ISMOD(p) ((p) >= P_M0 && (p) < P_RESP)
 enum { SRC_MAIN, SRC_ROLL, SRC_DIST, SRC_TX, SRC_TY, SRC_SHAKE, SRC_OPEN, SRC_SIDE, SRC_KEYS, SRC_N };
 enum { D_NONE, D_VOL, D_BRIGHT, D_VOWEL, D_VIB, D_BEND, D_ECHO, D_SPACE, D_SHIM, D_ASPD, D_ALEN, D_N };
@@ -31,6 +31,7 @@ static const uint8_t ASPD_N[] = {1, 2, 3, 4, 6, 8};                       /* ste
 static const char *const ACHD_NAME[CH_N] = {"TRIAD", "SEVENTH", "ADD NINE", "SUS 4", "FIFTHS", "OCTAVES", "5 NOTE RUN"};
 static const char *const ARHY_NAME[] = {"EVERY STEP", "3 OF 8", "5 OF 8", "7 OF 8", "2 OF 5", "3 OF 7", "5 OF 16", "7 OF 16", "9 OF 16", "11 OF 16"};
 static const uint8_t ARHY[][2] = {{0, 0}, {3, 8}, {5, 8}, {7, 8}, {2, 5}, {3, 7}, {5, 16}, {7, 16}, {9, 16}, {11, 16}};   /* hits spread evenly over steps, as Subtract 101's Euclid */
+static const char *const PRINT_NAME[] = {"NORMAL", "LARGE"}, *const COLOR_NAME[] = {"GREEN", "AMBER", "CYAN", "RED", "MONO"};   /* (gfx.c's PALETTES) */
 static const char *const AAIR_NAME[] = {"THE NOTES", "THE SPEED"};
 static const par_t PAR[P_N] = {
     [P_VOICE] = {"VOICE", VOICE_NAME, 0, V_N - 1, V_VALVE, F_LIST, 1}, [P_BRIGHT] = {"BRIGHT", 0, 0, 100, 40, F_PCT, 2},
@@ -53,6 +54,7 @@ static const par_t PAR[P_N] = {
     [P_AAIR] = {"AIR SETS", AAIR_NAME, 0, 1, 0, F_LIST, 1},
     [P_ALEV] = {"ARP LEVEL", 0, 0, 100, 70, F_PCT, 2}, [P_ALEAD] = {"AIR VOICE", 0, 0, 100, 0, F_PCT, 2}, [P_ARING] = {"RING", 0, 20, 3000, 250, F_MS, 20},
     [P_AACC] = {"ACCENT", 0, 0, 100, 30, F_PCT, 5}, [P_ARHY] = {"RHYTHM", ARHY_NAME, 0, 9, 0, F_LIST, 1},
+    [P_PRINT] = {"PRINT", PRINT_NAME, 0, 1, 0, F_LIST, 1}, [P_COLOR] = {"COLOR", COLOR_NAME, 0, 4, 1, F_LIST, 1},
 };
 static const int16_t MOD_DEF[SRC_N][2] = {{D_NONE, 0}, {D_BRIGHT, 40}, {D_NONE, 0}, {D_NONE, 0}, {D_NONE, 0}, {D_NONE, 0}, {D_VOL, 100}, {D_BRIGHT, 40}, {D_NONE, 0}};
 
@@ -73,4 +75,4 @@ static const snd_t SOUND[] = {
     {"SLOW HOWL", {{P_VOICE, V_SINGER}, {P_BRIGHT, 55}, {P_VOWEL, 40}, {P_SCALE, 10}, {P_PULL, 60}, {P_GLUP, 120}, {P_GLDN, 160}, {P_APAT, ARP_UP}, {P_ACHD, CH_NINTH}, {P_ALEV, 45}, {P_ALEAD, 70}, {P_ARING, 1500}, {P_ALEN, 100}, {P_ECHO, 35}, {P_SPACE, 80}, {P_SHIM, 30}, END}},
 };
 #define NSOUND (sizeof SOUND / sizeof SOUND[0])
-static const uint8_t MINE[] = {P_RANGE, P_KEY, P_OCT, P_CURVE, P_DIR, P_BY, P_VOLW, P_VOLH, P_KEYS, P_RESP, P_MRANGE, P_MLO, P_MHI, P_ATMP};   /* (the player's: a sound leaves them) */
+static const uint8_t MINE[] = {P_RANGE, P_KEY, P_OCT, P_CURVE, P_DIR, P_BY, P_VOLW, P_VOLH, P_KEYS, P_RESP, P_MRANGE, P_MLO, P_MHI, P_ATMP, P_PRINT, P_COLOR};   /* (the player's: a sound leaves them) */

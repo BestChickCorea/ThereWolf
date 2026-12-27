@@ -89,7 +89,7 @@ def main():
         html = one(html, page, mark, val)
     built = datetime.datetime.now(datetime.timezone.utc).strftime("%-d %b %Y, %H:%M UTC")
     box = (f'<div class="fwbox" role="note" aria-label="The firmware in this page"><p class="fwname">{NAME} {version}</p>'
-           f'<p>An air theremin, played with an Android phone as a wand, a bare hand over its camera, or a hand close over the keys. New in 0.3: an arpeggiator that follows your hand, in your scale, with a clock from outside, tap tempo and rhythms. 0.2.2 has been played on one FM-1; what is new here has not.</p>'
+           f'<p>An air theremin, played with an Android phone as a wand, a bare hand over its camera, or a hand close over the keys. New in 0.3: an arpeggiator that follows your hand, in your scale, with a clock from outside, tap tempo and rhythms; clearer screens, and large print when you want it. 0.2.2 has been played on one FM-1; what is new here has not.</p>'
            f'<p class="small">Built {built}. Identity {product}, {len(raw):,} bytes, SHA-256 <code>{hashlib.sha256(raw).hexdigest()[:16]}</code>…</p></div>')
     html = one(html, page, f"<h1>Install {NAME}</h1>", f"<h1>Install {NAME}</h1>\n  {box}")
     html = one(html, page, "</style>", """  .fwbox { border: 2px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin: 0 0 20px; }
