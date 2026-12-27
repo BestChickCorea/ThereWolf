@@ -1,0 +1,21 @@
+# MINI on battery. MADE readings (tests/data/keys_battery_made.txt): the strengths and noise measured on a real FM-1, not its samples: 14 s none, then as at 4 (between those of 5 and 2), 2 and 0 cm, none
+wait 900
+tap SEL
+tap SEL
+wait 12000
+expect level 0
+wait 4500
+expect level >60
+expect cents >5050
+tap GLO
+wait 100
+shot minibatt.png
+wait 4000
+expect cents >4650
+expect cents <4950
+wait 3300
+expect cents <4540
+wait 4000
+expect level 0
+wait 8000
+expect level 0

@@ -1,0 +1,153 @@
+diff --git a/bt/ble/ble_host.c b/bt/ble/ble_host.c
+index df9a31f..612b478 100644
+--- a/bt/ble/ble_host.c
++++ b/bt/ble/ble_host.c
+@@ -146,6 +146,23 @@ BLE_API void ble_sig_want_fast(void)
+     }
+ }
+ 
++#ifdef APP_BLE_FAST                             /* ThereWolf: asked again by the app: Android is fast while it finds the services, then goes back
++                                                * to 30 ms, and the request above was not made */
++BLE_API void ble_sig_ask_fast(int slower)
++{
++    if (!ble_ll_interval() || bhs.fast == 1u || bhs.fast == 2u)
++        return;
++#if BLE_CENTRAL
++    if (ble_ll_central())
++        return;
++#endif
++    if (slower)
++        sig_conn_params(9u, 12u, 200u);
++    else
++        sig_conn_params(BLE_CONN_MIN, BLE_CONN_MAX, 200u);
++}
++#endif
++
+ /* Bluetooth audio streams or stops (op_bt.c bt_poll, every main loop). While it streams the link layer refuses the
+  * central's faster interval (ble_host_audio, ble_ll.c: a Mac connects at 30 ms, then asks for 7.5 ms itself, LL
+  * CONNECTION_PARAM_REQ), and a link faster than BLE_CONN_AUDIO_MIN is asked for BLE_CONN_AUDIO_MIN..MAX, again every
+diff --git a/bt/ble/ble_host.h b/bt/ble/ble_host.h
+index 0542231..e21795b 100644
+--- a/bt/ble/ble_host.h
++++ b/bt/ble/ble_host.h
+@@ -64,6 +64,9 @@ BLE_API void ble_central_no_pairing(uint8_t code);
+ BLE_API void ble_sig_want_fast(void);
+ /* ble_host.c: Bluetooth audio streams (1) or not (0): the slower interval BLE_CONN_AUDIO_MIN..MAX asked for meanwhile */
+ BLE_API void ble_sig_audio(int on);
++#ifdef APP_BLE_FAST
++BLE_API void ble_sig_ask_fast(int slower);
++#endif
+ #if BLE_LL_ENC
+ /* the key the link layer may use (LTK least significant octet first, for Rand and EDIV) */
+ BLE_API void ble_host_set_key(const uint8_t rand[8], uint16_t ediv, const uint8_t ltk[16]);
+diff --git a/bt/ble/ble_hw_wl82.c b/bt/ble/ble_hw_wl82.c
+index 36f1e86..9a4dd27 100644
+--- a/bt/ble/ble_hw_wl82.c
++++ b/bt/ble/ble_hw_wl82.c
+@@ -954,6 +954,11 @@ static void hw_rx_service(void)
+                                                             * Part B 4.5.2); CRC-failed receptions kept a switched-off
+                                                             * central's link CONNECTED for ever */
+             drv.rx_seen = drv.rx_any = 1;
++#ifdef APP_BLE_SIGNAL                                      /* ThereWolf: each good packet's strength words, as the engine wrote
++                                                            * them (docs/bt/BLE-HW-FACTS.md 0x138), and its channel */
++        if ((st & 0xFu) == 1u)
++            app_ble_signal(CB->rssi[2], CB->rssi[1], CB->lastchmap);
++#endif
+         if (!hwd.first_rx) {                               /* (diagnostics) the first packet of this connection */
+             hwd.first_rx = 1;
+             BLE_DG(ble_dg.first_rx_us = (fm1_ticks() - hwd.conn_t0) / FM1_TICKS_PER_US);
+diff --git a/device/bt_own.c b/device/bt_own.c
+index 8a5bc5a..782af1d 100644
+--- a/device/bt_own.c
++++ b/device/bt_own.c
+@@ -450,6 +450,16 @@ void plat_ble_link_info(uint32_t v[7])            /* the computer's link as agre
+     for (i = 0; i < 4; i++)
+         v[3 + i] = on ? ble_ll_peer_len((uint32_t)i) : 0u;
+ }
++#ifdef APP_BLE_FAST
++void plat_ble_want_fast(int slower)
++{
++    if (ble_off || ble_state != BLE_READY || own_role != 1u)
++        return;
++    own_held(1);
++    ble_sig_ask_fast(slower);
++    own_held(0);
++}
++#endif
+ void plat_ble_enable(int on)
+ {
+     ble_off = (uint8_t)!on;
+diff --git a/device/plat_fm1.c b/device/plat_fm1.c
+index 8a1da27..e42a5dd 100644
+--- a/device/plat_fm1.c
++++ b/device/plat_fm1.c
+@@ -704,6 +704,17 @@ void plat_sense(int on)
+     fm1_an.probe = 1;
+     fm1_an.con = (uint16_t)FM1_ADC_CON(7, 2);
+ }
++#ifdef APP_FIELD
++/* The key row PA7 as an antenna: 0 off, 1 it listens, 2 and rows PA6 and PA8 send (fm1_input.h; its eleven keys are dead
++ * meanwhile). Needs plat_sense(1) */
++void plat_field(int mode)
++{
++    uint32_t f = irq_save();
++    fm1_an.field = (uint8_t)mode;
++    fm1__field_pull(mode == 0);
++    irq_restore(f);
++}
++#endif
+ uint32_t plat_analog_mask(void)
+ {
+     uint32_t m = 0, c, r;
+diff --git a/device/unity.c b/device/unity.c
+index 8498bfc..87463a9 100644
+--- a/device/unity.c
++++ b/device/unity.c
+@@ -74,6 +74,9 @@
+     (FM1_KEYMAP[rowbit][col] >= 14 ? app_key_probe(FM1_KEY_OF(col, rowbit), (v), (pressed)) : (void)0)
+ #define FM1_INPUT_LED_OK(col, rowbit) (FM1_KEYMAP[rowbit][col] < 14 || app_key_led_ok(FM1_KEY_OF(col, rowbit)))
+ #endif
++#ifdef APP_FIELD                  /* ThereWolf: the key row as an antenna (plat_field): each reading, from the scan's interrupt */
++#define FM1_INPUT_FIELD(v, col, tx) app_field_sample((v), (col), (tx))
++#endif
+ #include "fm1_time.h"
+ #include "fm1_sys.h"
+ #include "fm1_irq.h"
+diff --git a/device/wifi_own.c b/device/wifi_own.c
+index 8f5d800..9b2d61c 100644
+--- a/device/wifi_own.c
++++ b/device/wifi_own.c
+@@ -1212,6 +1212,17 @@ static void wc_scan_step(void)
+         wc_to(WC_IDLE);
+     }
+ }
++#ifdef APP_WIFI_LISTEN
++/* ThereWolf: with nothing joined, stay on one channel and hand each beacon to the app (plat_wifi_listen). Receive only */
++static uint8_t wc_listen;
++static void wc_on_listen(const uint8_t *f, uint32_t len, int8_t rssi, int64_t now)
++{
++    (void)now;
++    if (len >= 36u && f[0] == 0x80u)
++        app_wifi_beacon(f + 16, rssi, own_ms());
++}
++void plat_wifi_listen(int ch) { wc_listen = (uint8_t)(ch >= 1 && ch <= 13 ? ch : 0); }
++#endif
+ static void wc_poll(void)                         /* once a main-loop pass: one step */
+ {
+     uint32_t now = own_ms();
+@@ -1255,6 +1266,15 @@ static void wc_poll(void)                         /* once a main-loop pass: one
+             break;
+         if (wc.scan_want || wc.scan_once || (wn_st.mode == WN_MODE_AUTO && wn_count(&wn_st) && now - wc.t_retry >= WC_RETRY_MS))
+             wc_sweep();
++#ifdef APP_WIFI_LISTEN
++        else if (wc_listen) {
++            if (fm1_wifi_channel() != wc_listen) {
++                fm1_wifi_mac_wr(FM1_WIFI_RX_FILTER, FM1_WIFI_RX_FILTER_ALL);
++                fm1_wifi_set_channel(wc_listen);
++            }
++            own_rx(wc_on_listen, 8u);
++        }
++#endif
+         break;
+     case WC_SCAN:
+         wc_scan_step();

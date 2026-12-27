@@ -1,0 +1,20 @@
+# ThereWolf's build settings (base/tools/build.py)
+name = "ThereWolf"
+title = "ThereWolf"
+id_prefix = "FM-1_616"         # package identity: dev builds FM-1_61600, release X.Y.Z FM-1_616XXYYZZ. Checked against our other firmwares only
+usb_manufacturer = "ThereWolf"
+usb_product = "ThereWolf"
+toolchain = "open"             # Julius Vitkauskas's pi32v2-llvm, never JieLi's compiler
+ble = true                     # the phone: a wand, or a camera that watches a hand
+ble_stack = "own"              # (JieLi's libraries don't work with the open compiler)
+lcd_slow_newer = true          # the newer FM-1s' screens at M-VAVE's own 12 MHz
+o2 = ["dsp/air.c"]
+include = ["dsp"]
+words = "words.tsv"
+tagline = "an air theremin: a bare hand over a phone, or the phone as a wand"
+repo = "https://github.com/BestChickCorea/ThereWolf"
+licence = "MPL-2.0"
+credits = ""
+author = "BestChickCorea"
+description = "ThereWolf turns the M-VAVE FM-1 into an air theremin. Tilt an Android phone, or hold a bare hand over it, and play."
+tags = ["synth"]

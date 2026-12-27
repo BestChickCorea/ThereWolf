@@ -1,0 +1,36 @@
+#!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
+# ThereWolf, tested, into dist/: the installer page, the firmware package and the phone's page. (measuring/ has its own files.)
+#   FM1B_OPEN_TC  pi32v2-llvm's bin/ (default ~/.pi32v2-llvm/current/bin; tools/pi32v2.lock has the version)
+#   AC79_SDK      the three SDK files every package carries (else fetched into base/.toolchain)
+set -e
+cd "$(dirname "$0")"
+tools/get_base.sh
+export FM1B_OPEN_TC="${FM1B_OPEN_TC:-$HOME/.pi32v2-llvm/current/bin}"
+[ -x "$FM1B_OPEN_TC/clang" ] || { echo "build.sh: no pi32v2-llvm in $FM1B_OPEN_TC (tools/pi32v2.lock)"; exit 1; }
+SDK=cpu/wl82/tools/uboot.boot
+[ -f "${AC79_SDK:-/none}/$SDK" ] || [ -f "base/.toolchain/ac79-sdk/$SDK" ] || base/tools/setup_toolchain.sh --only ac79-sdk
+rm -rf dist; mkdir -p dist build docs/img
+python3 base/tools/build.py app --host > build/host.log 2>&1 || { tail -20 build/host.log; exit 1; }
+cc -O2 -w -DAIR_POOL= -Iapp/dsp -Ibase/include tests/engine/air_test.c app/dsp/air.c -lm -o build/air_test && build/air_test > build/engine.log || { cat build/engine.log; exit 1; }
+tail -1 build/engine.log
+app/build/host/therewolf_host app/tests/basic.txt build > build/test.log || { grep -v "  ok" build/test.log; exit 1; }
+TW_KEYS=tests/data/keys_battery_made.txt app/build/host/therewolf_host app/tests/mini_battery.txt build > build/mini.log || { grep -v "  ok" build/mini.log; exit 1; }
+cat tests/data/keys_battery_made.txt tests/data/keys_usb.txt tests/data/keys_battery_made.txt > build/keys_long.txt
+TW_KEYS=build/keys_long.txt app/build/host/therewolf_host app/tests/mini_test.txt build > build/mini.log || { grep -v "  ok" build/mini.log; exit 1; }
+TW_USB=1 TW_KEYS=tests/data/keys_usb.txt app/build/host/therewolf_host app/tests/mini.txt build > build/mini.log || { grep -v "  ok" build/mini.log; exit 1; }
+echo "ok simulator"
+for s in mini5 high home notes hand controls fx; do cp build/$s.png docs/img/; done
+node tests/wand_test.mjs
+# (the simulator's live mode comes with companion, which the FM-1's own build leaves out: a copy with it on)
+mkdir -p build/serve && cp -r app/app.c app/app.h app/params.inc app/fm1.toml app/words.tsv app/dsp build/serve/ && sed -i 's/^ble = true.*/&\ncompanion = true/' build/serve/fm1.toml
+python3 base/tools/build.py build/serve --host > build/serve.log 2>&1 || { tail -20 build/serve.log; exit 1; }
+TW_KEYS=build/keys_long.txt node tests/mini_usb.mjs build/serve/build/host/therewolf_host
+rm -f app/build/*.fwsc                      # (a build that fails must not leave the last one to be taken for it)
+python3 base/tools/build.py app > build/device.log 2>&1 || { tail -30 build/device.log; exit 1; }
+grep "image " build/device.log
+cp app/build/therewolf.fwsc dist/
+cp web/wand.html dist/
+python3 tools/make_installer.py app/build/therewolf.fwsc dist
+if node -e "require('playwright')" 2>/dev/null || [ -n "$PLAYWRIGHT_FROM" ]; then node tests/installer.mjs; fi
+(cd dist && (sha256sum * 2>/dev/null || shasum -a 256 *) > ../build/SHA256SUMS && mv ../build/SHA256SUMS .)

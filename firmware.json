@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "therewolf",
+  "name": "ThereWolf",
+  "author": "BestChickCorea",
+  "license": "MPL-2.0",
+  "tagline": "an air theremin: a bare hand over a phone, or the phone as a wand",
+  "description": "ThereWolf turns the M-VAVE FM-1 into an air theremin. Tilt an Android phone, or hold a bare hand over it, and play.",
+  "tags": ["synth"],
+  "source": "https://github.com/BestChickCorea/ThereWolf",
+  "hardware": {
+    "models": ["FM-1"],
+    "flash": ["856014", "B36014"],
+    "features": ["bluetooth-midi", "usb-audio-in", "usb-audio-out", "screen-reader"]
+  }
+}

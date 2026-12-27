@@ -1,0 +1,22 @@
+# ThereWolf's build settings (base/tools/build.py)
+name = "ThereWolf"
+title = "ThereWolf"
+id_prefix = "FM-1_616"         # package identity: dev builds FM-1_61600 (616: a hand, a wand, a hand). Checked against our other firmwares only
+usb_manufacturer = "ThereWolf"
+usb_product = "ThereWolf"
+toolchain = "open"             # Julius Vitkauskas's pi32v2-llvm, never JieLi's compiler
+ble = true                     # the wand, and the still phone a hand waves near
+ble_stack = "own"              # (JieLi's libraries don't work with the open compiler)
+wifi = true                    # the room's beacons, listened to only: nothing is joined
+wifi_stack = "own"
+lcd_slow_newer = true          # the newer FM-1s' screens at M-VAVE's own 12 MHz
+companion = true               # (the simulator's live mode, for the MCP server's tests, comes with it)
+o2 = []
+words = "words.tsv"
+tagline = "an air theremin: a bare hand, or a phone as a wand"
+repo = "https://github.com/BestChickCorea/therewolf"
+licence = "MPL-2.0"
+credits = ""
+author = "BestChickCorea"
+description = "ThereWolf measuring build: records how well an FM-1 senses a hand or a phone."
+tags = ["utility"]

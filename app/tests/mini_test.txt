@@ -1,0 +1,16 @@
+# MINI's 48 s test: GLO's page, REC
+wait 900
+tap SEL
+tap SEL
+wait 4500
+tap GLO
+wait 200
+shot minirow.png
+tap REC
+wait 13500
+shot minitest.png
+expect rec -1
+wait 36000
+expect rec 14544
+wait 2500
+shot minikept.png

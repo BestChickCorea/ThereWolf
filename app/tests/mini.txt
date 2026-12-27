@@ -1,0 +1,22 @@
+# MINI, on what a real FM-1's keys read of a hand (tests/data/keys_usb.txt, TW_KEYS): 8 s none, 4 s each at 5, 2, 0, 2, 5 cm, 10 s none
+wait 900
+tap SEL
+tap SEL
+expect mode 2
+shot mini0.png
+wait 6500
+expect level 0
+wait 2400
+expect level >60
+expect cents >5350
+shot mini5.png
+wait 3200
+expect cents >4950
+expect cents <5250
+wait 4000
+expect cents <4510
+expect level 100
+wait 12800
+expect level 0
+tap SEL
+expect mode 0

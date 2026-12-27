@@ -1,0 +1,1130 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* ThereWolf: an air theremin. Two ways to play, and SEL switches between them:
+ *   WAND  an Android phone in the hand (web/wand.html): tilting it is the pitch.
+ *   HAND  the phone lies face up and its camera watches a bare hand over it: height is the pitch. The page sends centimetres.
+ * Measured before it was built (measuring/): the wand 50 poses a second, none lost, tilt steady to 0.05 degrees; the camera right to
+ * half a centimetre from 15 to 40 cm; the keys feel the other hand at 2 cm on battery, 5 on USB, and strongly on touch (KEYS HAND).
+ *
+ * The pipeline: the phone's messages (phone_msg, the audio interrupt) -> readings and position (sense) -> note: curve, range, scale
+ * and pull (notes) -> air_ctl_t -> the render (dsp/air.c). All but the render is the main loop's, once a frame. */
+#include "air.h"
+#include "fastmath.h"
+#include "params.inc"
+
+enum { M_WAND, M_HAND, M_MINI, M_N };   /* MINI: a bare hand over the FM-1's own keys, no phone */
+static const char *const MODE_NAME[M_N] = {"WAND", "HAND", "MINI"};
+#define SET_MAGIC 0x31574F54u            /* "TOW1" */
+#define SET_VER 1u
+static struct {
+    uint32_t magic;
+    uint16_t ver, n;                     /* the layout's number, and how many values p has */
+    float lo[2], hi[2];                  /* each way of playing: where the lowest and the highest note are (degrees, cm) */
+    int16_t p[64];
+    uint8_t mode, sound, rsv[2];
+} set;
+static const float LO_DEF[2] = {-45.0f, 18.0f}, HI_DEF[2] = {60.0f, 75.0f};   /* (under ~16 cm a hand no longer fits in the picture) */
+static uint8_t set_dirty;
+#define P(x) set.p[x]
+#define PF(x) ((float)set.p[x] * 0.01f)
+#define RANGE_P (set.mode == M_MINI ? P_MRANGE : P_RANGE)
+static float end_at(int hi) { return set.mode == M_MINI ? PF(hi ? P_MHI : P_MLO) : (hi ? set.hi : set.lo)[set.mode]; }
+static void end_set(int hi, float v)
+{
+    if (set.mode == M_MINI)
+        set.p[hi ? P_MHI : P_MLO] = (int16_t)(fm_clampf(v, 0.0f, 6.0f) * 100.0f + 0.5f);
+    else
+        (hi ? set.hi : set.lo)[set.mode] = v;
+}
+
+/* ----------------------------------------------------------------------------- what the phone and the keys say --- */
+static volatile struct {
+    uint32_t t, n;                       /* the last pose: when, and how many */
+    uint16_t main, roll, third, tx, ty, vel;   /* vel: HAND's speed, 0.05 cm/s from 8192 */
+    uint8_t thumb, away, hand, talks;    /* away: face down, or no hand seen; hand: the page is in HAND; talks: it knows 0.1 */
+    int8_t teach;                        /* its buttons: 1 the lowest note, 2 the highest */
+} ph;
+static volatile uint16_t f_v[64];        /* the antenna's rounds */
+static volatile uint32_t f_w;
+static volatile float b_str;             /* Bluetooth strength, smoothed */
+static volatile uint32_t b_n;
+
+void app_key_sample(uint32_t key, uint32_t v, uint32_t ticks, int driven) { (void)key, (void)v, (void)ticks, (void)driven; }
+int app_key_drive(uint32_t key) { (void)key; return 0; }
+void app_key_probe(uint32_t key, uint32_t v, uint32_t pressed) { (void)key, (void)v, (void)pressed; }
+int app_key_led_ok(uint32_t key) { (void)key; return 1; }
+/* MINI's test (GLO's page, REC): each round of the key row for 48 s, on battery too, while the screen says where to hold the hand. Kept until
+ * the FM-1 is switched off; a computer reads it later (docs/PROTOCOL.md) */
+#define REC_STEP 2424u                   /* rounds: 8 s, the first 3 to get there */
+static const uint8_t REC_CM[6] = {127, 3, 2, 1, 0, 127};
+#define REC_N (REC_STEP * 6u)
+static struct { uint16_t v[REC_N]; volatile uint32_t n; volatile uint8_t on; uint8_t usb, full; } rec;
+void app_field_sample(uint32_t v, uint32_t col, int tx)
+{
+    static uint32_t sum, n;
+    (void)tx;
+    if (col == 0u)
+        sum = 0, n = 0;
+    sum += v;
+    n++;
+    if (col == 10u && n == 11u) {
+        f_v[f_w & 63u] = (uint16_t)sum;
+        if (rec.on && rec.n < REC_N)
+            rec.v[rec.n++] = (uint16_t)sum;
+        f_w = f_w + 1u;
+    }
+}
+void app_ble_signal(uint32_t w2, uint32_t w1, uint32_t ch)
+{
+    float s = 127.0f - (float)((w2 & 63u) + (w2 >> 8 & 63u));
+    (void)w1, (void)ch;
+    b_str = b_n ? b_str + (s - b_str) * 0.06f : s;
+    b_n = b_n + 1u;
+}
+static void phone_msg(uint32_t pkt)      /* web/wand.html's messages: docs/PROTOCOL.md */
+{
+    uint32_t s = pkt >> 8 & 0xFFu, d1 = pkt >> 16 & 0x7Fu, d2 = pkt >> 24 & 0x7Fu, v = d1 | d2 << 7;
+    switch (s) {
+    case 0xE0: ph.main = (uint16_t)v; break;
+    case 0xE1: ph.roll = (uint16_t)v; break;
+    case 0xE2: ph.third = (uint16_t)v; break;
+    case 0xE5: ph.tx = (uint16_t)v; break;
+    case 0xE6: ph.ty = (uint16_t)v; break;
+    case 0xE7: ph.vel = (uint16_t)v; break;
+    case 0x90: ph.thumb = d2 != 0u; break;
+    case 0x80: ph.thumb = 0; break;
+    case 0xB0:
+        if (d1 == 64u)
+            ph.away = d2 >= 64u;
+        else if (d1 == 102u)
+            ph.hand = d2 != 0u, ph.talks = 1, ph.n = 0;
+        else if (d1 == 104u)
+            ph.teach = (int8_t)(d2 ? 2 : 1);
+        break;
+    case 0xE3:
+        ph.t = plat_ms();
+        ph.n = ph.n + 1u;
+        if (!(d1 & 7u))                  /* (one in eight answered: the air is for the poses) */
+            plat_midi_send(0x0Eu | 0xEFu << 8 | d1 << 16 | d2 << 24, TO_BLE_HOST);
+        break;
+    default: break;
+    }
+}
+static void to_phone(uint32_t cc, uint32_t v) { plat_midi_send(0x0Bu | 0xBFu << 8 | cc << 16 | v << 24, TO_BLE_HOST); }
+
+/* -------------------------------------------------------------------------------------------------- playing --- */
+static struct {
+    float raw, x, y1;                    /* the main reading (degrees, cm); its place 0 low .. 1 high; smoothing */
+    float src[SRC_N];                    /* 0..1; ROLL and SIDE -1..1 */
+    float note, speed, still, on_note;   /* the note asked for; how fast it moves (semitones a second); how long it has rested */
+    uint8_t here, fresh, field, low;     /* the hand or wand is there; its last pose is new; the antenna is on; low: just lost below the picture */
+    uint32_t t_here;
+    float hum, h, slow, base, cal;       /* the keys' hum: eased, the last look at it, slow; with no hand near; the time left to learn that */
+    uint8_t power, mode;
+} pl;
+static uint32_t keys_held;
+static uint8_t k_slot[AIR_KEYS];         /* the key each key voice plays, + 1 */
+static uint8_t playing = 1;
+static air_ctl_t ctl[2];                 /* the render reads ctl[ctl_i]; the main loop writes the other, then turns it over */
+static volatile uint32_t ctl_i;
+
+static int uses(uint32_t s) { return P(P_M0 + 2 * s) != D_NONE && P(P_M0 + 2 * s + 1) != 0; }
+static int keys_hand(void) { return uses(SRC_KEYS) || (set.mode == M_WAND ? P(P_VOLW) : P(P_VOLH)) == 2 || set.mode == M_MINI; }
+
+#ifdef PLAT_HOST
+#include <stdlib.h>
+static int on_usb(void) { return getenv("TW_USB") != 0; }
+#else
+static int on_usb(void) { return plat_battery() == 4; }
+#endif
+static float hum_now(void)               /* the mains hum the keys pick up: 30 rounds, 0.1 s */
+{
+    float m = 0.0f, best = 0.0f, x[30];
+    uint32_t i, w = f_w, h;
+    for (i = 0; i < 30u; i++)
+        m += x[i] = (float)f_v[(w - 30u + i) & 63u] / 11.0f;
+    m /= 30.0f;
+    for (h = 50; h <= 60u; h += 10u) {
+        float re = 0.0f, im = 0.0f, q;
+        for (i = 0; i < 30u; i++) {
+            float a = (float)h * 0.0033f * (float)i;
+            a = (a - (float)(int32_t)a) * 6.2831853f;
+            re += (x[i] - m) * fm_sinf(a);
+            im += (x[i] - m) * fm_sinf(a < 4.712389f ? a + 1.5707963f : a - 4.712389f);
+        }
+        q = fm_sqrtf(re * re + im * im) / 15.0f;
+        best = q > best ? q : best;
+    }
+    return best;
+}
+static int hum_look(void)                /* a new look at it, every 5 rounds: 17 ms */
+{
+    static uint32_t at;
+    if (f_w - at < 5u || f_w < 40u)
+        return 0;
+    at = f_w;
+    pl.h = hum_now();
+    return 1;
+}
+/* The same hum followed in step with the mains, over 0.2 s and more: a steady weak hum stands out of the noise some 2.5 times better than
+ * in one look, but it answers later. New rounds only; at most 40 behind */
+static struct { float c[2], s[2], i[2], q[2], dc; uint32_t at, jump; uint8_t out; } lock = {.c = {1.0f, 1.0f}};
+static float hum_lock(float by)          /* by: how much each round counts */
+{
+    static const float RC[2] = {0.5089f, 0.3207f}, RS[2] = {0.8608f, 0.9472f};   /* a turn of 50 and of 60 Hz in 3.3 ms */
+    uint32_t k, w = f_w;
+    float best = 0.0f;
+    if (w - lock.at > 40u) {
+        lock.at = w - 40u;
+        lock.dc = (float)f_v[(w - 40u) & 63u] / 11.0f;
+        for (k = 0; k < 2u; k++)
+            lock.c[k] = 1.0f, lock.s[k] = lock.i[k] = lock.q[k] = 0.0f;
+    }
+    while (lock.at != w) {
+        const float x = (float)f_v[lock.at++ & 63u] / 11.0f;
+        float d = x - lock.dc;
+        if (d > 5.0f || d < -5.0f) {     /* no hum, on battery: the row's level itself jumped. A few such: that is the level now */
+            lock.jump = lock.at;
+            if (++lock.out >= 4u)
+                lock.dc = x, lock.out = 0;
+            d = 0.0f;
+        } else {
+            lock.out = 0;
+        }
+        lock.dc += d * 0.02f;
+        for (k = 0; k < 2u; k++) {
+            const float c = lock.c[k], n = lock.s[k], g = 1.5f - 0.5f * (c * c + n * n);
+            lock.i[k] += (2.0f * d * c - lock.i[k]) * by;
+            lock.q[k] += (2.0f * d * n - lock.q[k]) * by;
+            lock.c[k] = (c * RC[k] - n * RS[k]) * g;
+            lock.s[k] = (n * RC[k] + c * RS[k]) * g;
+        }
+    }
+    for (k = 0; k < 2u; k++) {
+        const float a = fm_sqrtf(lock.i[k] * lock.i[k] + lock.q[k] * lock.q[k]);
+        best = a > best ? a : best;
+    }
+    return best;
+}
+/* MINI. Measured (measurements/keys on usb 1, send on battery 1): over the hum with no hand near, log2: 5 cm 0.8, 2 cm 1.4 (cable) .. 1.8
+ * (battery), touching 3.2; one look strays by a quarter of the resting hum and more. So: still, it is eased a lot; moving, hardly. */
+static void sense_mini(float dt)
+{
+    static const float BY[3] = {0.0075f, 0.0115f, 0.018f};
+    static const float SLOW[2][3] = {{0.15f, 0.07f, 0.04f}, {0.22f, 0.13f, 0.08f}};   /* battery: the locked reading; cable: the looks */
+    const uint32_t now = plat_ms();
+    const uint8_t power = on_usb();
+    const float by = BY[P(P_RESP)];
+    float noise, u, tau, lg, a;
+    if (pl.cal < 0.0f || power != pl.power)      /* just switched on, or the cable came or went */
+        pl.cal = power ? 1.6f : 2.8f, pl.power = power, pl.base = pl.slow = 0.0f, pl.here = 0;
+    if (pl.cal > 0.0f) {                 /* the first 0.6 s let the hand that pressed SEL go away */
+        a = hum_lock(by);
+        if (hum_look() && pl.cal < (power ? 1.0f : 1.8f))
+            pl.slow += power ? pl.h : a, pl.base += 1.0f;
+        pl.cal -= dt;
+        if (pl.cal <= 0.0f) {
+            pl.cal = 0.0f;
+            pl.base = fm_clampf(pl.base > 0.0f ? pl.slow / pl.base : 0.1f, 0.03f, 1.0f);
+            pl.hum = pl.slow = pl.base;
+        }
+        return;
+    }
+    if (hum_look()) {
+        const float t = 0.0165f;
+        noise = 0.011f + 0.23f * pl.base;
+        /* the two agree: the steady one. The quick one well away from it: the hand moves, and the quick one leads */
+        a = hum_lock(by);
+        if (power) {                     /* (by cable the looks alone do: played on a real FM-1, and good) */
+            a = pl.h;
+            pl.slow += (pl.h - pl.slow) * (t / (0.15f + t));
+        } else {
+            pl.slow = a;
+            if (f_w - lock.jump >= 34u)  /* (a look with a jump in it says nothing) */
+                a += (pl.h - a) * fm_clampf(fm_fabsf(pl.h - a) / noise * 0.3f - 1.0f, 0.0f, 1.0f);
+        }
+        u = fm_fabsf(a - pl.hum) / noise * 0.6f;
+        tau = SLOW[power][P(P_RESP)] / (1.0f + u * u);
+        pl.hum += (a - pl.hum) * (t / (tau + t));
+#define OVER(k, least) (pl.base + (k * pl.base > least ? k * pl.base : least))   /* (least: on battery the noise counts: 0.026 a look, 0.011 locked) */
+        if (pl.slow > OVER(0.55f, 0.040f) || ((power || f_w - lock.jump >= 34u) && pl.h > OVER(1.6f, 0.11f)))
+            pl.here = 1;
+        else if (pl.slow < OVER(0.32f, 0.018f) && pl.h < OVER(0.8f, 0.07f))
+            pl.here = 0;
+        if (!pl.here)                    /* the room's own hum, followed slowly; quickly downwards (a hand was near while it learned) */
+            pl.base = fm_clampf(pl.base + (pl.slow - pl.base) * (pl.slow < pl.base - (power ? 0.0f : 2.0f * noise) ? 0.02f : power ? 0.002f : pl.slow < pl.base ? 0.004f : 0.0012f), 0.03f, 1.0f);
+    }
+    if (pl.here) {
+        const float lo = end_at(0), hi = end_at(1) - (power ? 0.0f : 0.25f);   /* (battery: weaker from the same height) */
+        pl.t_here = now;
+        lg = fm_log2f(pl.hum / pl.base + 0.001f);
+        pl.raw = lg;
+        lg = fm_clampf((lg - lo) / (hi - lo), 0.0f, 1.0f);
+        lg = fm_powf(lg + 1e-6f, 1.6f);  /* (evens out the centimetres) */
+        if (P(P_DIR))
+            lg = 1.0f - lg;
+        pl.x += (lg - pl.x) * (dt / (dt + 0.012f));
+        pl.src[SRC_MAIN] = pl.x;
+    }
+}
+static void sense(float dt)
+{
+    static const float EASE_W[3] = {0.020f, 0.005f, 0.002f}, EASE_H[3] = {0.035f, 0.020f, 0.015f}, LEAD[3] = {0.0f, 0.0f, 0.045f};
+    const uint32_t now = plat_ms();
+    const float bip = (float)ph.roll / 8191.5f - 1.0f;
+    float d, k;
+    uint32_t want = keys_hand();
+    pl.fresh = ph.n && (int32_t)(now - ph.t) < 400;
+    if (want != pl.field) {
+        pl.field = (uint8_t)want;
+        plat_field(want ? 1 : 0);
+        pl.hum = 0.0f;
+        pl.cal = -1.0f;
+    }
+#define EASE(s, v) pl.src[s] += ((v) - pl.src[s]) * (dt / (dt + 0.03f))
+    if (pl.mode != set.mode) {
+        pl.mode = set.mode;
+        pl.here = pl.low = 0;
+        pl.cal = -1.0f;
+    }
+    if (set.mode == M_MINI) {
+        pl.low = 0;
+        sense_mini(dt);
+        EASE(SRC_ROLL, 0.0f);
+        EASE(SRC_SHAKE, 0.0f);
+        EASE(SRC_KEYS, pl.here ? fm_clampf((pl.raw - 0.6f) / 2.4f, 0.0f, 1.0f) : 0.0f);
+        ph.teach = 0;
+        return;
+    }
+    /* the main reading */
+    if (set.mode == M_HAND)
+        d = (float)ph.main * 0.01f;      /* (the camera looks ~12 times a second: between looks the hand goes on as it was going) */
+    else
+        d = (float)ph.main * (180.0f / 16383.0f) - 90.0f;
+    pl.here = pl.fresh && !ph.away && (ph.hand == (set.mode == M_HAND) || !ph.talks);
+    if (pl.here)
+        pl.t_here = now;
+    /* a hand too near the phone falls out of the picture (measured: at 12 cm): the lowest note holds a moment before it fades */
+    pl.low = !pl.here && set.mode == M_HAND && pl.fresh && (pl.raw < 22.0f || pl.raw < set.lo[M_HAND] + 4.0f) && (int32_t)(now - pl.t_here) < 1200;
+    if (pl.here) {                       /* gone: everything stays where it was while the sound fades, so a phrase ends in tune */
+        const float lo = set.lo[set.mode], hi = set.hi[set.mode];
+        pl.raw = d;
+        if (set.mode == M_HAND && P(P_RESP) && ph.vel) {
+            const float v = ((float)ph.vel - 8192.0f) * 0.05f, age = (float)(now - ph.t) * 0.001f + LEAD[P(P_RESP)];
+            d += v * (v * v / (v * v + 100.0f)) * (age > 0.14f ? 0.14f : age);
+        }
+        d = fm_clampf((d - lo) / (hi - lo), 0.0f, 1.0f);
+        if (P(P_DIR))
+            d = 1.0f - d;
+        k = dt / (dt + (set.mode == M_HAND ? EASE_H : EASE_W)[P(P_RESP)]);   /* (twice) */
+        pl.y1 += (d - pl.y1) * k;
+        pl.x += (pl.y1 - pl.x) * k;
+        pl.src[SRC_MAIN] = pl.x;
+        if (set.mode == M_WAND) {
+            EASE(SRC_ROLL, fm_clampf(bip * 2.0f, -1.0f, 1.0f));            /* (a quarter turn each way is all of it) */
+            k = (float)ph.third * 0.01f / 12.0f;
+            pl.src[SRC_SHAKE] += (fm_clampf(k, 0.0f, 1.0f) - pl.src[SRC_SHAKE]) * (dt / (dt + (k > pl.src[SRC_SHAKE] ? 0.01f : 0.35f)));
+            EASE(SRC_OPEN, 1.0f);
+            EASE(SRC_SIDE, 0.0f);
+            if (ph.thumb) {
+                EASE(SRC_TX, (float)ph.tx / 16383.0f);
+                EASE(SRC_TY, (float)ph.ty / 16383.0f);
+            }
+        } else {
+            EASE(SRC_OPEN, (float)ph.roll / 16383.0f);
+            EASE(SRC_SIDE, (float)ph.third / 8191.5f - 1.0f);
+            EASE(SRC_ROLL, 0.0f);
+            EASE(SRC_SHAKE, 0.0f);
+        }
+    }
+    EASE(SRC_DIST, fm_clampf((b_str - 67.0f) / 33.0f, 0.0f, 1.0f));       /* (measured: 67 at 80 cm and beyond, 100 at 2) */
+    if (pl.field && f_w > 40u) {         /* against what a hand resting on them gave: 10 times the hum of none, by cable or by battery */
+        const float base = on_usb() ? 0.43f : 0.065f;
+        if (hum_look())
+            pl.hum += (pl.h - pl.hum) * 0.35f;
+        d = fm_log2f((pl.hum + 0.001f) / base) / 3.2f;
+        EASE(SRC_KEYS, fm_clampf((d - 0.2f) / 0.7f, 0.0f, 1.0f));
+    } else {
+        pl.src[SRC_KEYS] = 0.0f;
+    }
+    if (ph.teach) {
+        const int8_t e = ph.teach;
+        ph.teach = 0;
+        if (pl.here)
+            end_set(e == 2, pl.raw), set_dirty = 1, app_say(e == 2 ? "HIGHEST" : "LOWEST", "SET");
+    }
+}
+static float held_scale(void)            /* the notes the keys hold, as a scale on C */
+{
+    uint32_t k, s = 0;
+    for (k = 0; k < NKEYS; k++)
+        if (keys_held >> k & 1u)
+            s |= 1u << ((53u + k) % 12u);
+    return (float)s;
+}
+static float mods[D_N];
+static void notes(float dt)
+{
+    const int32_t span = RANGE_ST[P(RANGE_P)], low = 12 * (P(P_OCT) + 1) + P(P_KEY);
+    static const float CV[5] = {2.0f, 1.4f, 1.0f, 1.4f, 2.0f};
+    uint32_t s, scale = P(P_SCALE) == SCALE_N - 1 ? (uint32_t)held_scale() : AIR_SCALE[P(P_SCALE)], w = !ctl_i;
+    air_ctl_t *c = &ctl[w];
+    float x = pl.x, n, vib, vol = 1.0f, gate;
+    /* the curve: fine at one end (low: the first half of the reach covers less) */
+    x = P(P_CURVE) < 2 ? fm_powf(x + 1e-6f, CV[P(P_CURVE)]) : P(P_CURVE) > 2 ? 1.0f - fm_powf(1.000001f - x, CV[P(P_CURVE)]) : x;
+    n = (float)low + x * (float)span;
+    n = air_pull(n, scale, P(P_SCALE) == SCALE_N - 1 ? 0 : P(P_KEY), PF(P_PULL), &pl.on_note);
+    pl.speed += (fm_fabsf(n - pl.note) / dt - pl.speed) * (dt / (dt + 0.08f));
+    pl.still = pl.speed < 3.0f ? pl.still + dt : 0.0f;
+    pl.note = n;
+    for (s = 0; s < D_N; s++)
+        mods[s] = 0.0f;
+    for (s = 0; s < SRC_N; s++) {
+        const uint32_t d = (uint32_t)P(P_M0 + 2 * s);
+        const float a = PF(P_M0 + 2 * s + 1), v = pl.src[s];
+        if (d == D_NONE || a == 0.0f || (s == SRC_OPEN && set.mode != M_HAND) || (s == SRC_SIDE && set.mode != M_HAND))
+            continue;
+        if (d == D_VOL) {                /* volume is taken away, never added: all of it at 1, or at 0 when the amount is negative */
+            const float u = s == SRC_ROLL || s == SRC_SIDE ? 0.5f + 0.5f * v : v;
+            vol *= 1.0f - fm_fabsf(a) * (a > 0.0f ? 1.0f - u : u);
+        } else {
+            mods[d] += a * v;
+        }
+    }
+    s = (uint32_t)(set.mode == M_WAND ? P(P_VOLW) : P(P_VOLH));
+    gate = set.mode == M_MINI ? fm_clampf((pl.raw - (on_usb() ? 0.45f : 0.4f)) * 2.3f, 0.0f, 1.0f) : s == 0u ? 1.0f : s == 2u ? pl.src[SRC_KEYS] : set.mode == M_WAND ? (float)ph.thumb : fm_clampf((pl.src[SRC_OPEN] - 0.15f) * 3.0f, 0.0f, 1.0f);
+    vib = P(P_VMODE) == 1 ? 1.0f : P(P_VMODE) == 2 ? fm_clampf((pl.still - (float)P(P_VWAIT) * 0.001f) / 0.5f, 0.0f, 1.0f) : 0.0f;
+    c->note = n;
+    c->level = playing && (pl.here || pl.low) && P(P_BY) == 0 ? gate * vol * vol : 0.0f;
+    c->up_s = (float)P(P_GLUP) * 0.001f, c->down_s = (float)P(P_GLDN) * 0.001f;
+    c->rise_s = (float)P(P_RISE) * 0.001f, c->fall_s = (float)P(P_FALL) * 0.001f;
+    c->vib_st = vib * PF(P_VDEPTH) + fm_clampf(mods[D_VIB], 0.0f, 1.0f) * 1.0f;
+    c->vib_hz = (float)P(P_VRATE) * 0.1f;
+    c->bend = fm_clampf(mods[D_BEND], -1.0f, 1.0f) * 12.0f;
+#define DEST(p, d) fm_clampf(PF(p) + mods[d], 0.0f, 1.0f)
+    c->bright = DEST(P_BRIGHT, D_BRIGHT), c->vowel = DEST(P_VOWEL, D_VOWEL), c->drive = PF(P_DRIVE);
+    c->echo = DEST(P_ECHO, D_ECHO), c->space = DEST(P_SPACE, D_SPACE), c->shimmer = DEST(P_SHIM, D_SHIM);
+    c->echo_s = (float)P(P_ETIME) * 0.001f;
+    c->keys = PF(P_KEYS) * (P(P_BY) ? 1.6f * vol * vol : 1.0f);
+    c->voice = P(P_VOICE);
+    for (s = 0; s < AIR_KEYS; s++) {
+        const uint32_t k = k_slot[s];
+        c->held[s] = k && (keys_held >> (k - 1u) & 1u) ? 0x100u | (52u + k) : c->held[s] & 0x7Fu;
+        ctl[!w].held[s] = c->held[s];
+    }
+    ctl_i = w;
+}
+
+void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
+{
+    static float l[APP_BLOCK], r[APP_BLOCK], g;
+    const float to = (float)master_q12 / 4096.0f * 8000000.0f;
+    uint32_t i, pkt;
+    int port;
+    while (plat_midi_in(&pkt, &port))
+        if (port == PORT_BLE)
+            phone_msg(pkt);
+    air_render(l, r, n, &ctl[ctl_i]);
+    for (i = 0; i < n; i++) {
+        g += (to - g) * 0.004f;
+        lr[2 * i] = (int32_t)(l[i] * g);
+        lr[2 * i + 1] = (int32_t)(r[i] * g);
+    }
+}
+void app_panic(void) { ctl[0].level = ctl[1].level = 0.0f; air_hush(); }
+
+/* ------------------------------------------------------------------------------------------------- settings --- */
+static void par_range(uint32_t p, int32_t *lo, int32_t *hi)
+{
+    if (ISMOD(p))
+        *lo = (p - P_M0) & 1u ? -100 : 0, *hi = (p - P_M0) & 1u ? 100 : D_N - 1;
+    else
+        *lo = PAR[p].lo, *hi = PAR[p].hi;
+}
+static int16_t par_def(uint32_t p) { return ISMOD(p) ? MOD_DEF[(p - P_M0) / 2u][(p - P_M0) & 1u] : PAR[p].def; }
+static void sound_load(uint32_t s)
+{
+    uint32_t p, i;
+    for (p = 0; p < P_N; p++) {
+        for (i = 0; i < sizeof MINE && MINE[i] != p; i++)
+            ;
+        if (i == sizeof MINE)
+            set.p[p] = par_def(p);
+    }
+    for (i = 0; i < 12u && SOUND[s].set[i][0] >= 0; i++)
+        set.p[SOUND[s].set[i][0]] = SOUND[s].set[i][1];
+    set.sound = (uint8_t)s;
+    set_dirty = 1;
+}
+static void defaults(void)
+{
+    uint32_t p;
+    for (p = 0; p < P_N; p++)
+        set.p[p] = par_def(p);
+    for (p = 0; p < 2u; p++)
+        set.lo[p] = LO_DEF[p], set.hi[p] = HI_DEF[p];
+    set.magic = SET_MAGIC, set.ver = SET_VER, set.n = P_N, set.mode = M_WAND;
+    sound_load(0);
+    set_dirty = 0;
+}
+void app_init(void)
+{
+    uint32_t p;
+    int32_t lo, hi;
+    _Static_assert(P_N <= 64, "set.p has 64 places");
+    air_init();
+    if (plat_store_load(OBJ_SET, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC || set.ver != SET_VER || set.n > 64u || set.mode >= M_N ||
+        set.sound >= NSOUND) {
+        defaults();
+    } else {
+        for (p = 0; p < P_N; p++) {      /* a control newer than the save, or a value out of its range: its start */
+            par_range(p, &lo, &hi);
+            if (p >= set.n || set.p[p] < lo || set.p[p] > hi)
+                set.p[p] = par_def(p);
+        }
+        set.n = P_N;
+        for (p = 0; p < 2u; p++)
+            if (!(fm_fabsf(set.hi[p] - set.lo[p]) > 2.0f) || !(fm_fabsf(set.hi[p]) < 200.0f) || !(fm_fabsf(set.lo[p]) < 200.0f))
+                set.lo[p] = LO_DEF[p], set.hi[p] = HI_DEF[p];
+    }
+    pl.on_note = -1.0f;
+    ctl[0].voice = ctl[1].voice = V_VALVE;
+    ctl[0].echo_s = ctl[1].echo_s = 0.3f;
+    ctl[0].note = ctl[1].note = 57.0f;
+}
+
+/* ---------------------------------------------------------------------------------------- words and screens --- */
+#define NONE 255u
+typedef struct { const char *name; uint8_t btn, k[4]; } page_t;
+enum { PG_HOME, PG_SOUND, PG_NOTES, PG_GLIDE, PG_REACH, PG_FADE, PG_VIB, PG_CTL, PG_FX, PG_PHONE, PG_N };
+static const page_t PAGE[PG_N] = {
+    {"PLAY", B_HOME, {P_VOICE, P_RANGE, P_SCALE, P_PULL}}, {"SOUND", B_HOME, {P_BRIGHT, P_VOWEL, P_DRIVE, P_KEYS}},
+    {"NOTES", B_EDIT, {P_KEY, P_OCT, P_SCALE, P_PULL}}, {"GLIDE", B_EDIT, {P_GLUP, P_GLDN, P_CURVE, P_DIR}}, {"REACH", B_EDIT, {P_RESP, P_BY, NONE, NONE}},
+    {"FADE", B_ENV, {P_VOLW, P_RISE, P_FALL, P_KEYS}}, {"VIBRATO", B_LFO, {P_VMODE, P_VDEPTH, P_VRATE, P_VWAIT}}, {"CONTROLS", B_LFO, {NONE, NONE, NONE, NONE}},
+    {"ECHO + SPACE", B_FX, {P_ECHO, P_ETIME, P_SPACE, P_SHIM}}, {"PHONE", B_GLO, {NONE, NONE, NONE, NONE}},
+};
+static struct {
+    char msg[2][24];
+    uint32_t until, btn, keys;
+    uint8_t page, src, teach, big;       /* src: CONTROLS' own choice; teach: 1 asks for the low end, 2 the high */
+    uint8_t big_p;                       /* the control just turned, shown large */
+} ui;
+static void cat(char *d, const char *s) { while (*d) d++; while (*s) *d++ = *s++; *d = 0; }
+static void num(int32_t v, char *b)      /* appended */
+{
+    char t[12];
+    int n = 0;
+    uint32_t u = (uint32_t)(v < 0 ? -v : v);
+    while (*b)
+        b++;
+    do
+        t[n++] = (char)('0' + u % 10u);
+    while ((u /= 10u) && n < 11);
+    if (v < 0)
+        *b++ = '-';
+    while (n)
+        *b++ = t[--n];
+    *b = 0;
+}
+void app_say(const char *a, const char *b)
+{
+    uint32_t i;
+    char t[52] = "";
+    for (i = 0; i < 23u && a && a[i]; i++)
+        ui.msg[0][i] = a[i];
+    ui.msg[0][i] = 0;
+    for (i = 0; i < 23u && b && b[i]; i++)
+        ui.msg[1][i] = b[i];
+    ui.msg[1][i] = 0;
+    ui.until = plat_ms() + 1600u;
+    ui.big = 0;
+    if (ann_on()) {
+        cat(t, ui.msg[0]);
+        cat(t, " ");
+        cat(t, ui.msg[1]);
+        ann_say(t, 0, ANN_NOW);
+    }
+}
+static uint32_t knob(uint32_t k)         /* what knob k does on this page: a parameter, or NONE */
+{
+    uint32_t p = PAGE[ui.page].k[k];
+    if (ui.page == PG_CTL)
+        return k == 1u ? P_M0 + 2u * ui.src : k == 2u ? P_M0 + 2u * ui.src + 1u : NONE;
+    if (p == P_VOLW && set.mode != M_WAND)
+        return set.mode == M_HAND ? P_VOLH : NONE;
+    return p == P_RANGE ? RANGE_P : p;
+}
+static const char *pname(uint32_t p) { return ISMOD(p) ? ((p - P_M0) & 1u ? "HOW MUCH" : "DOES") : PAR[p].name; }
+static void pval(uint32_t p, char *t)
+{
+    const int32_t v = P(p);
+    t[0] = 0;
+    if (ISMOD(p)) {
+        if ((p - P_M0) & 1u) {
+            cat(t, v > 0 ? "+" : "");
+            num(v, t);
+            cat(t, "%");
+        } else {
+            cat(t, D_NAME[v]);
+        }
+        return;
+    }
+    switch (PAR[p].fmt) {
+    case F_LIST: cat(t, PAR[p].list[v]); break;
+    case F_PCT: if (v) { num(v, t); cat(t, "%"); } else cat(t, "OFF"); break;
+    case F_MS:
+        if (v >= 1000) { num(v / 1000, t); cat(t, "."); num(v % 1000 / 100, t); cat(t, " S"); }
+        else { num(v, t); cat(t, " MS"); }
+        break;
+    case F_HZ: num(v / 10, t); cat(t, "."); num(v % 10, t); cat(t, " HZ"); break;
+    case F_CENT: num(v, t); cat(t, " CENTS"); break;
+    default: num(v, t); break;
+    }
+}
+static void note_name(float n, char *t)
+{
+    int32_t i = (int32_t)(n + 0.5f);
+    t[0] = 0;
+    cat(t, NOTE[i % 12]);
+    num(i / 12 - 1, t);
+}
+/* a control turned: large, for a moment, wherever it is; and why it can't be heard now, if it can't */
+static const char *idle(uint32_t p)
+{
+    if (p == P_VOWEL && P(P_VOICE) != V_SINGER) return "ONLY SINGER HAS VOWELS";
+    if (p == P_BRIGHT && P(P_VOICE) == V_SINE) return "A SINE HAS NO BRIGHTNESS";
+    if (p == P_PULL && P(P_SCALE) == 0) return "CHOOSE A SCALE FIRST";
+    if (p == P_SHIM && !P(P_SPACE)) return "NEEDS SOME SPACE";
+    if ((p == P_VDEPTH || p == P_VRATE) && !P(P_VMODE)) return "VIBRATO IS YOUR OWN";
+    if (p == P_VWAIT && P(P_VMODE) != 2) return "FOR WHEN STILL ONLY";
+    if (p == P_ETIME && !P(P_ECHO)) return "ECHO IS OFF";
+    return 0;
+}
+static void turn(uint32_t p, int32_t e)
+{
+    int32_t lo, hi, s = ISMOD(p) ? ((p - P_M0) & 1u ? 5 : 1) : PAR[p].step;
+    char t[48], v[24];
+    par_range(p, &lo, &hi);
+    set.p[p] = (int16_t)clamp((P(p) / s + e) * s, lo, hi);
+    set_dirty = 1;
+    ui.big = 1;
+    ui.big_p = (uint8_t)p;
+    ui.until = plat_ms() + 1600u;
+    if (ann_on()) {
+        pval(p, v);
+        t[0] = 0;
+        cat(t, pname(p));
+        cat(t, " ");
+        cat(t, v);
+        ann_say(t, 0, ANN_NOW);
+    }
+}
+static void mode_set(uint32_t m, int tell)
+{
+    if (m == set.mode)
+        return;
+    set.mode = (uint8_t)m;
+    ui.teach = 0;
+    set_dirty = 1;
+    if (tell && m != M_MINI)
+        to_phone(102u, m == M_HAND);
+    app_say(MODE_NAME[m], m == M_MINI ? "OVER THE KEYS" : m == M_HAND ? "OVER THE PHONE" : "TILT THE PHONE");
+}
+static void page_set(uint32_t p)
+{
+    ui.page = (uint8_t)p;
+    ui.until = 0;
+    ui.teach = 0;
+    if (ann_on())
+        ann_say(PAGE[p].name, 0, ANN_NOW);
+}
+
+static void input(void)
+{
+    const uint32_t btn = plat_buttons(), hit = btn & ~ui.btn, keys = plat_keys();
+    uint32_t k, s;
+    int32_t e;
+    char t[24];
+    ui.btn = btn;
+    for (k = 0; k < NB; k++) {
+        if (!(hit >> k & 1u))
+            continue;
+        for (s = 0; s < PG_N && PAGE[s].btn != k; s++)
+            ;
+        if (s < PG_N) {                  /* a page's button: its first page, then the next each press */
+            uint32_t q = ui.page + 1u;
+            page_set(PAGE[ui.page].btn == k && q < PG_N && PAGE[q].btn == k ? q : s);
+        } else if (k == B_SEL) {
+            mode_set((set.mode + 1u) % M_N, 1);
+        } else if (k == B_PLAY) {
+            playing ^= 1u;
+            app_say("SOUND", playing ? "ON" : "OFF");
+        } else if (k == B_OCTDN || k == B_OCTUP) {
+            turn(P_OCT, k == B_OCTUP ? 1 : -1);
+        } else if (k == B_REC && ui.page == PG_PHONE && set.mode == M_MINI) {
+            if (rec.on) {
+                rec.on = 0;
+                app_say("TEST", "STOPPED");
+            } else {
+                rec.n = 0, rec.full = 0, rec.usb = (uint8_t)on_usb(), rec.on = 1;
+            }
+        } else if (k == B_REC) {         /* the reach, shown: low, then high */
+            if (!pl.here) {
+                app_say(set.mode == M_MINI ? "TOUCH THE KEYS" : set.mode == M_HAND ? "SHOW IT YOUR HAND" : "LINK THE PHONE", "FIRST");
+            } else if (ui.teach != 1u && ui.teach != 2u) {
+                ui.teach = 1;
+                if (ann_on())
+                    ann_say("GO TO YOUR LOWEST NOTE AND PRESS REC", 0, ANN_NOW);
+            } else if (ui.teach == 1u) {
+                end_set(0, pl.raw);
+                ui.teach = 2;
+                if (ann_on())
+                    ann_say("NOW YOUR HIGHEST AND PRESS REC", 0, ANN_NOW);
+            } else if (fm_fabsf(pl.raw - end_at(0)) < (set.mode == M_MINI ? 0.6f : set.mode == M_HAND ? 5.0f : 10.0f)) {
+                app_say("TOO CLOSE", "TO THE LOWEST");
+            } else {
+                end_set(1, pl.raw);
+                ui.teach = 0;
+                set_dirty = 1;
+                app_say("REACH", "SET");
+            }
+        } else if (k == B_SAVE) {
+            if (plat_store_save(OBJ_SET, &set, sizeof set) == 0)
+                set_dirty = 0, app_say("SAVED", "");
+            else
+                app_say("SAVE", "FAILED");
+        } else {
+            app_say(k == B_ARP ? "ARPEGGIO" : "SEQUENCER", "COMES LATER");
+        }
+    }
+    for (k = 0; k < NE; k++) {
+        if ((e = plat_enc((int)k)) == 0)
+            continue;
+        if (k == EN_PRESET) {
+            sound_load((uint32_t)clamp((int32_t)set.sound + (e > 0 ? 1 : -1), 0, (int32_t)NSOUND - 1));
+            app_say(SOUND[set.sound].name, "");
+        } else if (k == EN_ALGO) {
+            turn(P_VOICE, e > 0 ? 1 : -1);
+        } else if (k == EN_SELECT) {
+            turn(P_KEY, e > 0 ? 1 : -1);
+        } else if (ui.page == PG_CTL && k == EN_K1) {
+            ui.src = (uint8_t)clamp((int32_t)ui.src + (e > 0 ? 1 : -1), 0, SRC_N - 1);
+            if (ann_on())
+                ann_say(SRC_NAME[ui.src], 0, ANN_NOW);
+        } else if ((s = knob(k - EN_K1)) != NONE) {
+            turn(s, !ISMOD(s) && PAR[s].fmt == F_LIST ? (e > 0 ? 1 : -1) : e);
+        }
+    }
+    for (k = 0; k < NKEYS; k++) {        /* the keys: up to four voices, the oldest gives way */
+        static uint8_t turn_;
+        if (!((keys & ~ui.keys) >> k & 1u))
+            continue;
+        for (s = 0; s < AIR_KEYS && k_slot[s] && (keys >> (k_slot[s] - 1u) & 1u); s++)
+            ;
+        if (s == AIR_KEYS)
+            s = turn_++ % AIR_KEYS;
+        k_slot[s] = (uint8_t)(k + 1u);
+    }
+    ui.keys = keys_held = keys;
+    (void)t;
+    s = 1u << PAGE[ui.page].btn;
+    plat_glow(1);
+    plat_leds(btn | s | (playing ? 1u << B_PLAY : 0u) | (set.mode != M_WAND ? 1u << B_SEL : 0u) | (set_dirty ? 1u << B_SAVE : 0u) | (ui.teach ? 1u << B_REC : 0u), keys);
+}
+static void play(void)                   /* the phone or the keys to the pitch: every 4 ms and more, between the frames too */
+{
+    static uint32_t t_last;
+    const uint32_t now = plat_ms();
+    float dt = (float)(now - t_last) * 0.001f;
+    if (now - t_last < 4u)
+        return;
+    t_last = now;
+    dt = dt > 0.1f ? 0.1f : dt;
+    sense(dt);
+    notes(dt);
+}
+void app_input_only(void) { input(); play(); }
+static uint32_t link_iv;                 /* the phone's link: 1.25 ms units between its turns */
+static void link_fast(uint32_t now)      /* Android goes back to 30 ms once it has found the services (measured): ask again, a few times */
+{
+    static uint32_t t_ask, tries;
+    uint32_t v[7];
+    if (!plat_ble_connected()) {
+        tries = 0, link_iv = 0, t_ask = now;
+        return;
+    }
+    plat_ble_link_info(v);
+    link_iv = v[2];
+    if (link_iv > 12u && tries < 8u && now - t_ask >= 1500u) {
+        t_ask = now;
+        plat_ble_want_fast((int)(tries & 1u));
+        tries++;
+    }
+}
+
+static void mid(int32_t y, const felucca_font_t *f, const char *s, uint16_t c) { cv_text((240 - text_w(f, s)) / 2, y, f, s, c); }
+static void fit(int32_t xr, int32_t y, int32_t w, const char *s, uint16_t c)   /* the largest face it fits in, ending at xr */
+{
+    const felucca_font_t *f = text_w(&FONT_L, s) <= w ? &FONT_L : text_w(&FONT_M, s) <= w ? &FONT_M : &FONT_B;
+    cv_text(xr - text_w(f, s), y + (f == &FONT_L ? 0 : f == &FONT_M ? 5 : 9), f, s, c);
+}
+static const char *advice(void)          /* what to do now, when nothing sounds */
+{
+    const uint32_t s = (uint32_t)(set.mode == M_WAND ? P(P_VOLW) : P(P_VOLH));
+    if (!playing) return "SOUND IS OFF: PRESS PLAY";
+    if (P(P_BY)) return "PLAY THE KEYS";
+    if (set.mode == M_MINI) return pl.cal != 0.0f ? "HANDS OFF A MOMENT" : pl.here ? 0 : "HAND CLOSE TO THE KEYS";
+    if (!plat_ble_linked()) return "OPEN THE PHONE PAGE";
+    if (!plat_ble_connected() || !pl.fresh) return "WAITING FOR THE PHONE";
+    if (ph.talks && ph.hand != (set.mode == M_HAND)) return ph.hand ? "PHONE IS SET TO HAND" : "TAP HAND ON THE PHONE";
+    if (ph.away && !pl.low) return set.mode == M_HAND ? "HOLD A HAND OVER IT" : "PHONE IS FACE DOWN";
+    if (s == 2u && pl.src[SRC_KEYS] < 0.05f) return "REST A HAND ON THE KEYS";
+    if (s == 1u) return set.mode == M_HAND ? "OPEN YOUR HAND" : "TOUCH THE THUMB PAD";
+    return 0;
+}
+static void row(int32_t y, const char *name, const char *val, int dim)
+{
+    cv_text(8, y + 12, &FONT_B, name, C_GRAY);
+    fit(232, y + 4, 222 - text_w(&FONT_B, name), val, dim ? C_DIM : C_HI);
+}
+static void draw(uint32_t part)          /* one strip a frame */
+{
+    const uint32_t now = plat_ms();
+    const int say = ui.until && (int32_t)(ui.until - now) > 0;
+    char t[40], u[24];
+    uint32_t i, p;
+    if (part == 0u) {
+        cv_begin(240, 34, C_BLACK);
+        if (ui.page == PG_HOME) {
+            for (i = 0; i < M_N; i++) {
+                cv_rect(4 + (int32_t)i * 78, 3, 76, 28, set.mode == i ? C_HI : C_LINE);
+                cv_text(4 + (int32_t)i * 78 + (76 - text_w(&FONT_M, MODE_NAME[i])) / 2, 5, &FONT_M, MODE_NAME[i], set.mode == i ? C_BLACK : C_GRAY);
+            }
+        } else {
+            cv_text(8, 5, &FONT_M, PAGE[ui.page].name, C_WHITE);
+            cv_text(232 - text_w(&FONT_B, MODE_NAME[set.mode]), 10, &FONT_B, MODE_NAME[set.mode], C_GRAY);
+        }
+        cv_blit(0, 0);
+        return;
+    }
+    if (rec.on && !say) {
+        const uint32_t n = rec.n < REC_N ? rec.n : REC_N - 1u, st = n / REC_STEP, in = n % REC_STEP;
+        cv_begin(240, 51, C_BLACK);
+        t[0] = 0;
+        if (part == 1u) {
+            mid(22, &FONT_M, REC_CM[st] == 127u ? "HANDS" : REC_CM[st] ? "HOLD A HAND" : "REST A HAND", C_GRAY);
+        } else if (part == 2u) {
+            if (REC_CM[st] == 127u) cat(t, "OFF");
+            else if (REC_CM[st]) num(REC_CM[st], t), cat(t, " CM UP");
+            else cat(t, "ON THE KEYS");
+            mid(8, text_w(&FONT_L, t) <= 236 ? &FONT_L : &FONT_M, t, C_WHITE);
+        } else if (part == 3u) {
+            cat(t, in < 909u ? "GET THERE " : "KEEP STILL "), num((int32_t)(((in < 909u ? 909u : REC_STEP) - in + 302u) / 303u), t);
+            mid(8, &FONT_M, t, in < 909u ? C_AMB : C_HI);
+        } else {
+            num((int32_t)st + 1, t), cat(t, " OF 6");
+            mid(8, &FONT_B, t, C_GRAY);
+        }
+        cv_blit(0, 36 + 51 * (part - 1u));
+        return;
+    }
+    if (say || ui.teach) {               /* one thing, large, over the page */
+        cv_begin(240, 51, C_BLACK);
+        if (part <= 3u) {
+            const char *a, *b, *c = 0;
+            if (ui.teach && !say) {
+                a = ui.teach == 1u ? "GO TO YOUR" : "NOW GO TO YOUR", b = ui.teach == 1u ? "LOWEST NOTE" : "HIGHEST NOTE", c = "THEN PRESS REC";
+            } else if (ui.big) {
+                pval(ui.big_p, t);
+                a = pname(ui.big_p), b = t, c = idle(ui.big_p);
+            } else {
+                a = ui.msg[1][0] ? ui.msg[0] : "", b = ui.msg[1][0] ? ui.msg[1] : ui.msg[0];
+            }
+            if (part == 1u) mid(22, &FONT_M, a, C_GRAY);
+            if (part == 2u) mid(8, text_w(&FONT_L, b) <= 236 ? &FONT_L : &FONT_M, b, C_WHITE);
+            if (part == 3u && c) mid(8, &FONT_B, c, C_AMB);
+        }
+        cv_blit(0, 36 + 51 * (part - 1u));
+        return;
+    }
+    if (ui.page == PG_HOME) {
+        static const int32_t Y[4] = {36, 92, 148, 190};
+        static const uint32_t H[4] = {56, 56, 42, 50};
+        const char *a = advice();
+        const int32_t span = RANGE_ST[P(RANGE_P)], low = 12 * (P(P_OCT) + 1) + P(P_KEY);
+        cv_begin(240, H[part - 1u], C_BLACK);
+        if (part == 1u) {                /* the note as it sounds */
+            if (a) {
+                mid(16, text_w(&FONT_M, a) <= 236 ? &FONT_M : &FONT_B, a, C_AMB);
+            } else {
+                float n = air_note_now();
+                int32_t c = (int32_t)((n - (float)(int32_t)(n + 0.5f)) * 100.0f);
+                note_name(n, t);
+                mid(12, &FONT_L, t, c > -12 && c < 12 ? C_WHITE : C_HI);
+                u[0] = 0;
+                if (c <= -12 || c >= 12)
+                    cat(u, c > 0 ? "+" : ""), num(c, u);
+                cv_text(172, 24, &FONT_B, u, C_GRAY);
+            }
+        } else if (part == 2u) {         /* the ribbon: the scale's notes, the key's tall; the cursor */
+            const uint32_t sc = P(P_SCALE) == SCALE_N - 1 ? (uint32_t)held_scale() : AIR_SCALE[P(P_SCALE)];
+            const int32_t key = P(P_SCALE) == SCALE_N - 1 ? 0 : P(P_KEY);
+            int32_t n, x;
+            cv_rect(8, 30, 224, 2, C_LINE);
+            for (n = 0; n <= span; n++) {
+                const int32_t q = low + n, home = (q - P(P_KEY)) % 12 == 0;
+                if (!home && sc && !(sc >> ((q - key) % 12) & 1u))
+                    continue;
+                x = 8 + n * 224 / span;
+                cv_rect(x - (home ? 1 : 0), home ? 14 : 22, home ? 3 : 2, home ? 34 : 18, home ? C_AMB : C_DIM);
+            }
+            x = 8 + (int32_t)(fm_clampf(air_note_now() - (float)low, 0.0f, (float)span) * 224.0f / (float)span);
+            if (!a)
+                cv_rect(x - 3, 6, 7, 48, C_WHITE);
+        } else if (part == 3u) {
+            cv_text(8, 0, &FONT_XS, "SOUND", C_GRAY);
+            cv_text(8, 14, &FONT_M, SOUND[set.sound].name, C_HI);
+            t[0] = 0;
+            if (pl.here && set.mode != M_MINI)
+                num((int32_t)(pl.raw + (pl.raw < 0.0f ? -0.5f : 0.5f)), t), cat(t, set.mode ? " CM" : " DEG");
+            cv_text(232 - text_w(&FONT_B, t), 20, &FONT_B, t, C_GRAY);
+        } else {
+            for (i = 0; i < 4u; i++) {
+                p = knob(i);
+                pval(p, t);
+                if (text_w(&FONT_B, t) + text_w(&FONT_XS, i == 3u ? "PULL" : pname(p)) < 106)
+                    cv_text(6 + (int32_t)(i & 1u) * 122, (int32_t)(i >> 1) * 24 + 5, &FONT_XS, i == 3u ? "PULL" : pname(p), C_GRAY);
+                cv_text(112 + (int32_t)(i & 1u) * 122 - text_w(&FONT_B, t), (int32_t)(i >> 1) * 24 + 2, &FONT_B, t, idle(p) ? C_DIM : C_HI);
+            }
+        }
+        cv_blit(0, (uint32_t)Y[part - 1u]);
+        return;
+    }
+    i = part - 1u;
+    cv_begin(240, 51, C_BLACK);
+    if (ui.page == PG_CTL) {
+        p = knob(i);
+        if (i == 0u) {
+            cv_text(8, 0, &FONT_XS, "K1  THIS CONTROL", C_GRAY);
+            cv_text(8, 15, text_w(&FONT_L, SRC_NAME[ui.src]) <= 226 ? &FONT_L : &FONT_M, SRC_NAME[ui.src], C_WHITE);
+        } else if (i < 3u) {
+            pval(p, t);
+            row(0, pname(p), t, i == 2u && P(p - 1u) == D_NONE);
+        } else {                         /* what it reads now */
+            const float v = pl.src[ui.src];
+            const int two = ui.src == SRC_ROLL || ui.src == SRC_SIDE;
+            const int hand = ui.src == SRC_OPEN || ui.src == SRC_SIDE, off = ui.src != SRC_MAIN && ui.src != SRC_DIST && ui.src != SRC_KEYS && set.mode != (hand ? M_HAND : M_WAND);
+            if (off) {
+                mid(14, &FONT_B, hand ? "FOR HAND ONLY" : "FOR WAND ONLY", C_AMB);
+            } else if (ui.src == SRC_KEYS && !pl.field) {
+                mid(14, &FONT_B, "GIVE IT A JOB TO TURN IT ON", C_AMB);
+            } else {
+                const int32_t x0 = two ? 120 : 8, w = (int32_t)(v * (two ? 112.0f : 224.0f));
+                cv_rect(8, 18, 224, 16, C_LINE);
+                cv_rect(w < 0 ? x0 + w : x0, 18, w < 0 ? -w : w, 16, C_HI);
+            }
+        }
+    } else if (ui.page == PG_PHONE) {
+        const char *const NAME[4] = {"PHONE", set.mode == M_MINI ? "HAND / ROOM" : "SAYS", "ENGINE", "VERSION"};
+        t[0] = 0;
+        if (i == 0u && plat_ble_connected() && link_iv) num((int32_t)((link_iv * 5u + 2u) / 4u), t), cat(t, " MS LINK");
+        else if (i == 0u) cat(t, plat_ble_connected() ? "LINKED" : plat_ble_linked() ? "LINKING" : "NOT LINKED");
+        if (i == 1u && set.mode == M_MINI && pl.cal != 0.0f) cat(t, "HANDS OFF");
+        else if (i == 1u && set.mode == M_MINI) num((int32_t)(pl.slow * 1000.0f), t), cat(t, " / "), num((int32_t)(pl.base * 1000.0f), t);
+        else if (i == 1u) cat(t, !pl.fresh ? "NOTHING" : ph.talks ? ph.hand ? "HAND" : "WAND" : "OLD PAGE");
+        if (i == 2u) num((int32_t)plat_cpu_pct(), t), cat(t, "%");
+        if (i == 3u) cat(t, APP_VERSION);
+        row(0, NAME[i], t, 0);
+    } else if ((p = knob(i)) != NONE) {
+        pval(p, t);
+        row(0, pname(p), t, idle(p) != 0);
+    } else if (ui.page == PG_REACH && i >= 2u) {
+        const float v = end_at(i == 3u) * (set.mode == M_MINI ? 10.0f : 1.0f);
+        t[0] = 0;
+        num((int32_t)(v + (v < 0.0f ? -0.5f : 0.5f)), t);
+        cat(t, set.mode == M_MINI ? "" : set.mode ? " CM" : " DEG");
+        row(0, i == 2u ? "LOWEST AT" : "HIGHEST AT", t, 0);
+        if (i == 3u)
+            cv_text(8, 38, &FONT_XS, "REC SETS BOTH", C_GRAY);
+    }
+    if (ui.page == PG_PHONE && i == 1u && set.mode == M_MINI)
+        cv_text(8, 38, &FONT_XS, rec.full ? "TEST KEPT: PLUG IN USB" : "REC: A 48 SECOND TEST", C_GRAY);
+    cv_blit(0, 36 + 51 * i);
+}
+
+void app_ui_init(void)
+{
+    lcd_fill(0, 0, 240, 240, C_BLACK);
+    plat_sense(1);
+}
+static void speak(void)
+{
+    char t[120] = "", v[24];
+    if (ann_on() && ann_where()) {
+        const char *a = advice();
+        uint32_t i, p;
+        cat(t, PAGE[ui.page].name);
+        cat(t, ". "), cat(t, MODE_NAME[set.mode]), cat(t, ". ");
+        if (a)
+            cat(t, a), cat(t, ". ");
+        for (i = 0; i < 4u && ui.page != PG_PHONE; i++)
+            if ((p = knob(i)) != NONE && t[90] == 0) {
+                pval(p, v);
+                cat(t, pname(p)), cat(t, " "), cat(t, v), cat(t, ". ");
+            }
+        ann_say(t, 0, ANN_NOW);
+    }
+    ann_tick(plat_ms());
+}
+/* ------------------------------------------- a computer reads MINI: the frames of the measuring build (docs/PROTOCOL.md) --- */
+static uint8_t tx[360];
+static uint32_t txn;
+static struct { uint32_t t, r, at; uint8_t src, play, seq; uint16_t mark; uint32_t until; } host;   /* play: 1 the test kept, 2 as it comes */
+static void p1(uint32_t v) { if (txn < sizeof tx - 1u) tx[txn++] = (uint8_t)(v & 127u); }
+static void p2(uint32_t v) { p1(v), p1(v >> 7); }
+static void begin(uint32_t c) { static const uint8_t H[4] = {0xF0, 0x7D, 0x54, 0x57}; for (txn = 0; txn < 4u; txn++) tx[txn] = H[txn]; p1(c); }
+static int end(void) { tx[txn++] = 0xF7; return plat_sysex_send(tx, txn); }
+static void stream(void)
+{
+    static uint32_t t_last;
+    const uint32_t now = plat_ms();
+    const uint32_t w = f_w;
+    uint32_t n, i, cm = 127;
+    if (!host.t || (int32_t)(now - host.t) >= 5000) {
+        host.t = 0, host.r = w, host.play = 0;
+        return;
+    }
+    if (now - t_last < 40u || plat_sysex_room() < sizeof tx)
+        return;
+    t_last = now;
+    if (host.play == 2u && (int32_t)(now - host.until) >= 0)
+        host.play = 0;
+    if (host.play == 1u && host.at >= rec.n)
+        host.play = 0;
+    if (w - host.r > 60u)
+        host.r = w - 60u;
+    begin(0x40);
+    p1(host.seq++), p2(now), p1(now >> 14), p2(now >> 21);
+    p1(1u * (set.mode == M_WAND) | 2u * (host.play != 0u) | 8u * (uint32_t)(host.play == 1u ? rec.usb : on_usb()) | 16u * (uint32_t)(plat_ble_linked() != 0) | 32u * (uint32_t)(plat_ble_connected() != 0));
+    if (host.play == 1u) {
+        n = rec.n - host.at < 24u ? rec.n - host.at : 24u;
+        if (host.at % REC_STEP + n > REC_STEP)
+            n = REC_STEP - host.at % REC_STEP;
+        cm = host.at % REC_STEP < 909u ? 126u : REC_CM[host.at / REC_STEP];   /* (126: on the way there) */
+    } else {
+        n = w - host.r < 24u ? w - host.r : 24u;
+    }
+    p1(host.src), p1(cm), p2(host.mark), p2(0), p2((uint32_t)(pl.src[SRC_MAIN] * 16383.0f)), p1(0);
+    for (p1(n), i = 0; i < n; i++)
+        p2(host.play == 1u ? rec.v[host.at++] : f_v[host.r++ & 63u]), p2(8192u);
+    for (i = 0; i < 8u; i++)             /* no packets, beacons, poses; no thumb */
+        p1(0);
+    (void)end();
+}
+int app_sysex(const uint8_t *p, uint32_t n)
+{
+    const char *v = APP_VERSION;
+    if (n < 4u || p[0] != 0x7Du || p[1] != 0x54u || p[2] != 0x57u)
+        return 0;
+    host.t = plat_ms() | 1u;
+    if (p[3] == 0x01u) {
+        for (begin(0x41), p1(2); *v; v++)
+            p1((uint32_t)*v);
+        (void)end();
+    } else if (p[3] == 0x02u && n >= 7u) {
+        const uint32_t x = p[5] | (uint32_t)p[6] << 7;
+        if (p[4] == 0u && x < 6u)
+            host.src = (uint8_t)x;
+        if (p[4] == 2u) {                /* SEND: the test kept. Anything else: the row as it is read now */
+            host.mark++;
+            host.at = 0;
+            host.play = !x ? 0u : host.src == 0u ? 1u : 2u;
+            host.until = plat_ms() + 1000u * x;
+        }
+    }
+    return 1;
+}
+void app_frame(void)
+{
+    static uint32_t t_draw, t_hi, part, was_hand = 2;
+    const uint32_t now = plat_ms();
+    input();
+    play();
+    link_fast(now);
+    if (plat_ble_connected()) {          /* who we are, every 2 s until the page has said its mode */
+        if (!ph.talks && (int32_t)(now - t_hi) >= 1000)
+            t_hi = now, to_phone(103u, 1u);
+        if (ph.talks && was_hand != ph.hand) {
+            if (!(set.mode == M_MINI && was_hand == 2u))   /* (linking a phone doesn't end MINI; its buttons do) */
+                mode_set(ph.hand ? M_HAND : M_WAND, 0);
+            was_hand = ph.hand;
+        }
+    } else {
+        ph.talks = 0, ph.n = 0, was_hand = 2;
+    }
+    if (rec.on && rec.n >= REC_N) {
+        rec.on = 0, rec.full = 1;
+        app_say("TEST KEPT", "PLUG IN USB");
+    }
+    if (rec.on && (set.mode != M_MINI || !pl.field))
+        rec.on = 0;
+    stream();
+    speak();
+    if ((int32_t)(now - t_draw) >= 12) {
+        t_draw = now;
+        draw(part);
+        part = (part + 1u) % 5u;
+    }
+}
+
+#ifdef PLAT_HOST
+#include <stdio.h>
+#include <stdlib.h>
+static struct { int field, near; } sim;
+void plat_ble_want_fast(int slower) { (void)slower; }
+void plat_field(int mode) { sim.field = mode; }
+void app_host_key(uint32_t k, uint32_t vel, uint32_t press) { (void)k, (void)vel, (void)press; }
+void app_host_tick(void) {}
+void app_host_ms(void)                   /* the hum of a hand resting on the keys while any key is down */
+{
+    static uint32_t acc;
+    acc += 303u;
+    if (acc >= 1000u && sim.field && getenv("TW_KEYS")) {   /* a real FM-1's readings played back: tests/data */
+        static FILE *fp;
+        int v, i;
+        if (!fp && !(fp = fopen(getenv("TW_KEYS"), "r")))
+            exit(2);
+        if (fscanf(fp, "%d", &v) == 1)
+            for (i = 0; i < 11; i++)
+                app_field_sample((uint32_t)(v / 11 + (i < v % 11)), (uint32_t)i, 0);
+        if (getenv("TW_TRACE") && plat_ms() % 100u < 4u)
+            printf("trace %u here %d raw %.2f base %.3f cents %d level %.2f lock %.3f h %.3f\n", plat_ms(), pl.here, (double)pl.raw, (double)pl.base, (int)(air_note_now() * 100.0f), (double)ctl[ctl_i].level, (double)pl.slow, (double)pl.h);
+    } else if (acc >= 1000u && sim.field) {
+        uint32_t n, ms = plat_ms();
+        float w = (float)(ms % 50u) * 0.06f, a = plat_keys() ? 0.8f : 0.05f;
+        for (n = 0; n < 11u; n++)
+            app_field_sample((uint32_t)(552.5f + a * fm_sinf((w - (float)(int32_t)w) * 6.2831853f) + (float)(n % 4u) * 0.25f + 0.1f), n, 0);
+    }
+    if (acc >= 1000u)
+        acc -= 1000u;
+}
+int app_expect(const char *what, int *got)
+{
+    uint32_t p;
+    if (!strcmp(what, "mode")) *got = set.mode;
+    else if (!strcmp(what, "page")) *got = ui.page;
+    else if (!strcmp(what, "cents")) *got = (int)(air_note_now() * 100.0f + 0.5f);
+    else if (!strcmp(what, "level")) *got = (int)(ctl[ctl_i].level * 100.0f + 0.5f);
+    else if (!strcmp(what, "bright")) *got = (int)(ctl[ctl_i].bright * 100.0f + 0.5f);
+    else if (!strcmp(what, "vowel")) *got = (int)(ctl[ctl_i].vowel * 100.0f + 0.5f);
+    else if (!strcmp(what, "vib")) *got = (int)(ctl[ctl_i].vib_st * 100.0f + 0.5f);
+    else if (!strcmp(what, "field")) *got = pl.field;
+    else if (!strcmp(what, "sound")) *got = set.sound;
+    else if (!strcmp(what, "rec")) *got = rec.full ? (int)rec.n : rec.on ? -1 : 0;
+    else if (!strcmp(what, "low")) *got = (int)(end_at(0) * 10.0f + (end_at(0) < 0.0f ? -0.5f : 0.5f));
+    else if (!strcmp(what, "high")) *got = (int)(end_at(1) * 10.0f + 0.5f);
+    else if (!strcmp(what, "dirty")) *got = set_dirty;
+    else if (what[0] == 'p' && what[1] >= '0' && what[1] <= '9' && (p = (uint32_t)atoi(what + 1)) < P_N) *got = P(p);
+    else return 0;
+    return 1;
+}
+#endif

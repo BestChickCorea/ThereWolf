@@ -1,0 +1,46 @@
+# The phone and ThereWolf 0.1 and later
+
+Bluetooth MIDI. From the page, on channels 1 to 7 as pitch bends of 14 bits: 1 the main reading, 2, 3, 4 the pose's number (last: it closes a pose, and comes
+back on channel 16, from 0.2 one in eight), 5 the round trip in 0.1 ms, 6 and 7 the thumb across and up, 8 the hand's speed (0.05 cm/s from 8192, just before its pose). Channel 1 also: note 60 the thumb touching, CC 64 face down or no hand,
+CC 102 the page's mode (0 WAND, 1 HAND), CC 104 teach (0 the lowest note, 1 the highest).
+
+| | channel 1 | 2 | 3 |
+| --- | --- | --- | --- |
+| WAND | tilt, -90..90 degrees | roll, -180..180 | shake, 0.01 m/s² |
+| HAND | height, 0.01 cm | how open, 0..1 | left to right, 0..1 |
+
+From the FM-1, on channel 16: CC 103 "I am 0.1 or later" (until CC 102 comes), CC 102 its SEL switched. A page that hasn't heard 103 sends HAND dressed as
+WAND, for the measuring build.
+
+# MINI over USB (from 0.2.2)
+
+The measuring build's `01`, `02` and `40` below, with only the antenna's rounds filled in and nothing sent by the other rows (8192). Chosen source SEND, a capture
+plays back the 48 s test kept by GLO's REC, faster than it was made: 14544 rounds, 8 s each at nothing near, 3, 2, 1, 0 cm, nothing near; the first 3 s of each are
+marked 126, on the way there. The USB flag is the test's own. Any other source: the rounds as they come (nothing if MINI or KEYS HAND isn't on).
+
+# The measuring build's readings over USB
+
+SysEx, all frames `F0 7D 54 57 <cmd> … F7`. Numbers are 7 bits a byte, the low bits first. The code: `app/app.c`
+(`stream`, `app_sysex`) and `tools/therewolf-mcp/protocol.mjs`.
+
+| From the computer | |
+| --- | --- |
+| `01` | who are you; answered `41`, version, text. Any frame keeps the readings coming for 5 s |
+| `02 p v v` | p 0 the source (0 SEND, 1 HUM, 2 PHONE, 3 ROOM, 4 TILT, 5 DISTANCE), 1 the distance in cm (126 moving, 127 nothing near), 2 capture v seconds (0 stops), 3 the tone, 4 teach far (0) or near (1) |
+| `04 i` | capture i of those kept with no computer listening: `45`, i, how many, source, distance, USB, readings (2), number (2), battery (2), then hum, sent and level: mean x 500 + 2^20 (3), spread x 5000 + 2^20 (3) |
+| `05` | forget them |
+| `03` | the networks: a `43` each (index, channel, −dBm, beacons, name), then `44` (how many, the channel) |
+
+`40`, 25 a second: sequence, time (5 bytes, ms), flags (1 WAND, 2 capturing, 4 countdown, 8 a USB host powers it, 16 a phone linked, 32
+its page listening, 64 tone), source, distance, capture number (2), battery in 4 mV (2), position (2), readings lost; then four lists, each its count first:
+
+- the antenna's rounds, 10000 / 33 = 303.03 a second: 11 readings of 10 bits summed (2), then the readings while the other rows sent less
+  those while they didn't, + 8192 (2). Which slots send swaps each round, so take an even number of rounds. (0.0.1: one reading each)
+- Bluetooth packets: age in ms, RSSI2 (3), RSSI1 (3), channel byte
+- beacons: age, network index, −dBm
+- poses: age, tilt, roll, shake (0.01 m/s²), number, round trip in 0.1 ms (0 none), 2 bytes each
+
+and the thumb: bit 0 touching, bit 1 face down, x (2), y (2).
+
+RSSI2 is the radio's own word. fm1-base's notes give dBm = 21 − (w & 63) − T[w >> 8 & 63], with the table T unknown. We take T as
+its index, so "strength" here is relative and only roughly a dB a unit.

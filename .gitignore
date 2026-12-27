@@ -1,0 +1,13 @@
+/build/
+/base/
+app/build/
+app/web/
+measurements/
+node_modules/
+__pycache__/
+.DS_Store
+# pictures of the measuring build, no longer shown
+docs/img/phone.png
+docs/img/recording.png
+docs/img/room.png
+docs/img/tilt.png

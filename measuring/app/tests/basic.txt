@@ -1,0 +1,82 @@
+# ThereWolf's measuring build in the simulator: HAND and WAND, the captures, the phone's messages, ROOM's beacons
+wifi_net HomeNet secretpass 6
+wait 900
+expect mode 0
+expect source 0
+shot hand.png
+tap SEL
+wait 60
+expect mode 1
+expect source 4
+tap SEL
+wait 60
+expect mode 0
+expect source 0
+turn K1 1
+wait 60
+expect source 1
+turn K1 1
+wait 60
+expect source 2
+shot phone.png
+# SEL comes back to the source it left
+tap SEL
+tap SEL
+wait 60
+expect source 2
+# a capture: the countdown, three seconds of it, five of recording, then the next distance
+turn K1 -2
+wait 60
+expect source 0
+expect dist 127
+turn K2 3
+wait 60
+expect dist 5
+tap PLAY
+wait 60
+expect phase 1
+shot ready.png
+wait 3100
+expect phase 2
+expect mark 1
+shot recording.png
+wait 5000
+expect phase 0
+expect dist 10
+expect kept 1
+# the phone's messages
+ble connect
+tap SEL
+wait 60
+midi BLE E0 00 60
+midi BLE E1 00 40
+midi BLE E2 10 00
+midi BLE E3 05 00
+wait 100
+shot tilt.png
+tap HOME
+wait 60
+expect tone 1
+wav tone.wav
+wait 400
+wavstop
+expect peak_db_min -40
+# the tone stops with the phone
+wait 1200
+wav quiet.wav
+wait 300
+wavstop
+# ROOM listens and joins nothing
+tap SEL
+turn K1 3
+wait 60
+expect source 3
+wait 9000
+shot room.png
+expect listen 6
+expect beacons >10
+listen
+wait 1200
+tap HOME
+wait 40
+said TONE OFF

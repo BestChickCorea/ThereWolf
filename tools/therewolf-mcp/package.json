@@ -1,0 +1,11 @@
+{
+  "name": "therewolf-assistant",
+  "version": "0.0.3",
+  "description": "An MCP server for an M-VAVE FM-1 running ThereWolf's measuring build: records what it senses of a hand or a phone, over USB MIDI, and analyses it.",
+  "license": "MPL-2.0",
+  "type": "module",
+  "bin": { "therewolf-assistant": "server.mjs" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "@julusian/midi": "^3.0.0" },
+  "scripts": { "test": "node test_mcp.mjs" }
+}
