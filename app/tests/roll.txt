@@ -1,5 +1,7 @@
 # ROLL, left and right alike: SPACE starts at 35%
 wait 1500
+ble connect
+wait 100
 tap LFO
 wait 100
 tap LFO

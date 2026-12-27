@@ -26,7 +26,7 @@ static const char *const SAY_[P_N] = {
     [P_ATMP] = "BEATS A MINUTE. OR HOLD ARP AND TAP PLAY IN TIME.", [P_ALEN] = "SHORT AND DRY, UP TO NOTES THAT RUN TOGETHER.", [P_ASWG] = "LONG, SHORT, LONG, SHORT.", [P_ARHY] = "SOME STEPS REST. 3 OF 8 PLAYS THREE, SPREAD OUT EVENLY.",
     [P_AAIR] = "WITH THE SPEED, A KEY CHOOSES THE CHORD'S NOTE.", [P_ALEV] = "HOW LOUD THE ARPEGGIO IS.", [P_ALEAD] = "HOW MUCH OF THE GLIDING VOICE PLAYS ALONG.", [P_ARING] = "HOW LONG A NOTE RINGS AFTER IT IS LET GO.", [P_AACC] = "HOW MUCH THE FIRST NOTE OF A ROUND STANDS OUT.",
     [P_PRINT] = "LARGE SHOWS FEWER THINGS, MUCH BIGGER. HOLDING GLO DOES IT TOO.", [P_COLOR] = "THE COLOR OF THE SCREEN."};
-static const char *const SRC_SAY[SRC_N] = {"", "TURN YOUR WRIST, LEFT OR RIGHT.", "HOW NEAR THE PHONE IS TO THE FM-1. ROUGH.", "YOUR THUMB, LEFT TO RIGHT ON THE PAD.", "YOUR THUMB, DOWN TO UP ON THE PAD.",
+static const char *const SRC_SAY[SRC_N] = {"", "TURN YOUR WRIST, LEFT OR RIGHT.", "BRING THE PHONE NEAR THE FM-1. IT'S A ROUGH GUESS.", "YOUR THUMB, LEFT TO RIGHT ON THE PAD.", "YOUR THUMB, DOWN TO UP ON THE PAD.",
     "SHAKE THE PHONE.", "OPEN YOUR HAND, OR CLOSE IT.", "SLIDE YOUR HAND, LEFT TO RIGHT.", "YOUR OTHER HAND, RESTING ON THE FM-1'S KEYS."};
 static const char *short_name(uint32_t p)
 {
@@ -420,7 +420,7 @@ static void help(void)                   /* what was just turned, or what the pa
         if (!d && fix) cat(t, src_name(ui.src)), cat(t, " PLAYS "), cat(t, fix), cat(t, where_set(ui.src)[0] == 'K' ? ". KNOB 4 CAN GIVE THEM TO THE KEYS." : ". KNOB 2 GIVES IT A SECOND JOB.");
         else if (!d && ui.src == SRC_MAIN && by_keys()) cat(t, src_name(SRC_MAIN)), cat(t, " IS FREE: THE KEYS PLAY THE NOTES. KNOB 2 GIVES IT A JOB.");
         else if (!d && two_way(ui.src)) cat(t, ui.src == SRC_SIDE ? "SLIDE YOUR HAND LEFT AND RIGHT" : set.mode == M_HAND ? "ROLL YOUR FLAT HAND LEFT AND RIGHT" : "ROLL THE PHONE LEFT AND RIGHT"), cat(t, ". KNOB 2 GIVES IT A JOB.");
-        else if (!d) cat(t, src_name(ui.src)), cat(t, " DOES NOTHING YET. KNOB 2 GIVES IT A JOB.");
+        else if (!d) cat(t, SRC_SAY[ui.src]), cat(t, " KNOB 2 GIVES IT A JOB.");
         else if (!a) cat(t, "KNOB 3 SETS HOW MUCH "), cat(t, src_name(ui.src)), cat(t, " MOVES "), cat(t, D_NAME[d]), cat(t, ".");
         else if (dead(ui.src)) cat(t, D_NAME[d]), cat(t, " CAN'T BE HEARD NOW: "), cat(t, dead(ui.src)), cat(t, ".");
         else if (shares(ui.src) >= 0) cat(t, src_name(ui.src)), cat(t, " AND "), cat(t, src_name((uint32_t)shares(ui.src))), cat(t, " BOTH MOVE "), cat(t, D_NAME[d]), cat(t, ". THEY ADD UP.");

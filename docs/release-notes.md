@@ -16,6 +16,7 @@ An air theremin for the M-VAVE FM-1. Still very new.
 - OCT− and OCT+ move the keys as well as your hand's range (the keys used to stay put). A setting that can't do anything at the moment is dim, and says why.
 - Roll left works as well as roll right: all of the movement counts, and on the mod matrix KNOB 4 chooses whether left does the opposite of right or the same.
 - HAND ROLL: turn your flat hand over the camera, as you would roll the phone. HAND SIDE is now called HAND SLIDE. Both go back to the middle when your hand is gone. Reload the phone's page for this.
+- DISTANCE is now PHONE NEAR, and only in WAND. Every movement without a job says how to make it. A job for a movement that WAND, HAND or MINI doesn't have no longer acts there.
 - Large print is a choice now: hold GLO for a second and a half. Five colors.
 
 **Try it in the browser, no FM-1 needed:** https://bestchickcorea.github.io/ThereWolf/emu/ ·

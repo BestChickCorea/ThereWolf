@@ -389,6 +389,13 @@ static float note_at(float x, uint32_t scale, float *on)     /* the note at plac
     x = c < 2 ? fm_powf(x + 1e-6f, CV[c]) : c > 2 ? 1.0f - fm_powf(1.000001f - x, CV[c]) : x;
     return air_pull((float)(12 * (P(P_OCT) + 1) + P(P_KEY)) + x * (float)RANGE_ST[P(RANGE_P)], scale, P(P_SCALE) == SCALE_N - 1 ? 0 : P(P_KEY), PF(P_PULL), on);
 }
+/* the matrix's rows: what moves in this mode */
+static int src_has(uint32_t s)
+{
+    static const uint16_t HAS[M_N] = {1u << SRC_MAIN | 1u << SRC_ROLL | 1u << SRC_TX | 1u << SRC_TY | 1u << SRC_SHAKE | 1u << SRC_DIST | 1u << SRC_KEYS,
+                                      1u << SRC_MAIN | 1u << SRC_ROLL | 1u << SRC_OPEN | 1u << SRC_SIDE | 1u << SRC_KEYS, 1u << SRC_MAIN};
+    return HAS[set.mode] >> s & 1u;
+}
 static float mods[D_N];
 /* roll and side go two ways from the middle. Left does the opposite of right, or the same: chosen, or where there's no less to have */
 static int two_way(uint32_t s) { return s == SRC_ROLL || s == SRC_SIDE; }
@@ -417,7 +424,7 @@ static void notes(float dt)
     for (s = 0; s < SRC_N; s++) {
         const uint32_t d = (uint32_t)P(P_M0 + 2 * s);
         const float a = PF(P_M0 + 2 * s + 1), v = two_way(s) && same_way(s) ? fm_fabsf(pl.src[s]) : pl.src[s];
-        if (d == D_NONE || a == 0.0f || (s == SRC_OPEN && set.mode != M_HAND) || (s == SRC_SIDE && set.mode != M_HAND))
+        if (d == D_NONE || a == 0.0f || !src_has(s))     /* (a job kept for another way of playing waits for it) */
             continue;
         if (s == SRC_MAIN && !pl.t_here)
             continue;                    /* (no hand or phone yet: the keys play as if it had no job) */
@@ -624,13 +631,6 @@ void app_say(const char *a, const char *b)
         cat(t, ui.msg[1]);
         ann_say(t, 0, ANN_NOW);
     }
-}
-/* the matrix's rows: what moves in this mode, and its name here */
-static int src_has(uint32_t s)
-{
-    static const uint16_t HAS[M_N] = {1u << SRC_MAIN | 1u << SRC_ROLL | 1u << SRC_TX | 1u << SRC_TY | 1u << SRC_SHAKE | 1u << SRC_DIST | 1u << SRC_KEYS,
-                                      1u << SRC_MAIN | 1u << SRC_ROLL | 1u << SRC_OPEN | 1u << SRC_SIDE | 1u << SRC_DIST | 1u << SRC_KEYS, 1u << SRC_MAIN};
-    return HAS[set.mode] >> s & 1u;
 }
 static const char *src_name(uint32_t s) { return s == SRC_MAIN ? set.mode == M_WAND ? "TILT" : "HEIGHT" : s == SRC_ROLL && set.mode == M_HAND ? "HAND ROLL" : SRC_NAME[s]; }
 static uint32_t src_next(uint32_t s, int32_t e)

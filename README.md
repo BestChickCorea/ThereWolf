@@ -64,7 +64,7 @@ PLAY in time for the tempo. A MIDI clock, by USB or the TRS socket, sets it by i
 
 **PULL TO NOTES** needs a scale: 0% glides freely, 50% leans towards the notes, 100% stands on them. **KEYS HELD** as the scale uses the keys you hold.
 **KEYS HAND** lets the other hand play: rested on the keys it is strong, lifted it fades. Eleven keys in the middle don't play while it is used.
-The **MOD MATRIX** can send tilt or height, roll, distance, the thumb pad, shaking, how open the hand is, its place left to right, and the hand on the keys to
+The **MOD MATRIX** can send tilt or height, roll (the phone's or your hand's), how near the phone is, the thumb pad, shaking, how open the hand is, its slide left to right, and the hand on the keys to
 volume, brightness, vowel, vibrato, bend, echo, space, shimmer, or the arpeggio's speed or length.
 
 Not yet: the looper, the sequencer, MIDI out, Claude's helper for more than MINI's readings.

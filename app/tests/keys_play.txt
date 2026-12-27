@@ -28,6 +28,8 @@ key 7 up
 # bend: centred on the middle of the reach (-45 to 60 degrees)
 turn K2 4
 expect p27 5
+ble connect
+wait 100
 midi BLE B0 66 00
 midi BLE E0 54 6A
 midi BLE E1 00 40
