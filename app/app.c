@@ -127,7 +127,7 @@ static void to_phone(uint32_t cc, uint32_t v) { plat_midi_send(0x0Bu | 0xBFu << 
 static struct {
     float raw, x, y1;                    /* the main reading (degrees, cm); its place 0 low .. 1 high; smoothing */
     float src[SRC_N];                    /* 0..1; ROLL and SIDE -1..1 */
-    float note, speed, still, on_note;   /* the note asked for; how fast it moves (semitones a second); how long it has rested */
+    float note, speed, still, on_note, arp_on;   /* the note asked for; how fast it moves (semitones a second); how long it has rested */
     uint8_t here, fresh, field, low;     /* the hand or wand is there; its last pose is new; the antenna is on; low: just lost below the picture */
     uint32_t t_here;
     float hum, h, slow, base, cal;       /* the keys' hum: eased, the last look at it, slow; with no hand near; the time left to learn that */
@@ -408,7 +408,7 @@ static void notes(float dt)
     gate = set.mode == M_MINI ? fm_clampf((pl.raw - (on_usb() ? 0.45f : 0.4f)) * 2.3f, 0.0f, 1.0f) : s == 0u ? 1.0f : s == 2u ? pl.src[SRC_KEYS] : set.mode == M_WAND ? (float)ph.thumb : fm_clampf((pl.src[SRC_OPEN] - 0.15f) * 3.0f, 0.0f, 1.0f);
     vib = P(P_VMODE) == 1 ? 1.0f : P(P_VMODE) == 2 ? fm_clampf((pl.still - (float)P(P_VWAIT) * 0.001f) / 0.5f, 0.0f, 1.0f) : 0.0f;
     c->note = n;
-    c->level = playing && (pl.here || pl.low) && P(P_BY) == 0 ? gate * vol * vol : 0.0f;
+    c->level = playing && (pl.here || pl.low) && (P(P_BY) == 0 || P(P_APAT)) ? gate * vol * vol : 0.0f;
     c->up_s = (float)P(P_GLUP) * 0.001f, c->down_s = (float)P(P_GLDN) * 0.001f;
     c->rise_s = (float)P(P_RISE) * 0.001f, c->fall_s = (float)P(P_FALL) * 0.001f;
     c->vib_st = vib * PF(P_VDEPTH) + fm_clampf(mods[D_VIB], 0.0f, 1.0f) * 1.0f;
@@ -420,6 +420,26 @@ static void notes(float dt)
     c->echo_s = (float)P(P_ETIME) * 0.001f;
     c->keys = PF(P_KEYS) * (P(P_BY) ? 1.6f * vol * vol : 1.0f);
     c->voice = P(P_VOICE);
+    {   /* the arpeggio: its chord stands on the air's note, held to the scale; or on a key, when the air sets the speed */
+        static uint8_t last_key;
+        float hurry = fm_clampf(mods[D_ASPD], -1.0f, 1.0f) * 2.0f, step;
+        for (s = 0; s < NKEYS; s++)
+            if (keys_held >> s & 1u)
+                last_key = (uint8_t)(s + 1u);
+        c->arp.pat = P(P_APAT), c->arp.chord = P(P_ACHD), c->arp.octs = P(P_AOCT);
+        c->arp.key = P(P_SCALE) == SCALE_N - 1 ? 0 : P(P_KEY), c->arp.scale = scale;
+        if (P(P_AAIR))
+            hurry += pl.x * 3.0f - 1.0f;     /* half as fast at the low end, four times at the high */
+        if (P(P_AAIR) || P(P_BY))
+            n = last_key ? (float)(52 + last_key) : (float)(low + 12);
+        c->arp.root = scale & 0xFFFu ? air_pull(n, scale, c->arp.key, 1.0f, &pl.arp_on) : n;
+        step = 60.0f / ((air_clock_bpm() > 0.0f ? air_clock_bpm() : (float)P(P_ATMP)) * (float)ASPD_N[P(P_ASPD)]) * fm_exp2f(-hurry);
+        c->arp.step_s = fm_clampf(step, 0.02f, 4.0f);
+        c->arp.grid = fm_fabsf(hurry) < 0.02f && !P(P_AAIR) ? ASPD_N[P(P_ASPD)] : 0;   /* (a hand on the speed leaves a clock's grid) */
+        c->arp.hits = ARHY[P(P_ARHY)][0], c->arp.steps = ARHY[P(P_ARHY)][1];
+        c->arp.swing = PF(P_ASWG) * 0.34f, c->arp.len = fm_clampf(PF(P_ALEN) + mods[D_ALEN], 0.05f, 2.0f);
+        c->arp.ring = (float)P(P_ARING) * 0.001f, c->arp.level = PF(P_ALEV) * 1.1f, c->arp.lead = PF(P_ALEAD), c->arp.accent = PF(P_AACC);
+    }
     for (s = 0; s < AIR_KEYS; s++) {
         const uint32_t k = k_slot[s];
         c->held[s] = k && (keys_held >> (k - 1u) & 1u) ? 0x100u | (52u + k) : c->held[s] & 0x7Fu;
@@ -428,6 +448,12 @@ static void notes(float dt)
     ctl_i = w;
 }
 
+#ifdef PLAT_HOST                         /* (the simulator stamps MIDI by the wall clock, but runs by its own: AE FM1's midi_when) */
+static uint32_t rendered;
+static uint32_t midi_when(void) { return (uint32_t)((uint64_t)rendered * 24000000u / 44118u); }
+#else
+static uint32_t midi_when(void) { return plat_midi_in_t24(); }
+#endif
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     static float l[APP_BLOCK], r[APP_BLOCK], g;
@@ -437,7 +463,12 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     while (plat_midi_in(&pkt, &port))
         if (port == PORT_BLE)
             phone_msg(pkt);
+        else if ((pkt >> 8 & 0xFFu) >= 0xF8u)        /* a DAW's or a box's clock, by USB or the TRS socket */
+            air_clock(pkt >> 8 & 0xFFu, midi_when());
     air_render(l, r, n, &ctl[ctl_i]);
+#ifdef PLAT_HOST
+    rendered += n;
+#endif
     for (i = 0; i < n; i++) {
         g += (to - g) * 0.004f;
         lr[2 * i] = (int32_t)(l[i] * g);
@@ -464,7 +495,7 @@ static void sound_load(uint32_t s)
         if (i == sizeof MINE)
             set.p[p] = par_def(p);
     }
-    for (i = 0; i < 12u && SOUND[s].set[i][0] >= 0; i++)
+    for (i = 0; i < 18u && SOUND[s].set[i][0] >= 0; i++)
         set.p[SOUND[s].set[i][0]] = SOUND[s].set[i][1];
     set.sound = (uint8_t)s;
     set_dirty = 1;
@@ -500,7 +531,7 @@ void app_init(void)
             if (!(fm_fabsf(set.hi[p] - set.lo[p]) > 2.0f) || !(fm_fabsf(set.hi[p]) < 200.0f) || !(fm_fabsf(set.lo[p]) < 200.0f))
                 set.lo[p] = LO_DEF[p], set.hi[p] = HI_DEF[p];
     }
-    pl.on_note = -1.0f;
+    pl.on_note = pl.arp_on = -1.0f;
     ctl[0].voice = ctl[1].voice = V_VALVE;
     ctl[0].echo_s = ctl[1].echo_s = 0.3f;
     ctl[0].note = ctl[1].note = 57.0f;
@@ -509,12 +540,14 @@ void app_init(void)
 /* ---------------------------------------------------------------------------------------- words and screens --- */
 #define NONE 255u
 typedef struct { const char *name; uint8_t btn, k[4]; } page_t;
-enum { PG_HOME, PG_SOUND, PG_NOTES, PG_GLIDE, PG_REACH, PG_FADE, PG_VIB, PG_CTL, PG_FX, PG_PHONE, PG_N };
+enum { PG_HOME, PG_SOUND, PG_NOTES, PG_GLIDE, PG_REACH, PG_FADE, PG_VIB, PG_CTL, PG_FX, PG_PHONE, PG_ARP, PG_ATIME, PG_AMIX, PG_AAIR, PG_N };
 static const page_t PAGE[PG_N] = {
     {"PLAY", B_HOME, {P_VOICE, P_RANGE, P_SCALE, P_PULL}}, {"SOUND", B_HOME, {P_BRIGHT, P_VOWEL, P_DRIVE, P_KEYS}},
     {"NOTES", B_EDIT, {P_KEY, P_OCT, P_SCALE, P_PULL}}, {"GLIDE", B_EDIT, {P_GLUP, P_GLDN, P_CURVE, P_DIR}}, {"REACH", B_EDIT, {P_RESP, P_BY, NONE, NONE}},
     {"FADE", B_ENV, {P_VOLW, P_RISE, P_FALL, P_KEYS}}, {"VIBRATO", B_LFO, {P_VMODE, P_VDEPTH, P_VRATE, P_VWAIT}}, {"CONTROLS", B_LFO, {NONE, NONE, NONE, NONE}},
     {"ECHO + SPACE", B_FX, {P_ECHO, P_ETIME, P_SPACE, P_SHIM}}, {"PHONE", B_GLO, {NONE, NONE, NONE, NONE}},
+    {"ARPEGGIO", B_ARP, {P_APAT, P_ASPD, P_ACHD, P_AOCT}}, {"ARP TIME", B_ARP, {P_ATMP, P_ALEN, P_ASWG, P_ARHY}}, {"ARP MIX", B_ARP, {P_ALEV, P_ALEAD, P_ARING, P_AACC}},
+    {"ARP AIR", B_ARP, {P_AAIR, NONE, NONE, NONE}},
 };
 static struct {
     char msg[2][24];
@@ -591,6 +624,7 @@ static void pval(uint32_t p, char *t)
         break;
     case F_HZ: num(v / 10, t); cat(t, "."); num(v % 10, t); cat(t, " HZ"); break;
     case F_CENT: num(v, t); cat(t, " CENTS"); break;
+    case F_BPM: num(air_clock_bpm() > 0.0f ? (int32_t)(air_clock_bpm() + 0.5f) : v, t); cat(t, " BPM"); break;
     default: num(v, t); break;
     }
 }
@@ -611,6 +645,8 @@ static const char *idle(uint32_t p)
     if ((p == P_VDEPTH || p == P_VRATE) && !P(P_VMODE)) return "VIBRATO IS YOUR OWN";
     if (p == P_VWAIT && P(P_VMODE) != 2) return "FOR WHEN STILL ONLY";
     if (p == P_ETIME && !P(P_ECHO)) return "ECHO IS OFF";
+    if (p == P_ATMP && air_clock_bpm() > 0.0f) return "A CLOCK SETS IT NOW";
+    if (p > P_APAT && p <= P_ARHY && p != P_ATMP && !P(P_APAT)) return "THE ARP IS OFF";
     return 0;
 }
 static void turn(uint32_t p, int32_t e)
@@ -658,7 +694,15 @@ static void input(void)
     uint32_t k, s;
     int32_t e;
     char t[24];
+    static uint32_t arp_t;               /* ARP is down since */
+    static uint8_t arp_was, arp_last = ARP_UP;
     ui.btn = btn;
+    if (hit >> B_ARP & 1u)
+        arp_t = plat_ms() | 1u, arp_was = P(P_APAT) != 0;
+    if (!(btn >> B_ARP & 1u))
+        arp_t = 0;
+    if (arp_t && arp_was && (int32_t)(plat_ms() - arp_t) >= 600)   /* held: off, from any page. (A tap when it's off starts it) */
+        arp_t = 0, arp_last = (uint8_t)P(P_APAT), set.p[P_APAT] = 0, set_dirty = 1, app_say("ARPEGGIO", "OFF");
     for (k = 0; k < NB; k++) {
         if (!(hit >> k & 1u))
             continue;
@@ -666,9 +710,24 @@ static void input(void)
             ;
         if (s < PG_N) {                  /* a page's button: its first page, then the next each press */
             uint32_t q = ui.page + 1u;
+            if (k == B_ARP && !arp_was) {    /* off: it starts, on its first page */
+                page_set(PG_ARP);
+                set.p[P_APAT] = arp_last ? arp_last : ARP_UP, set_dirty = 1;
+                app_say("ARPEGGIO", "ON");
+                continue;
+            }
             page_set(PAGE[ui.page].btn == k && q < PG_N && PAGE[q].btn == k ? q : s);
         } else if (k == B_SEL) {
             mode_set((set.mode + 1u) % M_N, 1);
+        } else if (k == B_PLAY && btn >> B_ARP & 1u) {   /* ARP held, PLAY tapped in time: the tempo (Subtract 101's) */
+            static uint32_t tap_t;
+            const uint32_t now = plat_ms(), dt = now - tap_t;
+            arp_t = 0;                   /* (this hold isn't the one that stops it) */
+            tap_t = now;
+            if (dt >= 250u && dt <= 1500u)
+                turn(P_ATMP, (int32_t)((60000u + dt / 2u) / dt) - P(P_ATMP));
+            else
+                app_say("TAP PLAY", "IN TIME");
         } else if (k == B_PLAY) {
             playing ^= 1u;
             app_say("SOUND", playing ? "ON" : "OFF");
@@ -707,7 +766,7 @@ static void input(void)
             else
                 app_say("SAVE", "FAILED");
         } else {
-            app_say(k == B_ARP ? "ARPEGGIO" : "SEQUENCER", "COMES LATER");
+            app_say("SEQUENCER", "COMES LATER");
         }
     }
     for (k = 0; k < NE; k++) {
@@ -742,7 +801,7 @@ static void input(void)
     (void)t;
     s = 1u << PAGE[ui.page].btn;
     plat_glow(1);
-    plat_leds(btn | s | (playing ? 1u << B_PLAY : 0u) | (set.mode != M_WAND ? 1u << B_SEL : 0u) | (set_dirty ? 1u << B_SAVE : 0u) | (ui.teach ? 1u << B_REC : 0u), keys);
+    plat_leds(btn | s | (playing ? 1u << B_PLAY : 0u) | (set.mode != M_WAND ? 1u << B_SEL : 0u) | (set_dirty ? 1u << B_SAVE : 0u) | (ui.teach ? 1u << B_REC : 0u) | (P(P_APAT) ? 1u << B_ARP : 0u), keys);
 }
 static void play(void)                   /* the phone or the keys to the pitch: every 4 ms and more, between the frames too */
 {
@@ -891,6 +950,13 @@ static void draw(uint32_t part)          /* one strip a frame */
                 x = 8 + n * 224 / span;
                 cv_rect(x - (home ? 1 : 0), home ? 14 : 22, home ? 3 : 2, home ? 34 : 18, home ? C_AMB : C_DIM);
             }
+            {   /* the arpeggio's note as it sounds, brought into the ribbon by octaves */
+                float q = air_arp_now();
+                for (; q > (float)(low + span) + 0.5f; q -= 12.0f)
+                    ;
+                if (q > (float)low - 0.5f && !a)
+                    cv_rect(8 + (int32_t)((q - (float)low) * 224.0f / (float)span) - 5, 50, 11, 6, C_AMB);
+            }
             x = 8 + (int32_t)(fm_clampf(air_note_now() - (float)low, 0.0f, (float)span) * 224.0f / (float)span);
             if (!a)
                 cv_rect(x - 3, 6, 7, 48, C_WHITE);
@@ -959,6 +1025,12 @@ static void draw(uint32_t part)          /* one strip a frame */
         row(0, i == 2u ? "LOWEST AT" : "HIGHEST AT", t, 0);
         if (i == 3u)
             cv_text(8, 38, &FONT_XS, "REC SETS BOTH", C_GRAY);
+    }
+    if (ui.page == PG_AAIR && i) {
+        static const char *const SAY[3][2] = {{"YOUR HAND MOVES THE CHORD", "YOUR HAND SETS THE SPEED"}, {"UP AND DOWN THE SCALE.", "A KEY SETS THE CHORD'S NOTE."}, {"ROLL OR THUMB CAN SET THE", "SPEED TOO: SEE CONTROLS."}};
+        cv_text(8, i == 3u ? 14 : 12, &FONT_B, i == 3u ? SAY[2][0] : SAY[i - 1u][P(P_AAIR)], i == 3u ? C_GRAY : C_WHITE);
+        if (i == 3u)
+            cv_text(8, 32, &FONT_B, SAY[2][1], C_GRAY);
     }
     if (ui.page == PG_PHONE && i == 1u && set.mode == M_MINI)
         cv_text(8, 38, &FONT_XS, rec.full ? "TEST KEPT: PLUG IN USB" : "REC: A 48 SECOND TEST", C_GRAY);
@@ -1158,6 +1230,8 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "field")) *got = pl.field;
     else if (!strcmp(what, "sound")) *got = set.sound;
     else if (!strcmp(what, "rec")) *got = rec.full ? (int)rec.n : rec.on ? -1 : 0;
+    else if (!strcmp(what, "bpm")) *got = (int)(air_clock_bpm() + 0.5f);
+    else if (!strcmp(what, "arp")) *got = (int)(air_arp_now() + 0.5f);
     else if (!strcmp(what, "low")) *got = (int)(end_at(0) * 10.0f + (end_at(0) < 0.0f ? -0.5f : 0.5f));
     else if (!strcmp(what, "high")) *got = (int)(end_at(1) * 10.0f + 0.5f);
     else if (!strcmp(what, "dirty")) *got = set_dirty;

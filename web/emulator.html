@@ -131,6 +131,7 @@ footer { margin-top: 28px; color: var(--dim); font-size: 16px; border-top: 1px s
       <li>Turn <b>PRESETS</b> for the other sounds.</li></ul></section>
     <section><h2>Then try</h2><ul>
       <li><b>EDIT</b>: turn KNOB 3 for a scale, then KNOB 4 to pull the notes towards it.</li>
+      <li><b>ARP</b>: starts an arpeggio on your hand’s note. KNOB 1 is its pattern. Hold ARP to stop it.</li>
       <li><b>FX</b>: turn up space, then shimmer.</li>
       <li><b>ALGORITHM</b> for the voice, <b>SELECT</b> for the key, <b>OCT</b> for higher and lower.</li>
       <li>The keys play too, up to four at once.</li></ul></section>
@@ -157,7 +158,7 @@ const KEYPFX = 'therewolf.emu.';
 /* ---- the panel. Indices are the firmware's (fm1-base plat.h): buttons B_FX .. B_OCTUP, encoders EN_SELECT .. EN_K4 ---- */
 const BTN = ['FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY/STOP', 'REC', 'OCT−', 'OCT+'];
 /* what ThereWolf does with each (small, under the FM-1's own label) */
-const BTN_DOES = ['space', 'mode', 'fades', 'vibrato', 'notes', 'phone', 'play', 'keep', 'later', 'later', 'on/off', 'teach', '', ''];
+const BTN_DOES = ['space', 'mode', 'fades', 'vibrato', 'notes', 'phone', 'play', 'keep', 'arp', 'later', 'on/off', 'teach', '', ''];
 const BTN_SAY = ['FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY STOP', 'REC', 'octave down', 'octave up'];
 const EN = { SELECT: 0, ALGO: 1, PRESET: 2, K1: 3, K2: 4, K3: 5, K4: 6 };
 const dev = $('dev');

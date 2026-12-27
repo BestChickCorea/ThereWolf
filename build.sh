@@ -15,13 +15,14 @@ python3 base/tools/build.py app --host > build/host.log 2>&1 || { tail -20 build
 cc -O2 -w -DAIR_POOL= -Iapp/dsp -Ibase/include tests/engine/air_test.c app/dsp/air.c -lm -o build/air_test && build/air_test > build/engine.log || { cat build/engine.log; exit 1; }
 tail -1 build/engine.log
 app/build/host/therewolf_host app/tests/basic.txt build > build/test.log || { grep -v "  ok" build/test.log; exit 1; }
+app/build/host/therewolf_host app/tests/arp.txt build > build/arp.log || { grep -v "  ok" build/arp.log; exit 1; }
 TW_KEYS=tests/data/keys_battery_made.txt app/build/host/therewolf_host app/tests/mini_battery.txt build > build/mini.log || { grep -v "  ok" build/mini.log; exit 1; }
 cat tests/data/keys_battery_made.txt tests/data/keys_usb.txt tests/data/keys_battery_made.txt > build/keys_long.txt
 TW_KEYS=build/keys_long.txt app/build/host/therewolf_host app/tests/mini_test.txt build > build/mini.log || { grep -v "  ok" build/mini.log; exit 1; }
 TW_USB=1 TW_KEYS=tests/data/keys_usb.txt app/build/host/therewolf_host app/tests/mini.txt build > build/mini.log || { grep -v "  ok" build/mini.log; exit 1; }
 echo "ok simulator"
 TW_USB=1 TW_KEYS=tests/data/keys_usb.txt app/build/host/therewolf_host app/tests/screens.txt build > /dev/null   # the guide's pictures
-for s in wand hand mini sound notes glide reach fade vibrato controls fx phone; do cp build/screen-$s.png docs/img/; done
+for s in wand hand mini sound notes glide reach fade vibrato controls fx phone arp arphome arptime arpmix arpair; do cp build/screen-$s.png docs/img/; done
 node tests/wand_test.mjs
 # (the simulator's live mode comes with companion, which the FM-1's own build leaves out: a copy with it on)
 mkdir -p build/serve && cp -r app/app.c app/app.h app/params.inc app/fm1.toml app/words.tsv app/dsp build/serve/ && sed -i 's/^ble = true.*/&\ncompanion = true/' build/serve/fm1.toml

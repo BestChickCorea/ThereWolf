@@ -5,6 +5,7 @@
 #include <stdint.h>
 #define AIR_SR 44117.6f
 #define AIR_KEYS 4
+#define AIR_ARP 4                        /* the arpeggio's own voices: notes ring over each other */
 enum { V_SINE, V_VALVE, V_STRINGS, V_SINGER, V_GLASS, V_REED, V_N };
 typedef struct {
     float note, level;                   /* the air voice: where it is going (MIDI note, fractions too) and how loud, 0..1 */
@@ -13,11 +14,23 @@ typedef struct {
     float bright, vowel, drive;          /* 0..1 */
     float echo, echo_s, space, shimmer, keys;
     int32_t voice;
+    struct {                             /* the arpeggio: a chord of the scale on the air's note, a step at a time (0: off) */
+        int32_t pat, chord, octs, key;
+        int32_t steps, hits, grid;       /* the rhythm: hits spread over steps (0: every step). grid: steps a beat, to keep with a clock; 0 leaves it */
+        uint32_t scale;                  /* 0 free, 0xFFF chromatic: then the chord is a major one, and moves with the air between the notes */
+        float root, step_s, swing, len, ring, level, lead, accent;   /* lead: how much of the gliding voice stays */
+    } arp;
     uint32_t held[AIR_KEYS];             /* a key voice: its MIDI note | 0x100 while held */
 } air_ctl_t;
 void air_init(void);
 void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c);
 void air_hush(void);
+enum { ARP_OFF, ARP_UP, ARP_DOWN, ARP_UPDOWN, ARP_PICK, ARP_RANDOM, ARP_ALL, ARP_N };
+enum { CH_TRIAD, CH_SEVENTH, CH_NINTH, CH_SUS, CH_FIFTHS, CH_OCTAVES, CH_RUN, CH_N };
+void air_clock(uint32_t st, uint32_t t24);   /* MIDI's F8 tick and FA start, and when (24 MHz). The audio interrupt */
+float air_clock_bpm(void);               /* the clock's tempo, 0 without one */
+int air_euclid(uint32_t i, uint32_t steps, uint32_t hits);
+float air_arp_now(void);                 /* the arpeggio's note as it sounds, 0 while it doesn't */
 float air_note_now(void);                /* the air voice's pitch as it sounds (vibrato left out) */
 
 /* scales and the pull towards them */

@@ -38,6 +38,33 @@ int main(void)
         for (float x = 36; x < 84; x += 0.01f) { float y = air_pull(x, AIR_SCALE[s], 2, pull, &on); CHECK(fabsf(y - x) < 7.1f, "scale %d pull %.1f: %f -> %f", s, pull, x, y); if (last >= 0) { CHECK(y >= last - 1e-3f, "scale %d pull %.1f goes back at %f", s, pull, x); if (pull <= 0.5f) CHECK(y - last < 0.08f, "scale %d pull %.1f jumps %f at %f", s, pull, y - last, x); } last = y;
             if (q == 10) CHECK(y == floorf(y) && (AIR_SCALE[s] >> (((int)y - 2) % 12) & 1), "scale %d: %f is no note of it", s, y); if (q == 0) CHECK(y == x, "free moved"); } }
     on = -1; { int flips = 0; float was = air_pull(60.5f, 0xFFF, 0, 1, &on); srand(1); for (int i = 0; i < 3000; i++) { float y = air_pull(60.5f + 0.2f * ((float)rand() / RAND_MAX - 0.5f) * 2, 0xFFF, 0, 1, &on); flips += y != was; was = y; } CHECK(flips <= 1, "held on the edge of two notes it flickers %d times", flips); }
+    /* the arpeggio: steps where they should be, to the sample; notes of the scale; each pattern's order; silent and stopped with the hand gone */
+    { static const int WANT[ARP_N][8] = {{0}, {57, 60, 64, 69, 72, 76, 57, 60}, {76, 72, 69, 64, 60, 57, 76, 72}, {57, 60, 64, 69, 72, 76, 72, 69}, {57, 76, 60, 72, 64, 76, 69, 72}};
+      for (int p = 1; p < ARP_N; p++) for (int sw = 0; sw < 2; sw++) {
+        int got[16], g = 0, t = 0; float was = -1; c = base(); air_hush(); c.voice = V_SINE; c.level = 0; run(&c, 1 << 15); c.level = 1; c.rise_s = 0; c.space = c.echo = 0;
+        c.arp.pat = p; c.arp.octs = 2; c.arp.scale = AIR_SCALE[3]; c.arp.key = 9; c.arp.root = c.note = 57; c.arp.step_s = 0.125f; c.arp.swing = sw * 0.3f; c.arp.len = 0.4f; c.arp.ring = 0.02f; c.arp.level = 1;
+        static float X[1 << 17]; for (t = 0; t + 64 <= 1 << 16; t += 64) { air_render(X + t, R, 64, &c); if (air_arp_now() != was && g < 8) got[g++] = (int)(was = air_arp_now()); }
+        for (int i = 0; i < 8 && p <= ARP_PICK; i++) CHECK(i < g && got[i] == WANT[p][i], "pattern %d step %d: %d for %d", p, i, i < g ? got[i] : -1, WANT[p][i]);
+        for (int i = 0; i < g; i++) CHECK(AIR_SCALE[3] >> ((got[i] - 9) % 12) & 1, "pattern %d plays %d", p, got[i]);
+        /* onsets: silence, then sound */
+        int on[16], k = 0; for (int i = 500; i < 1 << 16 && k < 8; i++) { int quiet = 1; for (int j = i - 450; j < i && quiet; j++) quiet = fabsf(X[j]) < 3e-3f; if (quiet && fabsf(X[i]) >= 3e-3f) on[k++] = i; }
+        for (int i = 2; i < k; i++) { float w = 0.125f * AIR_SR * (sw ? (i & 1 ? 0.7f : 1.3f) : 1); CHECK(fabsf((float)(on[i] - on[i - 1]) - w) < 60, "pattern %d swing %d step %d: %d samples for %f", p, sw, i, on[i] - on[i - 1], w); } CHECK(k >= 7, "pattern %d: %d onsets", p, k);
+        float m = 0; for (int i = 0; i < 1 << 16; i++) m = fmaxf(m, fabsf(X[i])); CHECK(m <= 1 && m > 0.1f && jump(X, 1 << 16) < 0.12f, "pattern %d: peak %f jump %f", p, m, jump(X, 1 << 16));
+        c.level = 0; run(&c, 1 << 16); run(&c, 1 << 15); CHECK(air_arp_now() == 0 && rms(L, 1 << 15) < 1e-3f, "it plays on: %f", rms(L, 1 << 15)); } }
+    /* every chord on every scale and key note stays in the scale and climbs; with no scale it follows the hand between the notes */
+    for (int s = 2; s < SCALE_N - 1; s++) for (int ch = 0; ch < CH_N; ch++) { float was = 0; int k = 0; c = base(); air_hush(); c.level = 0; run(&c, 1 << 14); c.level = 1; c.rise_s = 0; c.arp.pat = ARP_UP; c.arp.chord = ch; c.arp.octs = 1; c.arp.scale = AIR_SCALE[s]; c.arp.key = 2; c.arp.root = 50; c.arp.step_s = 0.02f; c.arp.len = 1; c.arp.ring = 0.02f; c.arp.level = 1;
+        for (int t = 0; t < 40; t++) { run(&c, 128); float a = air_arp_now(); if (a != was) { if (k && k < (ch == CH_RUN ? 5 : ch == CH_OCTAVES ? 2 : 3)) CHECK(a > was, "scale %d chord %d goes down", s, ch); was = a; k++; if (ch != CH_FIFTHS && ch != CH_OCTAVES) CHECK(AIR_SCALE[s] >> (((int)a - 2) % 12) & 1, "scale %d chord %d: %f", s, ch, a); } } }
+    c = base(); air_hush(); c.voice = V_SINE; c.level = 0; run(&c, 1 << 14); c.level = 1; c.arp.pat = ARP_UP; c.arp.octs = 1; c.arp.chord = CH_OCTAVES; c.arp.root = 57.4f; c.arp.step_s = 4; c.arp.len = 1; c.arp.ring = 0.1f; c.arp.level = 1; run(&c, 1 << 16); { float f = freq(L + 32768, 32768), w = 440 * powf(2, (57.4f - 69) / 12); CHECK(fabsf(1200 * log2f(f / w)) < 3, "free: %f for %f", f, w); c.arp.root = 58.1f; run(&c, 1 << 15); f = freq(L + 8192, 16384); w = 440 * powf(2, (58.1f - 69) / 12); CHECK(fabsf(1200 * log2f(f / w)) < 3, "free, moved: %f for %f", f, w); }
+    /* a rhythm: 3 of 8 is x..x..x. */
+    { char b[9] = {0}; for (int i = 0; i < 8; i++) b[i] = air_euclid((uint32_t)i, 8, 3) ? 'x' : '.'; CHECK(!strcmp(b, "x..x..x.") || !strcmp(b, "x..x.x.."), "3 of 8: %s", b); }
+    /* a computer's clock, each tick up to 3 ms late, read once a block of 256 (as AE FM1's test) */
+    for (int swing = 0; swing < 2; swing++) { double now = 1, next = 1, tick = 1, worst = 0, first = 0; uint32_t jr = 7; int n = 0, lastn = -1; double at[700]; float was = 0; c = base(); air_hush(); c.level = 0; run(&c, 1 << 15); c.level = 1; c.rise_s = 0; c.arp.pat = ARP_UP; c.arp.octs = 1; c.arp.scale = 0xFFF; c.arp.root = 57; c.arp.step_s = 0.5f; c.arp.grid = 4; c.arp.swing = swing * 0.3f; c.arp.len = 0.5f; c.arp.ring = 0.02f; c.arp.level = 1;
+      c.level = 0; air_clock(0xFA, 0); for (int b = 0; now < 62; b++) { while (tick <= now) { air_clock(0xF8, (uint32_t)(uint64_t)(tick * 24e6)); next += 60.0 / 140 / 24; jr = jr * 1664525u + 1013904223u; tick = next + (jr >> 8) / 16777216.0 * 0.003; }
+          if (now > 3) c.level = 1; for (int k = 0; k < 4; k++) { air_render(L, R, 64, &c); if (air_arp_now() != was) { was = air_arp_now(); if (n < 700) at[n++] = now + k * 64 / AIR_SR; } } now += 256 / AIR_SR; (void)b; (void)lastn; }
+      CHECK(fabsf(air_clock_bpm() - 140) < 1.5f, "140 BPM read as %f", air_clock_bpm()); CHECK(abs(n - 551) <= 3, "59 s of quarter beats: %d", n);
+      const double s4 = 60.0 / 140 / 4; for (int i = 9; i < n; i++) { double d = at[i] - at[i - 1] - s4, e = swing ? s4 * 0.3 : 0; d = fabs(fabs(d) - e); if (d > worst) worst = d; } CHECK(worst < 0.005, "swing %d: steps up to %.1f ms uneven", swing, worst * 1000);
+      first = fmod((at[n - (((n - 1) & 1) ? 2 : 1)] - 1) / s4 + 0.5, 1) - 0.5; if (!swing) CHECK(fabs(first) < 0.12, "%.1f ms off the clock's grid at the end", first * s4 * 1000);
+      for (int k = 0; k < 400; k++) run(&c, 256); CHECK(air_clock_bpm() == 0, "the clock is gone, still followed"); was = air_arp_now(); run(&c, (int)(0.8f * AIR_SR)); CHECK(air_arp_now() != was, "it goes on at its own tempo"); }
     printf(fails ? "%d FAILED\n" : "ok engine\n", fails);
     return fails != 0;
 }

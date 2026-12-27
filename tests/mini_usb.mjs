@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { Link } from '../tools/therewolf-mcp/link.mjs';
 import { set } from '../tools/therewolf-mcp/protocol.mjs';
 const l = await Link.sim(process.argv[2]);
-assert.equal(l.version, '0.2.2');
+assert.equal(l.version, /APP_VERSION "(.*)"/.exec(readFileSync('app/app.h', 'utf8'))[1]);
 const BIT = { SEL: 1, GLO: 5, REC: 11 };       // (plat.h's button numbers)
 for (const k of ['SEL', 'SEL', 'GLO', 'REC']) { l.line(`buttons ${1 << BIT[k]}`); await l.wait(80); l.line('buttons 0'); await l.wait(200); }
 await l.wait(20000); await l.wait(29500);

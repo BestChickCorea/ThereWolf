@@ -6,7 +6,7 @@
 
 #define APP_NAME "THEREWOLF"
 #ifndef APP_VERSION
-#define APP_VERSION "0.2.2"
+#define APP_VERSION "0.3.0"
 #endif
 #define APP_SPLASH_RGB RGB(150, 190, 255)
 #define APP_BLOCK 256u

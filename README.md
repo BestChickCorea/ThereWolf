@@ -5,7 +5,7 @@
 
 An air theremin for the M-VAVE FM-1, played with an **Android phone**: hold it as a **WAND**, or lay it down and play over it with a bare **HAND**.
 Or with no phone at all: **MINI**, a hand close over the FM-1's own keys.
-0.2.2 has been played on one FM-1, by its maker. Everything else ran in the simulator.
+0.2.2 has been played on one FM-1, by its maker. What is new in 0.3.0, the arpeggio, has run in the simulator only.
 
 <p><img src="docs/img/screen-wand.png" width="180" alt="The FM-1's screen in WAND: the note as it sounds, over a ribbon of notes">
 <img src="docs/img/screen-hand.png" width="180" alt="The FM-1's screen in HAND">
@@ -54,16 +54,20 @@ Buttons with pages; press again for the next. Knobs 1 to 4 are the four lines, t
 | ENV | FADE: what makes the sound (always, the thumb pad or an open hand, the other hand on the keys), fade in and out |
 | LFO | VIBRATO: your own, always, or when you hold still. CONTROLS: K1 picks a movement, K2 what it does, K3 how much |
 | FX | echo, space, shimmer |
+| ARP | ARPEGGIO: pattern, steps, chord, octaves. TIME: tempo, length, swing, rhythm. MIX: its level, the gliding voice's, ring, accent. AIR: whether your hand sets the notes or the speed |
 | GLO | the phone's link and how often it talks (30 MS is slow, 8 to 15 good), how busy the FM-1 is, the version |
 
 **RESPONSE**: QUICK is the usual. FASTEST overshoots a little when a HAND stops suddenly. GLIDE (EDIT) adds its own time on top.
 
+**ARP** starts an arpeggio on your hand's note, from the notes of your scale. With no scale the whole chord slides with your hand. Hold ARP to stop it. Hold ARP and tap
+PLAY in time for the tempo. A MIDI clock, by USB or the TRS socket, sets it by itself.
+
 **PULL TO NOTES** needs a scale: 0% glides freely, 50% leans towards the notes, 100% stands on them. **KEYS HELD** as the scale uses the keys you hold.
 **KEYS HAND** lets the other hand play: rested on the keys it is strong, lifted it fades. Eleven keys in the middle don't play while it is used.
 **CONTROLS** can send tilt or height, roll, distance, the thumb pad, shaking, how open the hand is, its place left to right, and the hand on the keys to
-volume, brightness, vowel, vibrato, bend, echo, space or shimmer.
+volume, brightness, vowel, vibrato, bend, echo, space, shimmer, or the arpeggio's speed or length.
 
-Not yet: the arpeggiator, chords, the looper, MIDI out, Claude's helper for more than MINI's readings.
+Not yet: the looper, the sequencer, MIDI out, Claude's helper for more than MINI's readings.
 
 ## Files
 
