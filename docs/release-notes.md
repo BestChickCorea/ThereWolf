@@ -49,6 +49,8 @@ One FM-1, with an Android phone, on a USB cable:
 - The engine takes 8 to 21 % of the chip with the built-in sounds, and at most 34 % with four keys, a full arpeggio and every effect. The phone's link stayed at 7.5 ms.
 - Played by hand: all 27 keys, a chord bent by tilting the phone, and a real hand rolled over the camera.
 
+That was test build 9. This release is build 10 (GLO shows it), which adds one message, for a phone's page that is too old, checked in the simulator.
+
 In the simulator, 3,588 comparisons of the sound found no lit control that does nothing, and no dim one that does something. Not tried on an FM-1: a MIDI clock from outside, and MINI on battery since 0.2.2.
 
 ### Known limits
