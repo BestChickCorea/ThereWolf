@@ -1,0 +1,43 @@
+# MINI, a key pressed takes over from the hand (tests/data/keys_usb.txt, the hand at 0 cm from 16 s): one of the eleven that are the antenna, and one of the others
+wait 900
+tap SEL
+tap SEL
+expect mode 2
+wait 16500
+expect level 100
+expect sings 0
+key 13 down
+wait 110
+expect sings 1
+expect level <30
+wait 400
+expect level 0
+expect sings 1
+key 13 up
+wait 100
+expect sings 0
+expect level 0
+wait 900
+expect level 100
+expect cents <4700
+key 4 down
+wait 60
+expect sings 1
+wait 300
+expect level 0
+key 4 up
+wait 700
+expect sings 0
+expect level 100
+# with the arpeggio on, the hand and the keys play together
+tap HOME
+press ARP
+wait 600
+release ARP
+wait 300
+expect p49 >0
+key 4 down
+wait 300
+expect level >60
+key 4 up
+wait 100

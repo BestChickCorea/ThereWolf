@@ -1,0 +1,105 @@
+# TWO SOUNDS: HOME three times; a second sound along with the hand, the arpeggio's, the keys'; presets bring theirs, and take it away again; saved
+wait 3500
+ble connect
+midi BLE B0 66 00
+wait 100
+tap LFO
+wait 40
+tap HOME
+wait 40
+tap HOME
+wait 40
+tap HOME
+wait 40
+expect p110 0
+turn K1 1
+expect p110 1
+turn K1 7
+expect p110 8
+turn K2 1
+expect p111 1
+turn K2 -1
+wait 40
+turn PRESET 15
+wait 200
+expect p0 0
+expect p110 8
+expect p111 1
+shot screen-two.png
+turn PRESET -2
+wait 100
+expect p110 0
+expect p107 2
+turn PRESET -1
+wait 100
+expect p107 0
+turn PRESET 5
+wait 100
+expect p0 10
+tap HOME
+wait 40
+tap HOME
+wait 40
+tap HOME
+wait 40
+tap HOME
+wait 40
+wait 60
+shot screen-character.png
+turn ALGO -10
+wait 60
+expect p0 0
+turn ALGO 1
+wait 60
+expect p0 1
+turn ALGO 1
+wait 60
+expect p0 2
+turn ALGO 1
+wait 60
+expect p0 3
+turn ALGO 1
+wait 60
+expect p0 4
+turn ALGO 1
+wait 60
+expect p0 5
+turn ALGO 1
+wait 60
+expect p0 6
+turn ALGO 1
+wait 60
+expect p0 7
+turn ALGO 1
+wait 60
+expect p0 8
+turn ALGO 1
+wait 60
+expect p0 9
+turn ALGO 1
+wait 60
+expect p0 10
+turn ALGO 1
+wait 60
+expect p0 11
+turn ALGO 1
+wait 60
+expect p0 12
+turn ALGO 1
+wait 60
+expect p0 13
+turn ALGO 1
+wait 60
+expect p0 14
+turn ALGO 1
+wait 60
+expect p0 15
+turn PRESET -2
+wait 100
+expect p110 8
+tap SAVE
+wait 400
+power
+wait 3000
+expect p110 8
+expect p111 1

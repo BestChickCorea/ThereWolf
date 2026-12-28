@@ -1,12 +1,21 @@
 # NOTES BY THE KEYS: tilt is free for another job; an arpeggio plays while a key is held, with no phone at all
 wait 1500
-tap ARP
+press ARP
+wait 560
+release ARP
+wait 40
 wait 200
 tap LFO
 wait 100
 tap LFO
 wait 100
+tap HOME
+wait 40
 turn K4 1
+tap LFO
+wait 40
+tap LFO
+wait 40
 expect p13 1
 wait 200
 expect level 0
@@ -576,10 +585,22 @@ midi BLE E3 59 02
 wait 40
 expect bend >-25
 expect bend <25
+tap HOME
+wait 40
 turn K4 -1
+tap LFO
+wait 40
+tap LFO
+wait 40
 expect p13 0
 # one octave for hand and keys: OCT+ moves the keys and the arpeggio; MINI is always by height
+tap HOME
+wait 40
 turn K4 1
+tap LFO
+wait 40
+tap LFO
+wait 40
 key 0 down
 wait 300
 expect key0 53

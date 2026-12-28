@@ -1,14 +1,14 @@
 diff --git a/boards/fm1/fm1_input.h b/boards/fm1/fm1_input.h
-index 8e85f39..32e681f 100644
+index 8e85f39..1cb0e60 100644
 --- a/boards/fm1/fm1_input.h
 +++ b/boards/fm1/fm1_input.h
-@@ -284,7 +284,28 @@ static volatile struct {
+@@ -284,7 +284,30 @@ static volatile struct {
      uint8_t batting;             /* the pending conversion is the battery's */
      uint8_t lit;                 /* the LED lines lit while the pending conversion ran (their pull on it: the app's) */
      uint16_t timeouts;           /* conversions not done after a tick (the clock too slow) */
 +#ifdef FM1_INPUT_FIELD           /* ThereWolf: row PA7 as an antenna */
-+    uint8_t field;               /* 0 off; 1 it floats and listens; 2 and rows PA6 and PA8 send */
-+    uint8_t fielding;            /* the pending conversion is the antenna's: 1, 2 while the rows send */
++    uint8_t field;               /* 0 off; 1 it floats and listens; 2 and rows PA6 and PA8 send; 3 PA7 and PA8 both listen */
++    uint8_t fielding;            /* the pending conversion is the antenna's: 1, 2 while the rows send, 3 it is PA8's */
 +    uint8_t field_cyc;           /* which slots send flips each time round */
 +#endif
  } fm1_an;
@@ -18,32 +18,34 @@ index 8e85f39..32e681f 100644
 + * tick, in every other slot, the slots swapped each round, so what changes slowly (mains hum) or belongs to a column cancels.
 + * Low is the safe way: the matrix's columns are low or blocked by the diodes, so a pressed key shorts nothing. Phase 0's
 + * key reads are thrown away while it sends; a press still has phases 1 and 2, the two frames in a row it needs. The probe
-+ * (phase 2, the top row's velocity) rests meanwhile */
++ * (phase 2, the top row's velocity) rests meanwhile.
++ * 3: row PA8 floats too (keys 0..8, and buttons 0 and 1, are dead) and is read in phase 1, columns 1..10: column 0 is the pot's.
++ * PA8's reading comes 1.1 ms after PA7's. Row PA6 (the top seven keys) has no converter channel of its own */
 +#define FM1__FIELD_TX ((1u << 6) | (1u << 8))
-+static void fm1__field_pull(int on)
++static void fm1__field_pull(uint32_t row, int on)    /* row 7 PA7, 8 PA8 */
 +{
 +    if (on)
-+        FM1_PR(FM1_PA, FM1_PU) |= 1u << 7;
++        FM1_PR(FM1_PA, FM1_PU) |= 1u << row;
 +    else
-+        FM1_PR(FM1_PA, FM1_PU) &= ~(1u << 7);
++        FM1_PR(FM1_PA, FM1_PU) &= ~(1u << row);
 +}
 +#endif
  
  /* scan diagnostics (console `inp`, read and cleared by the main loop): the gap between ticks
   * = the on-time of the column lit in it, in TIMER4 ticks (24 MHz) */
-@@ -541,6 +562,22 @@ static void fm1__an_take(void)
+@@ -541,6 +564,22 @@ static void fm1__an_take(void)
      (void)driven;                                  /* (FM1_INPUT_ANALOG may ignore it) */
      fm1_an.pend = 0;
      fm1_an.batting = 0;
 +#ifdef FM1_INPUT_FIELD
 +    if (fm1_an.fielding) {
-+        const uint32_t tx = fm1_an.fielding == 2u;
++        const uint32_t tx = fm1_an.fielding == 2u, left = fm1_an.fielding == 3u;
 +        fm1_an.fielding = 0;
 +        if (tx)
 +            FM1_PR(FM1_PA, FM1_DIR) |= FM1__FIELD_TX;   /* inputs again, their pull-ups never left */
 +        if (fm1_adc_done()) {
 +            uint32_t v = fm1_adc_take();
-+            FM1_INPUT_FIELD(v, fm1_an.col, tx);
++            FM1_INPUT_FIELD(v, fm1_an.col, left ? 2u : tx);
 +        } else {
 +            fm1_adc_abort();
 +            fm1_an.timeouts++;
@@ -54,7 +56,7 @@ index 8e85f39..32e681f 100644
      if (driven || probing)
          fm1__row_release(fm1_an.rowbit);
      if (probing)
-@@ -565,6 +602,29 @@ static void fm1__an_take(void)
+@@ -565,6 +604,37 @@ static void fm1__an_take(void)
  static void fm1__an_start(uint32_t n, uint32_t lit)
  {
      uint32_t ch, rowbit;
@@ -80,11 +82,19 @@ index 8e85f39..32e681f 100644
 +        fm1__led_lines(lit);
 +        return;
 +    }
++    if (fm1_an.field == 3u && fm1_an.phase == 1u && n) {
++        fm1__led_lines(0);
++        fm1_an.col = (uint8_t)n;
++        fm1_an.fielding = 3;
++        fm1_adc_start(FM1_ADC_ROW_PA8, fm1_an.con);
++        fm1_an.pend = 1;
++        return;
++    }
 +#endif
      if (fm1_an.phase == 2u) {                      /* the probe frame: the top row through PA10, keys only */
          if (n >= FM1_PROBE_COLS) {
              fm1__led_lines(lit);
-@@ -779,12 +839,19 @@ static void fm1_input_tick_begin(void)
+@@ -779,12 +849,20 @@ static void fm1_input_tick_begin(void)
      uint32_t t0 = fm1_ticks(), g = t0 - fm1_in_stat.last, b = 0;
      uint32_t w = 0xFFFFu ^ (1u << n) ^ (n < 2u ? 1u << (11u + n) : 0u), lit, dim = 0, k = fm1__dim_k;
      uint32_t br = 0, kb = 0;
@@ -99,7 +109,8 @@ index 8e85f39..32e681f 100644
      fm1_in.raw[p] = (uint8_t)fm1__rows();          /* column p has been latched one tick (the lines dark) */
 +#ifdef FM1_INPUT_FIELD
 +    if (field_was || fm1_an.field)                 /* row PA7 floats: what it reads is no key; nor are the senders */
-+        fm1_in.raw[p] &= (uint8_t)~(1u << 3 | (field_was ? 1u << 2 | 1u << 4 : 0u));
++        fm1_in.raw[p] &= (uint8_t)~(1u << 3 | (field_was == 1u || field_was == 2u ? 1u << 2 | 1u << 4 : 0u)
++                                    | (field_was == 3u || fm1_an.field == 3u ? 1u << 4 : 0u));
 +#endif
      if (p == 0u)
          fm1__breath_frame();

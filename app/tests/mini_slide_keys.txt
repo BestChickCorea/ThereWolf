@@ -1,0 +1,29 @@
+# SLIDE with keys pressed right down, and SEL, as a real FM-1 felt it. With TW_USB=1 TW_ROWS=tests/data/rows_press.txt
+wait 900
+tap SEL
+tap SEL
+turn K4 1
+wait 8000
+expect level 0
+# the lowest key pressed and held: the note stays through the jump
+wait 2400
+expect level 100
+expect cents <4600
+wait 1500
+expect level 100
+expect cents <4520
+wait 3500
+expect level 0
+# a key in the middle
+wait 6000
+expect level 100
+expect cents >6880
+wait 6000
+expect level 0
+# SEL held: it can't be seen while the rows listen, but the hand is felt, and they are keys for a moment
+wait 5200
+press SEL
+wait 1100
+release SEL
+wait 100
+expect mode 0

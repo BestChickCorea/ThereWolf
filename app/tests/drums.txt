@@ -1,6 +1,10 @@
 # DRUMS and TURING: SEQ starts them and opens their pages, held it stops them; each drum its own rhythm; BUSY; fingers let them in; one clock with the arpeggio
 wait 3500
 expect drums -1
+press SEQ
+wait 560
+release SEQ
+wait 40
 tap SEQ
 wait 100
 expect drums 15
@@ -32,8 +36,16 @@ turn K4 1
 wait 900
 shot screen-pattern.png
 tap SEQ
+tap SEQ
+wait 40
+expect page 21
+wait 100
+shot screen-time.png
+tap ENV
+wait 40
+tap ENV
 wait 60
-turn K4 2
+turn K1 2
 wait 60
 expect p71 2
 ble connect
@@ -666,7 +678,6 @@ tap ARP
 wait 60
 tap ARP
 wait 60
-tap ARP
 wait 60
 midi BLE E0 08 27
 midi BLE E1 65 4C

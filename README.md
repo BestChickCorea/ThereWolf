@@ -5,7 +5,7 @@
 
 An air theremin for the M-VAVE FM-1, played with an **Android phone**: hold it as a **WAND**, or lay it down and play over it with a bare **HAND**.
 Or with no phone at all: **MINI**, a hand close over the FM-1's own keys.
-0.7.0 has been tested on one FM-1, by its maker (see the release notes, which also say what has not been tried).
+0.8.3 has been played on one FM-1, by its maker (see the release notes, which also say what has not been tried).
 
 <p><img src="docs/img/screen-wand.png" width="180" alt="The FM-1's screen in WAND: the note as it sounds, over a ribbon of notes">
 <img src="docs/img/screen-hand.png" width="180" alt="The FM-1's screen in HAND">
@@ -28,7 +28,10 @@ over it: 18 cm is the lowest note, 75 cm the highest. Closing the hand fades the
 
 **MINI:** SEL until MINI is lit, then take your hand away for three seconds while it learns the room. It feels a hand to about 5 cm: touching the keys is the
 lowest note, 5 cm the highest, and farther is silence. It hears the mains hum your body carries, so it is best on a USB cable. On battery the hum is several times weaker:
-expect 2 to 4 cm and a slower answer, and lay the FM-1 on a table rather than holding it. GLO shows what it hears, with a hand / the room alone. Its RANGE is its own (1 octave). Eleven keys in the middle don't play in it; the others do.
+expect 2 to 4 cm and a slower answer, and lay the FM-1 on a table rather than holding it. GLO shows what it hears, with a hand / the room alone. Its RANGE is its own (1 octave). A key pressed takes over from the hover as a note of its own.
+
+**SLIDE**, in MINI: turn KNOB 4 one step and take your hands off for three seconds. Then draw a finger along the keys, touching or just above, with no need to press: from the left end to the middle the note
+swoops up, and over the seven keys on the right it goes silent. USB cable only. To leave, hold SEL for a second, or turn KNOB 4 back.
 
 **MINI's test**, to see what it gets in your room: GLO, then REC, and hold a hand where the screen says for 48 seconds. The FM-1 keeps it until it is switched off, and
 Claude's helper on a computer (`tools/therewolf-mcp`) reads it over USB as a SEND capture of 60 seconds. HUM reads MINI live.
@@ -49,17 +52,18 @@ Buttons with pages; press again for the next. The four boxes on the screen are k
 
 | | |
 | --- | --- |
-| HOME | PLAY: voice, range, scale, pull. SOUND: brightness, vowel, drive, the keys' level |
-| EDIT | NOTES: key, octave, scale, pull to notes. GLIDE: up, down, curve, direction. REACH: RESPONSE (SMOOTH, QUICK, FASTEST), notes by your hand or the keys |
-| ENV | FADE: what makes the sound (always, the thumb pad or an open hand, the other hand on the keys), fade in and out |
-| LFO | VIBRATO: your own, always, or when you hold still. MOD MATRIX: K1 picks a movement, K2 what it changes, K3 how much |
-| FX | echo, space, shimmer |
-| ARP | ARPEGGIO: pattern, steps, chord, span (in octaves). TIME: tempo, length, swing, rhythm. MIX: its level, the gliding voice's, ring, accent. AIR: whether your hand sets the notes or the speed |
-| GLO | large print, the screen's color, the phone's link and how often it talks (30 MS is slow, 8 to 15 good), how busy the FM-1 is, the version |
+| HOME | PLAY: range, scale, pull, who plays the notes. SOUND: brightness and the voice's own controls. TWO SOUNDS. CHOIR. PAINT |
+| EDIT | GLIDE: up, down, curve, which way. REACH: RESPONSE (SMOOTH, QUICK, FASTEST), STEADY HAND |
+| ENV | FADE: what makes the sound (always, the thumb pad or an open hand, the other hand on the keys), fade in and out, the keys' level. FINGERS |
+| LFO | VIBRATO. MOD MATRIX: K1 picks a movement, K2 what it changes, K3 how much, in that control's own numbers. WOBBLE |
+| FX | ECHO + SPACE. DRIVE + PUNCH |
+| ARP | ARPEGGIO, FEEL, MIX, TURING, TIME. A tap turns the page; **held, it starts or stops the arpeggio** |
+| SEQ | DRUMS, DRUM PATTERN, SHAKE, TIME. The same: **held, it starts or stops the drums** |
+| GLO | PHONE + SCREEN: print, color, calm pictures, how long a hold is. MIDI OUT. **Held: large print while you hold it** |
 
 **RESPONSE**: QUICK is the usual. FASTEST overshoots a little when a HAND stops suddenly. GLIDE (EDIT) adds its own time on top.
 
-**ARP** starts an arpeggio on your hand's note, from the notes of your scale. With no scale the whole chord slides with your hand. Hold ARP to stop it. Hold ARP and tap
+**Hold ARP** for an arpeggio on your hand's note, from the notes of your scale. With no scale the whole chord slides with your hand. Hold ARP again to stop it. Hold ARP and tap
 PLAY in time for the tempo. A MIDI clock, by USB or the TRS socket, sets it by itself.
 
 **PULL TO NOTES** needs a scale: 0% glides freely, 50% leans towards the notes, 100% stands on them. **KEYS HELD** as the scale uses the keys you hold.
@@ -69,12 +73,15 @@ volume, brightness, vowel, vibrato, bend, echo, space, shimmer, or the arpeggio'
 
 **MIDI OUT** (GLO twice) plays your computer over USB: notes with pitch bend on one channel, or MPE, with your movements as controllers. The guide lists them.
 
+**Easier to see, hear and hold:** large print, a high-contrast color, calm pictures, STEADY HAND for a hand that trembles, longer or shorter holds, and the phone can show
+each page, knob and value in big words, or say them aloud. The browser version speaks too.
+
 Not yet: the looper, the sequencer, MIDI over Bluetooth, a clock out.
 
 ## Files
 
 `app/` the firmware, `web/wand.html` the phone's page, `measuring/` the build that first measured what an FM-1 can sense, with its helper for
-Claude, `web/` the site's pages, `docs/PROTOCOL.md` what the phone, the FM-1 and a computer say to each other. The hooks added to fm1-base are in `tools/patches`.
+Claude, `web/` the site's pages, `docs/PROTOCOL.md` what the phone, the FM-1 and a computer say to each other. `docs/MEASUREMENTS.md` has what an FM-1 can sense, measured, and how to add to it. The hooks added to fm1-base are in `tools/patches`.
 
 ## Build
 

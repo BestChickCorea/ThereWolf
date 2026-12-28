@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 // ThereWolf's frames over USB (docs/PROTOCOL.md; the firmware's side: app/app.c stream, app_sysex).
-export const SOURCES = ['SEND', 'HUM', 'PHONE', 'ROOM', 'TILT', 'DISTANCE'];
+export const SOURCES = ['SEND', 'HUM', 'PHONE', 'ROOM', 'TILT', 'DISTANCE', 'TWO ROWS'];
 export const DISTANCES = [0, 2, 5, 10, 15, 20, 30, 40, 60, 80, 100, 120], NONE = 127, MOVE = 126;
 export const frame = (...b) => [0xF0, 0x7D, 0x54, 0x57, ...b, 0xF7];
 export const set = (p, v) => frame(0x02, p, v & 127, v >> 7 & 127);

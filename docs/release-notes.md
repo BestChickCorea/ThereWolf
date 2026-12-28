@@ -1,5 +1,37 @@
 An air theremin for the M-VAVE FM-1. Still very new.
 
+### New in 0.8.3: MINI slides, and no longer drones
+
+- **SLIDE:** in MINI, KNOB 4 one step on. Draw a finger along the keys, touching or just above, with no need to press, and the note swoops after it. From the left end to the middle, up to four octaves; the seven keys on the right can't feel you. By USB cable. To leave it, hold SEL for a second.
+- **Fixed: a low note that would not stop in MINI,** in 0.8.2. To feel for a pressed key it kept switching its antenna, and heard that as a hand. Now it switches only when a key really is pressed. After a press on the eleven middle keys, the hover takes most of a second to come back.
+
+### New in 0.8.2: tidier, and easier to see, hear and hold
+
+- **Every control has one home.** Fifteen were on two pages; now each is on one, and the guide has a map. PLAY has range, scale, pull and who plays the notes.
+- **ARP and SEQ:** a tap only turns their pages. **Hold to start, hold to stop.**
+- **The mod matrix speaks each control's own numbers:** WILD 20-70%, not "50%". A control that a movement moves shows how far on its own page too.
+- **MINI: press a key, and it takes over** as a new note of its own. Your hover fades under it and comes back when you let go. All 27 keys play now.
+- **Hold GLO for large print,** for as long as you hold it. PRINT keeps it on. The words and numbers in the knob boxes are bigger too.
+- **Your phone can read the FM-1 to you:** each page, knob and value in big words, or spoken aloud. Reload the phone's page for this.
+- **STEADY HAND,** for a hand that trembles. **HOLDING:** how long a hold is. **CALM** pictures, with nothing blinking. A **CONTRAST** color. All of these stay when you install a newer version.
+
+### New in 0.8.1: TWO SOUNDS, and nine new voices
+
+- **TWO SOUNDS** (HOME, three times): a second sound along with your hand, or for the arpeggio or the keys, with its own level and brightness.
+- **Struck:** BELLS, from wood through glass and bell to gong, and PLUCK, a string. In a scale, your hand plucks each note it reaches.
+- **Held:** ANALOG with sync and a sub, WAVES (64 waves from Pleroma), FM, ORGAN with a rotor, SCANNED, SWARM and WIND.
+- Each has up to two controls of its own, on the page after CHOIR, and in the mod matrix for your hand.
+- Seven new sounds: WOLF HARP, BELL WOODS, SYNC FANG, DEEP WAVES, NIGHT CHAPEL, HIVE MOON and NORTH WIND.
+- Fixed: a wobble stayed on when you went from CAVE PAINTING to another sound.
+
+### New in 0.8.0: PAINT
+
+- **Draw a line on your phone, and it is the sound you play.** You hear it as you draw. In HAND, hold REC and draw in the air with one fingertip.
+- Four drawn tones, and MORPH melts one into the next. Put it on your wrist. ALGORITHM has them as PAINTED, and the new sound CAVE PAINTING starts with them.
+- Drawn waves stay clean on high notes. Ready shapes to start from: hill, ramp, square, ripples and more.
+- **WOBBLE:** a slow shape, drawn or chosen, that moves brightness, volume, bend or any other control, in time with the drums or a MIDI clock.
+- Reload the phone's page for this.
+
 ### New in 0.7.0: MIDI out
 
 - **Play your computer with your hand,** over USB. Choose ThereWolf as the MIDI input in your music software, press GLO twice and turn knob 1.
@@ -79,7 +111,7 @@ WAND and HAND need https://bestchickcorea.github.io/ThereWolf/phone/ open in Chr
 
 ### What it does
 
-- Six voices: sine, valve, strings, singer, glass and reed, in thirteen built-in sounds.
+- Sixteen voices, one of them your own drawing, and two at a time. Twenty-one built-in sounds.
 - 16 scales, and a pull to their notes from none at all to standing right on them. Or glide freely.
 - Echo, a long space and shimmer. Vibrato of your own, or its own when you hold still.
 - Tilt, height, roll, shake, thumb, hand open and hand slide can each shape the sound.
@@ -89,24 +121,26 @@ WAND and HAND need https://bestchickcorea.github.io/ThereWolf/phone/ open in Chr
 
 One FM-1, with an Android phone, on a USB cable:
 
-- 842 checks run over USB, all passed: every button and knob on every page in WAND, HAND and MINI, a made-up phone and hand sent to every job in the mod matrix, CHOIR in every voice, fingers and pinches, the drums' tempo, SHAKE, and MIDI OUT: 109 notes reached the computer in both kinds, and none was left on.
-- The engine takes 10 to 27 % of the chip with the built-in sounds, and at most 46 % with four keys, a full arpeggio, the drums at their busiest and every effect. The phone's link, measured with 0.5.0, stayed at 7.5 ms.
-- Played by hand: SHAKE, the drums, CHOIR and MOUTH in HAND, and fingers and pinches over a real phone. How well a phone sees your fingers depends on its camera and the light: on the one tried, every shape was right up to about 60 cm.
+- 959 checks run over USB, all passed: every button and knob on every page in WAND, HAND and MINI, a made-up phone and hand sent to every job in the mod matrix, CHOIR in every voice, two sounds at once, PAINT, fingers and pinches, the drums, SHAKE, and MIDI OUT: 67 notes reached the computer.
+- The engine takes 11 to 27 % of the chip with the built-in sounds, and at most 78 % (SWARM) with four keys, a full arpeggio, the drums at their busiest and every effect.
+- SLIDE played by hand. It was built from readings of that FM-1: what each row of keys feels of a finger, in `docs/MEASUREMENTS.md`, which is new and open to yours.
 
-This release is build 17 (GLO shows it), the one tested. Loudness is measured in the simulator, not at the FM-1's output: nothing passes 0.89 of full.
+This release is build 23 (GLO shows it), the one tested. In the simulator, 8,559 comparisons of the sound found no lit control that does nothing, and no dim one that does something.
 
-In the simulator, 8,514 comparisons of the sound found no lit control that does nothing, and no dim one that does something. MIDI OUT was followed there through 40 long random sessions, and no note was left on. Not tried yet: MIDI OUT with a music program or an MPE synth, and, on an FM-1, a MIDI clock from outside, and MINI on battery since 0.2.2.
+Not tried yet: MIDI OUT with a music program or an MPE synth, and, on an FM-1, a MIDI clock from outside, holding SEL or FX to use them in SLIDE, and MINI on battery since 0.2.2.
 
 ### Known limits
 
-- MINI is good on a USB cable. On battery the signal is much weaker: it feels little until you touch the keys, and is not precise.
+- MINI is good on a USB cable. On battery the signal is much weaker: the hover feels little until you touch the keys, and SLIDE says it needs the cable.
+- SLIDE can't feel the seven keys on the right, and its pitch moves most around the ninth key. While it listens, SEL and FX have to be held for about a second.
+- After a press on the eleven middle keys, MINI's hover takes most of a second to come back.
 - HAND answers a little later than WAND: it waits for the phone's camera, and for the page to find your hand in the picture.
-- Eleven keys in the middle don't play while MINI, or KEYS HAND, is on.
+- Eleven keys in the middle don't play while KEYS HAND is on.
 - No looper yet. MIDI goes out over USB only, without a clock.
 
 ### Files
 
-- `therewolf-0.7.0.fwsc`: the firmware, for the installer page or M-Flasher.
+- `therewolf-0.8.3.fwsc`: the firmware, for the installer page or M-Flasher.
 - `ThereWolf.Installer.html`: the installer page with the firmware inside. It opens from disk in Chrome or Edge.
 - `licences.zip`, `compiler.txt`, `firmware.json`, `SHA256SUMS`: the licences, what built it, what firmware hubs read, and each file's hash.
 

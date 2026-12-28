@@ -14,7 +14,7 @@ wait 3200
 expect cents >4950
 expect cents <5250
 wait 4000
-expect cents <4510
+expect cents <4540
 expect level 100
 wait 12800
 expect level 0

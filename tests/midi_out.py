@@ -66,7 +66,7 @@ if __name__ == "__main__":
         name = ("", "ONE CHANNEL", "MPE")[mode]; G = ["tap GLO", "wait 40", "tap GLO", "wait 40", f"turn K1 {mode}", "wait 100"]
         s = Script(); s.add("midi BLE B0 66 01", "wait 200", "turn PRESET 10", *G); s.hand(50, 300); s.add("key 4 down"); s.hand(50, 400); s.add("key 4 up", "expect chord 4"); s.say("chord"); s.add("midi BLE B0 40 7F", "wait 900"); s.say("gone"); d, _ = s.run()
         y = Synth().take(msgs(d["chord"])); ok(len(y.on) == 4 and len({c for c, _ in y.on}) == (4 if mode == 2 else 1), f"{name}: a chord is {sorted(y.on)}"); y.take(msgs(d["gone"])); ok(not y.on and not y.wrong, f"{name}: the choir stops {y.on} {y.wrong}")
-        s = Script(); s.add("midi BLE B0 66 01", "wait 200", *G, "tap SEQ", "wait 100"); s.hand(50, 400); s.say("x"); s.hand(50, 4000); s.say("drums"); s.add("tap SEQ", "wait 200", "tap ARP", "wait 200"); s.hand(50, 400); s.say("y"); s.hand(50, 4000); s.say("arp"); s.add("expect bpm 9998"); s.say("z"); d, raw = s.run()
+        s = Script(); s.add("midi BLE B0 66 01", "wait 200", *G, "press SEQ", "wait 560", "release SEQ", "wait 100"); s.hand(50, 400); s.say("x"); s.hand(50, 4000); s.say("drums"); s.add("press SEQ", "wait 560", "release SEQ", "wait 200", "press ARP", "wait 560", "release ARP", "wait 200"); s.hand(50, 400); s.say("y"); s.hand(50, 4000); s.say("arp"); s.add("expect bpm 9998"); s.say("z"); d, raw = s.run()
         bad[:] = [b for b in bad if "9998" not in b]; bpm = int(re.search(r"9998, got (\d+)", raw)[1])
         t = [m for m in msgs(d["drums"]) if m[0] == 0x99]; ok({m[1] for m in t} <= {36, 38, 42, 46, 47} and len(t) > 12, f"{name}: drums in 4 s: {len(t)}, {sorted({m[1] for m in t})}")
         t = [m for m in msgs(d["arp"]) if m[0] >> 4 == 9 and m[0] != 0x99]; ok(len(t) > 4, f"{name}: arpeggio notes in 4 s at {bpm} bpm: {len(t)}"); y = play(*list(d.values())); ok(not y.wrong, f"{name}: {y.wrong[:3]}")
@@ -79,8 +79,8 @@ if __name__ == "__main__":
             elif q < .65:
                 k = r.randrange(1, 25)
                 s.add(f"key {k} up" if k in down else f"key {k} down", "wait 60"); down ^= {k}
-            elif q < .72: s.add("tap ARP", "wait 200")
-            elif q < .78: s.add("tap SEQ", "wait 200")
+            elif q < .72: s.add("press ARP", "wait 560", "release ARP", "wait 200")
+            elif q < .78: s.add("press SEQ", "wait 560", "release SEQ", "wait 200")
             elif q < .84: s.add(f"turn PRESET {r.choice((-3,-1,1,2,5))}", "wait 60")
             elif q < .87: s.add("tap PLAY", "wait 60")
             elif q < .90: s.add("tap SEL", "wait 100")

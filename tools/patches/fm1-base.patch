@@ -78,21 +78,22 @@ index 8a5bc5a..782af1d 100644
  {
      ble_off = (uint8_t)!on;
 diff --git a/device/plat_fm1.c b/device/plat_fm1.c
-index 8a1da27..e42a5dd 100644
+index 8a1da27..98fc8ad 100644
 --- a/device/plat_fm1.c
 +++ b/device/plat_fm1.c
-@@ -704,6 +704,17 @@ void plat_sense(int on)
+@@ -704,6 +704,18 @@ void plat_sense(int on)
      fm1_an.probe = 1;
      fm1_an.con = (uint16_t)FM1_ADC_CON(7, 2);
  }
 +#ifdef APP_FIELD
-+/* The key row PA7 as an antenna: 0 off, 1 it listens, 2 and rows PA6 and PA8 send (fm1_input.h; its eleven keys are dead
-+ * meanwhile). Needs plat_sense(1) */
++/* The key row PA7 as an antenna: 0 off, 1 it listens, 2 and rows PA6 and PA8 send, 3 row PA8 listens too (fm1_input.h; the keys of
++ * a row that listens are dead meanwhile). Needs plat_sense(1) */
 +void plat_field(int mode)
 +{
 +    uint32_t f = irq_save();
 +    fm1_an.field = (uint8_t)mode;
-+    fm1__field_pull(mode == 0);
++    fm1__field_pull(7u, mode == 0);
++    fm1__field_pull(8u, mode != 3);
 +    irq_restore(f);
 +}
 +#endif

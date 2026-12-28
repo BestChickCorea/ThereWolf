@@ -357,7 +357,6 @@ midi BLE E2 2C 02
 midi BLE E3 46 00
 wait 50
 shot screen-sound.png
-tap EDIT
 midi BLE E0 08 51
 midi BLE E1 00 40
 midi BLE E2 2C 02
@@ -508,7 +507,6 @@ midi BLE E1 00 40
 midi BLE E2 2C 02
 midi BLE E3 64 00
 wait 50
-shot screen-notes.png
 tap EDIT
 midi BLE E0 08 51
 midi BLE E1 00 40
@@ -2413,7 +2411,13 @@ midi BLE E1 00 40
 midi BLE E2 2C 02
 midi BLE E3 5B 03
 wait 50
+tap HOME
+wait 40
 turn K4 1
+tap LFO
+wait 40
+tap LFO
+wait 40
 expect p13 1
 midi BLE E0 08 51
 midi BLE E1 00 40
@@ -3354,7 +3358,13 @@ midi BLE E1 00 40
 midi BLE E2 2C 02
 midi BLE E3 14 05
 wait 50
+tap HOME
+wait 40
 turn K4 -1
+tap LFO
+wait 40
+tap LFO
+wait 40
 expect p13 0
 expect p27 0
 expect p28 0
@@ -3708,207 +3718,15 @@ midi BLE E2 2C 02
 midi BLE E3 59 05
 wait 50
 press GLO
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 5A 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 5B 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 5C 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 5D 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 5E 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 5F 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 60 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 61 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 62 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 63 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 64 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 65 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 66 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 67 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 68 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 69 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 6A 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 6B 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 6C 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 6D 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 6E 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 6F 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 70 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 71 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 72 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 73 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 74 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 75 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 76 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 77 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 78 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 79 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 7A 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 7B 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 7C 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 7D 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 7E 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 7F 05
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 00 06
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 01 06
-wait 50
+wait 400
+expect large 1
+expect p62 0
 release GLO
+wait 30
+expect large 0
+tap GLO
+wait 30
+turn K1 1
 expect p62 1
 tap HOME
 midi BLE E0 08 51
@@ -4912,6 +4730,10 @@ midi BLE E2 2C 02
 midi BLE E3 47 07
 wait 50
 shot screen-largeglo.png
+press ARP
+wait 560
+release ARP
+wait 40
 tap ARP
 midi BLE E0 08 51
 midi BLE E1 00 40
@@ -5146,208 +4968,9 @@ midi BLE E2 2C 02
 midi BLE E3 75 07
 wait 50
 release ARP
-press GLO
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 76 07
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 77 07
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 78 07
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 79 07
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 7A 07
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 7B 07
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 7C 07
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 7D 07
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 7E 07
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 7F 07
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 00 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 01 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 02 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 03 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 04 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 05 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 06 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 07 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 08 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 09 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 0A 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 0B 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 0C 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 0D 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 0E 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 0F 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 10 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 11 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 12 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 13 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 14 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 15 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 16 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 17 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 18 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 19 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 1A 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 1B 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 1C 08
-wait 50
-midi BLE E0 08 51
-midi BLE E1 00 40
-midi BLE E2 2C 02
-midi BLE E3 1D 08
-wait 50
-release GLO
+tap GLO
+wait 30
+turn K1 -1
 expect p62 0
 tap HOME
 midi BLE E0 08 51
@@ -6817,9 +6440,8 @@ wait 50
 key 4 up
 tap HOME
 wait 60
-tap HOME
 wait 60
-tap HOME
+wait 50
 wait 60
 midi BLE E0 7C 2A
 midi BLE E1 28 46

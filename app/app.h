@@ -6,9 +6,9 @@
 
 #define APP_NAME "THEREWOLF"
 #ifndef APP_VERSION
-#define APP_VERSION "0.7.0"
+#define APP_VERSION "0.8.3"
 #endif
-#define TW_BUILD 17                      /* counts the builds of one version handed out for trying: GLO shows it, "0.3.0 (9)" */
+#define TW_BUILD 23                      /* counts the builds of one version handed out for trying: GLO shows it, "0.3.0 (9)" */
 #define TW_STR_(x) #x
 #define TW_STR(x) TW_STR_(x)
 #define TW_SHOWN APP_VERSION " (" TW_STR(TW_BUILD) ")"

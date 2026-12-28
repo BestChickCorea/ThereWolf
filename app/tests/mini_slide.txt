@@ -1,0 +1,52 @@
+# MINI's SLIDE: a finger drawn along the keys, as both rows of a real FM-1 felt it. With TW_USB=1 TW_ROWS=tests/data/rows_slide.txt
+wait 900
+tap SEL
+tap SEL
+expect mode 2
+turn K4 1
+wait 1000
+expect field 3
+wait 7000
+expect level 0
+# resting on the far left, then on the middle: the range's two ends, 24 semitones apart
+wait 3500
+expect level 100
+expect cents <4560
+shot screen-slide.png
+wait 4000
+expect level 100
+expect cents >6800
+# the right end can't be felt
+wait 4500
+expect level 0
+# hovering: left, middle
+wait 5500
+expect level 100
+expect cents <4750
+wait 4500
+expect level 100
+expect cents >6400
+wait 5000
+expect level 0
+# sliding, slowly: from the left end over to the middle
+wait 5000
+expect level 100
+expect cents <4560
+wait 2100
+expect cents >4650
+expect cents <6300
+wait 2000
+expect level 100
+expect cents >6850
+wait 2500
+expect level 0
+# and back
+wait 3000
+expect cents >6700
+wait 2200
+expect level 100
+expect cents <4650
+# off to HEIGHT: one row listens
+turn K4 -1
+wait 300
+expect field 1

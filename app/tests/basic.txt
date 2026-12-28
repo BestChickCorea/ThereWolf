@@ -285,12 +285,11 @@ expect cents <4515
 shot facedown.png
 midi BLE B0 40 00
 # a scale and full pull stands on notes; roll opens the filter
-tap EDIT
 wait 60
-expect page 2
+expect page 0
 shot notes.png
-turn K3 11
-turn K4 10
+turn K2 11
+turn K3 10
 wait 60
 expect p7 11
 expect p8 100
@@ -372,7 +371,6 @@ midi BLE E3 43 00
 wait 52
 expect cents 5700
 expect bright 80
-tap HOME
 wait 1700
 midi BLE E0 33 46
 midi BLE E1 00 40
@@ -402,9 +400,8 @@ wait 52
 shot home.png
 # direction and range
 tap EDIT
-tap EDIT
 wait 60
-expect page 3
+expect page 5
 turn K4 1
 midi BLE E0 54 6A
 midi BLE E1 00 40
@@ -1236,7 +1233,7 @@ expect low 200
 # the keys' hand as the volume
 tap ENV
 wait 60
-expect page 5
+expect page 7
 turn K1 2
 wait 60
 expect p19 2
@@ -1399,7 +1396,7 @@ turn K1 -2
 tap LFO
 tap LFO
 wait 60
-expect page 7
+expect page 10
 turn K1 6
 wait 1700
 midi BLE E0 38 17

@@ -1,0 +1,270 @@
+# PAINT: drawn on the phone point by point; heard with no hand; made YOURS; morph; the wobble keeps the drums' time; saved, and there after a power-off
+wait 3500
+ble connect
+midi BLE B0 66 00
+wait 100
+tap LFO
+wait 40
+tap HOME
+wait 40
+tap HOME
+wait 40
+tap HOME
+wait 40
+tap HOME
+wait 40
+tap HOME
+wait 40
+expect p0 1
+expect level 0
+expect_out BLE BF 6D 01
+wait 1500
+expect_out BLE AF 10 7F
+out
+midi BLE B0 6C 01
+midi BLE A0 00 04
+midi BLE A0 01 06
+midi BLE A0 02 08
+midi BLE A0 03 0A
+midi BLE A0 04 0C
+midi BLE A0 05 0E
+midi BLE A0 06 10
+midi BLE A0 07 12
+wait 15
+midi BLE A0 08 14
+midi BLE A0 09 16
+midi BLE A0 0A 18
+midi BLE A0 0B 19
+midi BLE A0 0C 1B
+midi BLE A0 0D 1D
+midi BLE A0 0E 1F
+midi BLE A0 0F 21
+wait 15
+midi BLE A0 10 23
+midi BLE A0 11 25
+midi BLE A0 12 27
+midi BLE A0 13 29
+midi BLE A0 14 2B
+midi BLE A0 15 2C
+midi BLE A0 16 2E
+midi BLE A0 17 30
+wait 15
+midi BLE A0 18 32
+midi BLE A0 19 34
+midi BLE A0 1A 36
+midi BLE A0 1B 38
+midi BLE A0 1C 3A
+midi BLE A0 1D 3C
+midi BLE A0 1E 3E
+midi BLE A0 1F 40
+wait 15
+midi BLE A0 20 40
+midi BLE A0 21 42
+midi BLE A0 22 44
+midi BLE A0 23 46
+midi BLE A0 24 48
+midi BLE A0 25 4A
+midi BLE A0 26 4C
+midi BLE A0 27 4E
+wait 15
+midi BLE A0 28 50
+midi BLE A0 29 52
+midi BLE A0 2A 53
+midi BLE A0 2B 55
+midi BLE A0 2C 57
+midi BLE A0 2D 59
+midi BLE A0 2E 5B
+midi BLE A0 2F 5D
+wait 15
+midi BLE A0 30 5F
+midi BLE A0 31 61
+midi BLE A0 32 63
+midi BLE A0 33 65
+midi BLE A0 34 67
+midi BLE A0 35 68
+midi BLE A0 36 6A
+midi BLE A0 37 6C
+wait 15
+midi BLE A0 38 6E
+midi BLE A0 39 70
+midi BLE A0 3A 72
+midi BLE A0 3B 74
+midi BLE A0 3C 76
+midi BLE A0 3D 78
+midi BLE A0 3E 7A
+midi BLE A0 3F 7C
+wait 15
+wait 60
+wait 100
+expect p0 6
+expect p102 0
+expect draw0.0 -120
+expect draw0.63 <121
+expect draw0.63 >115
+expect level >60
+peakreset
+wait 300
+expect peak_db_min -30
+midi BLE B0 6C 00
+wait 2500
+expect level 0
+shot screen-paint.png
+midi BLE B0 6C 01
+midi BLE A0 14 40
+midi BLE A0 15 40
+midi BLE A0 16 40
+midi BLE A0 17 40
+midi BLE A0 18 40
+midi BLE A0 19 40
+midi BLE A0 1A 40
+midi BLE A0 1B 40
+wait 40
+midi BLE B0 6C 00
+wait 100
+expect draw0.24 0
+expect draw0.0 -120
+expect draw0.63 >115
+turn K1 1
+expect p101 1
+expect p2 33
+turn K2 1
+expect p103 5
+midi BLE B0 6C 01
+midi BLE A0 05 40
+wait 60
+midi BLE B0 6C 00
+wait 60
+expect p103 0
+expect draw1.5 0
+expect draw1.36 <-20
+out
+press REC
+wait 60
+expect_out BLE BF 6E 01
+release REC
+wait 60
+expect_out BLE BF 6E 00
+tap FX
+wait 40
+out
+wait 60
+midi BLE A0 05 7F
+wait 60
+expect draw1.5 0
+expect p0 6
+tap LFO
+wait 40
+tap LFO
+wait 40
+tap LFO
+wait 40
+wait 60
+midi BLE B0 6C 01
+midi BLE A0 00 7C
+midi BLE A0 01 7C
+midi BLE A0 02 7C
+midi BLE A0 03 7C
+midi BLE A0 04 7C
+midi BLE A0 05 7C
+midi BLE A0 06 7C
+midi BLE A0 07 7C
+wait 15
+midi BLE A0 08 7C
+midi BLE A0 09 7C
+midi BLE A0 0A 7C
+midi BLE A0 0B 7C
+midi BLE A0 0C 7C
+midi BLE A0 0D 7C
+midi BLE A0 0E 7C
+midi BLE A0 0F 7C
+wait 15
+midi BLE A0 10 7C
+midi BLE A0 11 7C
+midi BLE A0 12 7C
+midi BLE A0 13 7C
+midi BLE A0 14 7C
+midi BLE A0 15 7C
+midi BLE A0 16 7C
+midi BLE A0 17 7C
+wait 15
+midi BLE A0 18 7C
+midi BLE A0 19 7C
+midi BLE A0 1A 7C
+midi BLE A0 1B 7C
+midi BLE A0 1C 7C
+midi BLE A0 1D 7C
+midi BLE A0 1E 7C
+midi BLE A0 1F 7C
+wait 15
+midi BLE A0 20 04
+midi BLE A0 21 04
+midi BLE A0 22 04
+midi BLE A0 23 04
+midi BLE A0 24 04
+midi BLE A0 25 04
+midi BLE A0 26 04
+midi BLE A0 27 04
+wait 15
+midi BLE A0 28 04
+midi BLE A0 29 04
+midi BLE A0 2A 04
+midi BLE A0 2B 04
+midi BLE A0 2C 04
+midi BLE A0 2D 04
+midi BLE A0 2E 04
+midi BLE A0 2F 04
+wait 15
+midi BLE A0 30 04
+midi BLE A0 31 04
+midi BLE A0 32 04
+midi BLE A0 33 04
+midi BLE A0 34 04
+midi BLE A0 35 04
+midi BLE A0 36 04
+midi BLE A0 37 04
+wait 15
+midi BLE A0 38 04
+midi BLE A0 39 04
+midi BLE A0 3A 04
+midi BLE A0 3B 04
+midi BLE A0 3C 04
+midi BLE A0 3D 04
+midi BLE A0 3E 04
+midi BLE A0 3F 04
+wait 15
+wait 60
+midi BLE B0 6C 00
+wait 100
+expect p106 0
+expect p107 2
+expect draw4.3 120
+turn K3 -1
+expect p109 2
+press SEQ
+wait 500
+release SEQ
+wait 40
+expect p73 1
+expect wobble >50
+wait 250
+expect wobble <-50
+wait 250
+expect wobble >50
+tap LFO
+wait 40
+tap LFO
+wait 40
+tap LFO
+wait 40
+wait 300
+shot screen-wobble.png
+tap SAVE
+wait 400
+expect dirty 0
+power
+wait 3000
+expect p102 0
+expect draw0.0 -120
+expect draw4.3 120
+expect draw1.5 0
+expect p0 6

@@ -24,6 +24,8 @@ static void au_play(float *out, float *outr)      /* 2.4 s: nothing, the hand lo
         pl.x = t < 0.9f ? 0.3f : 0.62f;
         pl.src[SRC_MAIN] = pl.x;
         keys_held = t > 0.2f && t < 1.6f ? 1u << 4 | 1u << 11 : 0u;
+        if (set.mode == M_MINI && !choir() && !P(P_APAT) && t > 0.5f)      /* (there a key silences the hand) */
+            keys_held = 0u;
         if (choir())                     /* (one key, then another: two chords) */
             keys_held = t > 0.2f && t < 1.5f ? t < 0.7f ? 1u << 4 : t < 1.1f ? 1u << 11 : 1u << 6 : 0u;
         k_slot[0] = 5, k_slot[1] = 12;
@@ -76,10 +78,17 @@ static int audit(void)
     memset(seen, 0, sizeof seen);
     au_sh = mmap(0, 2u * AU_N * 420u * sizeof(float), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
     fflush(stdout);
-    for (m = 0; m < M_N; m++) if (!getenv("TW_MODE") || (uint32_t)atoi(getenv("TW_MODE")) == m) for (by = 0; by < 3u; by++) for (arp = 0; arp < 2u; arp++) for (air_ = 0; air_ <= arp; air_++) for (v = 0; v < 2u; v++) {
+    defaults();                          /* (the painted voice's waves are made once here, not in each of thousands of renders) */
+    for (s = 0; s < 64u; s++)
+        paint(0.005f), air_render(au_l, au_r, 256u, &ctl[ctl_i]);
+    for (m = 0; m < M_N; m++) if (!getenv("TW_MODE") || (uint32_t)atoi(getenv("TW_MODE")) == m) for (by = 0; by < 3u; by++) for (arp = 0; arp < 2u; arp++) for (air_ = 0; air_ <= arp; air_++) for (v = 0; v < (arp ? 2u : 3u); v++) {      /* v 2: the painted voice, with a wobble */
         defaults();
         set.mode = (uint8_t)m;
-        P(P_BY) = (int16_t)by, P(P_APAT) = (int16_t)(arp ? ARP_UP : 0), P(P_AAIR) = (int16_t)air_, P(P_VOICE) = v ? V_SINGER : V_SINE, P(P_SCALE) = (int16_t)(v ? 3 : 0), P(P_VMODE) = (int16_t)(v ? 2 : 0), P(P_ECHO) = (int16_t)(v ? 30 : 0), P(P_ATMP) = 180, P(P_ALEAD) = 50, P(P_DRON) = (int16_t)v, P(P_DLEV) = 30, P(P_DUCK) = 20, P(P_WILD) = (int16_t)(v ? 40 : 0), P(P_FING) = (int16_t)(m == M_HAND && v && by != 2u ? 2 : 0);
+        P(P_BY) = (int16_t)by, P(P_APAT) = (int16_t)(arp ? ARP_UP : 0), P(P_AAIR) = (int16_t)air_, P(P_VOICE) = v == 2u ? V_PAINTED : v ? V_SINGER : V_SINE, P(P_SCALE) = (int16_t)(v ? 3 : 0), P(P_VMODE) = (int16_t)(v ? 2 : 0), P(P_ECHO) = (int16_t)(v ? 30 : 0), P(P_ATMP) = 180, P(P_ALEAD) = 50, P(P_DRON) = (int16_t)v, P(P_DLEV) = 30, P(P_DUCK) = 20, P(P_WILD) = (int16_t)(v ? 40 : 0), P(P_FING) = (int16_t)(m == M_HAND && v && by != 2u ? 2 : 0);
+        if (v == 2u)
+            P(P_VOWEL) = 40, P(P_PLACE) = 1, P(P_WTO) = D_BRIGHT, P(P_WDEP) = 40, P(P_WTIME) = 1, P(P_V2) = V_SWARM + 1, P(P_V2TO) = TWO_HAND;
+        if (v == 1u)                     /* (a second sound of another kind, for the arpeggio or the keys) */
+            P(P_V2) = arp ? V_ORGAN + 1 : V_WAVES + 1, P(P_V2TO) = arp ? TWO_ARP : TWO_KEYS;
         if (arp && v)
             P(P_APAT) = ARP_TURING, P(P_TCHG) = 50, P(P_ASPD) = 5;
         ph.shapes = 1, ph.turn = 8192, pl.here = 1, pl.raw = m == M_MINI ? 3.0f : 40.0f, playing = 1;
@@ -92,7 +101,9 @@ static int audit(void)
             int32_t lo, hi, was;
             float best = 0.0f;
             ui.page = (uint8_t)g;
-            if (g == PG_CTL || g == PG_PHONE || g == PG_MIDI || (p = knob(k)) == NONE || p == P_RESP || p == P_DIR || p == P_KEPT || (g == PG_MOUTH && p == P_VOWEL) || (g != PG_NOTES && (p == P_VOICE || p == P_SCALE || p == P_PULL || p == P_KEYS) && g != PG_SOUND && g != PG_HOME))
+            if (v == 2u && g != PG_PAINT && g != PG_WOB && g != PG_TWO && g != PG_SOUND && g != PG_CHOIR)
+                continue;
+            if (g == PG_CTL || g == PG_PHONE || g == PG_MIDI || (p = knob(k)) == NONE || p == P_PLACE || p == P_RESP || p == P_STEADY || p == P_DIR || p == P_KEPT)
                 continue;
             par_range(p, &lo, &hi), was = P(p);
             {
@@ -110,7 +121,7 @@ static int audit(void)
                 }
             }
         }
-        if (air_ == 0u) for (s = 0; s < SRC_N; s++) for (d = 1; d < D_N; d++) {     /* every movement to every job */
+        if (air_ == 0u && v < 2u) for (s = 0; s < SRC_N; s++) for (d = 1; d < D_N; d++) {     /* every movement to every job */
             const int16_t a0 = P(P_M0 + 2 * s), a1 = P(P_M0 + 2 * s + 1);
             float diff;
             int lit;

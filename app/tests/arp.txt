@@ -107,8 +107,13 @@ wait 50
 expect cents >5690
 expect cents <5710
 expect arp 0
+press ARP
+wait 560
+release ARP
+wait 40
 tap ARP
-expect page 10
+wait 40
+expect page 14
 expect p49 1
 midi BLE E0 2A 45
 midi BLE E1 00 40
@@ -485,13 +490,12 @@ midi BLE E2 00 00
 midi BLE E3 5E 00
 wait 50
 shot screen-arphome.png
-tap EDIT
-turn K3 1
-turn K3 1
-turn K3 1
+turn K2 1
+turn K2 1
+turn K2 1
 expect p7 3
 tap ARP
-expect page 10
+expect page 14
 expect p49 1
 turn K4 -1
 turn K3 5
@@ -799,7 +803,7 @@ wait 50
 expect arp >56
 expect arp <70
 tap ARP
-expect page 11
+expect page 15
 midi BLE E0 2A 45
 midi BLE E1 00 40
 midi BLE E2 00 00
@@ -977,7 +981,7 @@ midi BLE E3 3D 01
 wait 50
 shot screen-arptime.png
 tap ARP
-expect page 12
+expect page 16
 midi BLE E0 2A 45
 midi BLE E1 00 40
 midi BLE E2 00 00
@@ -1155,7 +1159,7 @@ midi BLE E3 60 01
 wait 50
 shot screen-arpmix.png
 tap ARP
-expect page 13
+expect page 17
 midi BLE E0 2A 45
 midi BLE E1 00 40
 midi BLE E2 00 00
@@ -1331,12 +1335,11 @@ midi BLE E1 00 40
 midi BLE E2 00 00
 midi BLE E3 03 02
 wait 50
-shot screen-arpair.png
 tap ARP
 expect page 21
 wait 60
 tap ARP
-expect page 10
+expect page 14
 press ARP
 midi BLE E0 2A 45
 midi BLE E1 00 40
@@ -1571,7 +1574,10 @@ midi BLE E2 00 00
 midi BLE E3 31 02
 wait 50
 expect arp 0
-tap ARP
+press ARP
+wait 560
+release ARP
+wait 40
 expect p49 1
 midi BLE E0 2A 45
 midi BLE E1 00 40

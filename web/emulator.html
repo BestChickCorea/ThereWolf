@@ -26,6 +26,7 @@ h1 { font-size: 52px; margin: 0; }
 .tools button[aria-pressed="true"] { border-color: var(--go); background: var(--go); color: var(--on-go); }
 #stage { position: relative; width: 100%; }
 /* ---- the device, drawn after the FM-1's own layout ---- */
+#dev, #dev *, #air, #paint { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 #dev { position: relative; transform-origin: 0 0; border-radius: 30px; user-select: none; -webkit-user-select: none; touch-action: none;
   background: linear-gradient(175deg, var(--body), var(--body2)); box-shadow: 0 1px 0 #ffffff80 inset, 0 -2px 0 #00000014 inset, 0 22px 44px #0000003a, 0 3px 8px #00000030; }
 .brand { position: absolute; left: 440px; top: 302px; width: 120px; text-align: center; color: var(--print); font: 800 15px/1 system-ui, sans-serif; letter-spacing: .06em; }
@@ -71,6 +72,8 @@ h1 { font-size: 52px; margin: 0; }
 .note { position: absolute; color: #9aa0a8; font: 700 9px/1 system-ui, sans-serif; letter-spacing: .1em; }
 /* ---- the phone pad ---- */
 .air { margin-top: 20px; }
+#paint { display: block; width: 100%; height: 240px; background: #2a0915; border: 4px solid var(--gold); border-radius: 26px 4px 26px 4px; touch-action: none; cursor: crosshair; }
+[hidden] { display: none !important; }
 .air h2 { font-size: 34px; margin: 0; }
 .air .row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .air .row p { margin: 0; color: var(--dim); flex: 1 1 300px; }
@@ -114,6 +117,7 @@ footer { margin-top: 28px; color: var(--dim); font-size: 16px; border-top: 1px s
   </header>
   <div id="stage"><div id="dev" role="application" aria-label="An FM-1 running ThereWolf"></div></div>
   </div>
+  <div class="in air" id="paintBox" hidden><div class="row"><h2>Draw</h2><p>Draw the wave here, from left to right. You hear it as you draw.</p></div><canvas id="paint" aria-label="Draw the wave here, from left to right"></canvas></div>
   <div class="in air">
     <div class="row"><h2 id="air-h">The air</h2><p id="airSay">Press here and move up for higher, down for lower.</p>
       <div class="ways" role="group" aria-label="How to play"><button type="button" data-m="0" aria-pressed="true">Wand</button><button type="button" data-m="1" aria-pressed="false">Hand</button><button type="button" data-m="2" aria-pressed="false">Mini</button></div>
@@ -134,12 +138,12 @@ footer { margin-top: 28px; color: var(--dim); font-size: 16px; border-top: 1px s
     <section><h2>Then try</h2><ul>
       <li><b>CHOIR</b>: turn PRESETS to MOON CHOIR or TIDE. Press one key, then raise your hand in the air: it sings a whole chord.</li>
       <li>In Hand, set <b>Sideways</b> to open and close, and the choir’s vowel follows.</li>
-      <li><b>SEQ</b>: starts the drums. KNOB 1 goes from a bare kick to very busy. Press again for each drum’s own pattern, and hold SEQ to stop.</li>
-      <li><b>Shake</b>, while you hold a note over drums or an arpeggio: the pattern goes wild. SEQ four times has its page.</li>
+      <li><b>Hold SEQ</b> for the drums, and hold it again to stop. A tap turns its pages: KNOB 1 on the first goes from a bare kick to very busy.</li>
+      <li><b>Shake</b>, while you hold a note over drums or an arpeggio: the pattern goes wild. SEQ three times has its page.</li>
       <li><b>SLEEPWALK</b>, the last of the PRESETS, is a tune that rewrites itself.</li>
       <li><b>FINGERS</b>: press ENV twice and turn KNOB 1. Then Fist, 1 to 4 and Open let in the choir’s notes. KNOB 2 gives <b>Pinch</b> a job: hold, or freeze.</li>
-      <li><b>EDIT</b>: turn KNOB 3 for a scale, then KNOB 4 to pull the notes towards it.</li>
-      <li><b>ARP</b>: starts an arpeggio on your hand’s note. KNOB 1 is its pattern. Hold ARP to stop it.</li>
+      <li><b>HOME</b>: turn KNOB 2 for a scale, then KNOB 3 to pull the notes towards it.</li>
+      <li><b>Hold ARP</b> for an arpeggio on your hand’s note, and hold it again to stop. Tap it for its pages.</li><li><b>Hold GLO</b> for large print, for as long as you hold it.</li>
       <li><b>FX</b>: turn up space, then shimmer.</li>
       <li><b>ALGORITHM</b> for the voice, <b>SELECT</b> for the key, <b>OCT</b> for higher and lower.</li>
       <li>The keys play too, up to four at once.</li></ul></section>
@@ -307,6 +311,10 @@ const capEls = WHITE.map((k, w) => el('div', 'cap2', keyX(k), (N ? [728, 946][w 
 
 function fit() { const w = $('stage').clientWidth; scale = Math.min(1, w / DW); dev.style.transform = `scale(${scale})`; $('stage').style.height = (DH * scale) + 'px'; }
 window.addEventListener('resize', fit); fit();
+/* a long press on a phone opens no menu, selects nothing and doesn't cut the press off: on every part you can hold */
+const HOLDS = '#dev, #air, #paint', PRESSED = '.key, .btn, .knob';
+document.addEventListener('contextmenu', e => { if (e.target.closest?.(HOLDS)) e.preventDefault(); });
+document.addEventListener('touchstart', e => { if (e.cancelable && e.target.closest?.(PRESSED)) e.preventDefault(); }, { passive: false });
 
 /* ---- the firmware, on the audio thread: fm1-base's emulator protocol (web/emu/worklet.js), kept small ---- */
 const ENGINE = `
@@ -363,7 +371,7 @@ class Fm1Engine {
   }
   publish() {
     const ex = this.ex, msg = { type: 'frame', lit: ex.web_lit_buttons() >>> 0, litKeys: ex.web_lit_keys() >>> 0, dim: ex.web_dim_buttons() >>> 0, dimKeys: ex.web_dim_keys() >>> 0, mode: ex.tw_mode() };
-    const transfer = [];
+    const transfer = []; const pw = ex.tw_paint(); if (pw || this.pw) msg.paint = { p: pw, w: Array.from({ length: pw ? 64 : 0 }, (_, i) => ex.tw_wave(i)) }; this.pw = pw;
     const said = ex.web_said_len();
     if (said) { msg.said = new Uint8Array(this.mem.buffer, ex.web_said_buf(), said).slice(); ex.web_said_clear(); transfer.push(msg.said.buffer); }
     const blits = ex.web_blits();
@@ -405,7 +413,7 @@ function onEngine(d) {
   if (d.type === 'midiout') { midiOut(d.d); return; }
   if (d.type === 'frame') {
     if (d.fb) blit(d.fb);
-    lights(d); air.mode(d.mode);
+    lights(d); air.mode(d.mode); if (d.paint) painted(d.paint);
     if (d.said) heard(d.said);
     if (d.store) for (const [o, bytes] of Object.entries(d.store)) store.set(KEYPFX + 'obj' + o, toB64(bytes));
   }
@@ -512,6 +520,17 @@ window.addEventListener('blur', () => { for (let i = 0; i < 14; i++) setBtn(i, f
 { const letter = {}; Object.entries(KEYMAP).forEach(([c, i]) => letter[i] = c === 'Semicolon' ? ';' : c === 'Quote' ? "'" : c === 'BracketLeft' ? '[' : c.slice(3));
   keyEls.forEach((k, i) => { if (letter[i]) { const s = document.createElement('span'); s.className = 'cap'; s.textContent = letter[i]; s.setAttribute('aria-hidden', 'true'); k.appendChild(s); } }); }
 
+/* ---- PAINT: the page's own drawing pad plays the phone's (web/paint.js, docs/PROTOCOL.md) ---- */
+/*PAINT*/
+const msg3 = (st, a, b) => (st >> 4 | st << 8 | a << 16 | b << 24) >>> 0;
+const paint = PAINT.pad($('paint'), { begin: () => send({ type: 'phone', p: [msg3(0xB0, 108, 1)] }), points: () => send({ type: 'phone', p: paint.take(64).map(([i, v]) => msg3(0xA0, i, v)) }), end: () => send({ type: 'phone', p: [msg3(0xB0, 108, 0)] }) });
+function painted({ p, w }) {
+  const cv = $('paint'); $('paintBox').hidden = !p;
+  if (p && cv.width !== Math.round(cv.clientWidth * 2)) { cv.width = Math.round(cv.clientWidth * 2); cv.height = Math.round(cv.clientHeight * 2); paint.draw(); }
+  if (p !== paint.place) paint.show(p);
+  if (!p || paint.pen) return;
+  let was = 0; w.forEach((v, i) => { was += Math.abs(paint.wave[i] - v) > 1; paint.set(i, v); }); if (was) paint.draw();
+}
 /* ---- MIDI OUT, as the FM-1's over USB: to the port chosen beside the MIDI button. (window.__midi: a test listens) ---- */
 let midiPort = null; const midiOn = new Set();
 function midiOut(d) {
@@ -545,8 +564,8 @@ $('foot').append(' ' + BUILD);
 /* ---- the air: the pointer is the phone (web/wand.html's messages, tilt or hand) or a hand over the keys (MINI) ---- */
 const air = (() => {
   const box = $('air'), thing = $('thing'), say = $('airText');
-  const TELL = ['Press here and move up for higher, down for lower.', 'Press here: your hand over the phone. Up is higher.', 'Press here: your hand over the FM-1’s keys, up to 5 cm. Up is higher.'];
-  let x = .5, y = .5, down = false, hold = false, m = 0, told = -1, n = 0, powered = false, want = -1, t0 = 0, busy = 0, slide = false, side = 0, open = 1, shape = 6, shk = -1e9;                   /* side: what sideways is in HAND: 0 roll, 1 slide, 2 opening it */
+  const TELL = ['Press here and move up for higher, down for lower.', 'Press here: your hand over the phone. Up is higher.', 'Press here: your hand over the FM-1’s keys, up to 5 cm. Up is higher.'], SLIDE = 'Press low down here, on the keys, and draw sideways: from the left end to the middle is higher.';
+  let x = .5, y = .5, down = false, hold = false, m = 0, told = -1, n = 0, powered = false, want = -1, t0 = 0, busy = 0, slide = false, side = 0, open = 1, shape = 6, shk = -1e9, strip = false;                   /* side: what sideways is in HAND: 0 roll, 1 slide, 2 opening it */
   $('rings').innerHTML = Array.from({ length: 9 }, (_, i) => `<circle cx="500" cy="330" r="${60 + i * 58}" fill="none" stroke="#d9a441" stroke-width="${i % 3 ? 1.2 : 3}" opacity=".55"/>`).join('');
   const PHONE = '<rect x="-84" y="-17" width="168" height="34" rx="12" fill="#3a0d1e" stroke="#d9a441" stroke-width="4"/><path d="M-60 0H46" stroke="#f8ead0" stroke-width="4" stroke-linecap="round"/><circle cx="64" cy="0" r="6" fill="#f8ead0"/>';
   const HAND = '<path fill="#f8ead0" d="M-92 6C-60 -14 -30 -20 4 -20C44 -20 84 -14 98 -6C104 0 98 8 90 8L40 6C66 10 84 14 82 22C80 28 70 28 40 22C10 22 -20 24 -40 22C-60 22 -80 18 -92 16Z"/>';
@@ -565,7 +584,7 @@ const air = (() => {
   function tick() {
     if (!powered) return;
     const v = val(), p = [];
-    if (m === 2) { send({ type: 'hand', mm: on() ? Math.round(v) : -1 }); return; }
+    if (m === 2) { send({ type: 'hand', mm: on() ? Math.round(v) + 1000 * Math.round(x * 1000) : -1 }); return; }
     send({ type: 'hand', mm: -1 });
     if (told !== m) { p.push(pkt(0xB0, 102, m)); told = m; }
     p.push(pkt(0xB0, 64, on() ? 0 : 127), pkt(on() ? 0x90 : 0x80, 60, on() ? 127 : 0), ...(m === 1 ? [pkt(0xB0, 105, shape)] : []), bend(5, x * 16383), bend(6, y * 16383));
@@ -596,7 +615,11 @@ const air = (() => {
   draw();
   return {
     on() { powered = true; },
-    mode(v) {                                /* the firmware's own mode: SEL there, or the three buttons here (which press SEL) */
+    mode(d) {                                /* (+ 8: MINI's SLIDE) */
+      const v = d & 3, s = d > 7; if (s !== strip) { strip = s; if (v === m) $('airSay').textContent = s ? SLIDE : TELL[m]; }
+      this.set(v); if (strip && v === 2 && $('airSay').textContent !== SLIDE) $('airSay').textContent = SLIDE;
+    },
+    set(v) {                                 /* the firmware's own mode: SEL there, or the three buttons here (which press SEL) */
       if (v !== m) { m = v; if (m < 2) told = m === told ? m : -1; $('airSay').textContent = TELL[m]; document.querySelectorAll('.ways button[data-m]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === m)); draw(); }
       if (want === m) want = -1;
       if (want >= 0 && performance.now() - busy > 220) { busy = performance.now(); setBtn(1, true); setTimeout(() => setBtn(1, false), 60); }

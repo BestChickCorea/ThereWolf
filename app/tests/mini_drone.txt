@@ -1,0 +1,25 @@
+# MINI, the drone 0.8.2 had: a hand on the keys, some of them pressed, and taken away. With TW_USB and tests/data/keys_usb.txt: at 0 cm from 16 s, gone at 28
+wait 900
+tap SEL
+tap SEL
+expect mode 2
+wait 16500
+expect level 100
+wait 1000
+expect level 100
+key 12 down
+wait 200
+key 12 up
+wait 60
+key 14 down
+wait 200
+key 14 up
+wait 100
+expect level 0
+wait 900
+expect level 100
+wait 12000
+expect level 0
+wait 1000
+expect level 0
+expect field 1

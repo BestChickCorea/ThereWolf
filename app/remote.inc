@@ -9,8 +9,20 @@ static struct {
     uint8_t hand;
     __typeof__(set) keep;
 } tst;
+#ifdef PLAT_HOST
+static int sim_ant;
+#ifdef PLAT_WEB
+#define UNSEEN 0u                         /* (the browser version is kinder: SEL works there with a click) */
+#else
+#define UNSEEN (sim_ant == 3 ? 3u : 0u)
+#endif
+static uint32_t in_btn(void) { return (plat_buttons() & ~UNSEEN) | (tst.on ? tst.btn : 0u); }     /* (FX and SEL are on row PA8: not seen while it listens) */
+#define DEAD_KEYS (sim_ant ? 0xFFE00u : 0u)   /* row PA7's eleven, while it is the antenna: as on the FM-1 */
+#else
 static uint32_t in_btn(void) { return plat_buttons() | (tst.on ? tst.btn : 0u); }
-static uint32_t in_keys(void) { return plat_keys() | (tst.on ? tst.keys : 0u); }
+#define DEAD_KEYS 0u                     /* (the FM-1 sees to it itself) */
+#endif
+static uint32_t in_keys(void) { return (plat_keys() & ~DEAD_KEYS) | (tst.on ? tst.keys : 0u); }
 static int32_t in_enc(int k)
 {
     int32_t e = plat_enc(k);
@@ -64,7 +76,7 @@ static int from_computer(const uint8_t *q, uint32_t n)   /* q: the command and w
     const air_ctl_t *ct = &ctl[ctl_i];
     uint32_t i;
     int32_t lo, hi;
-    if (c < 0x10u || c > 0x1Du || (c > 0x12u && c != 0x14u && c != 0x19u && c != 0x1Au && !tst.on && c != 0x1Bu && c != 0x1Cu))
+    if (c < 0x10u || c > 0x1Eu || (c > 0x12u && c != 0x14u && c != 0x19u && c != 0x1Au && !tst.on && c != 0x1Bu && c != 0x1Cu))
         return 0;
     begin(c | 0x40u);
     switch (c) {
@@ -101,6 +113,14 @@ static int from_computer(const uint8_t *q, uint32_t n)   /* q: the command and w
         for (i = 0; i < 4u; i++)
             t_box(i);
         ps(advice() ? advice() : "");
+        break;
+    case 0x1E:                           /* PAINT, as the phone draws: pairs of a point and its height; 127 1 the pen down, 127 0 up */
+        for (i = 1; i + 1u < n; i += 2u)
+            if (q[i] == 127u)
+                pt.down = q[i + 1u] != 0u, pt.t = plat_ms() | 1u;
+            else
+                paint_point(q[i], q[i + 1u]);
+        i = (uint32_t)paint_page(), p1(i), p1(i ? (uint32_t)P(P_SH0 + i - 1u) : 0u), pf(i ? shape_at(i - 1u, 0.0f) : 0.0f), pf(i ? shape_at(i - 1u, 0.5f) : 0.0f), pf(pt.now), p1((uint32_t)painting());
         break;
     case 0x1D: tst_midi = a != 0u, p1(tst_midi), p2(mo_count & 16383u); break;
     case 0x1A: for (i = 0; i < SRC_N; i++) pf(pl.src[i]); break;

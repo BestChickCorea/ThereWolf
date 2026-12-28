@@ -3,15 +3,16 @@
 // comes of each read back. The FM-1 keeps a copy of everything set and puts it back.
 import { frame } from './protocol.mjs';
 const B = { FX: 0, SEL: 1, ENV: 2, LFO: 3, EDIT: 4, GLO: 5, HOME: 6, SAVE: 7, ARP: 8, SEQ: 9, PLAY: 10, REC: 11, DOWN: 12, UP: 13 }, E = { SELECT: 0, ALGORITHM: 1, PRESETS: 2, K1: 3 };
-const PAGES = ['PLAY', 'SOUND', 'NOTES', 'GLIDE', 'REACH', 'FADE', 'VIBRATO', 'MOD MATRIX', 'ECHO + SPACE', 'PHONE + SCREEN', 'ARPEGGIO', 'ARP TIME', 'ARP MIX', 'ARP AIR', 'CHOIR', 'PUNCH', 'MOUTH', 'FINGERS', 'DRUMS', 'DRUM PATTERN', 'DRUM TIME', 'TURING', 'SHAKE', 'MIDI OUT'];
-const [CTL, MODE] = [7, ['WAND', 'HAND', 'MINI']];
-const P = { VOICE: 0, BRIGHT: 1, VOWEL: 2, RANGE: 4, KEY: 5, OCT: 6, SCALE: 7, PULL: 8, BY: 13, VMODE: 14, VOLW: 18, VOLH: 19, FALL: 21, ECHO: 22, SPACE: 24, SHIM: 25, M0: 27, APAT: 49, ASPD: 50, AOCT: 52, ATMP: 53, ALEV: 57, PRINT: 62, COLOR: 63, PUNCH: 64, CCHD: 65, CSPR: 66, CHOLD: 67, SIZE: 68, WHISP: 69, BLEND: 70, FING: 71, PINCH: 72, DRON: 73, BUSY: 74, DLEV: 75, D0: 79, TCHG: 91, TLOOP: 92, WILD: 93, THROW: 94, SHWHAT: 95, KEPT: 96, MOUT: 97, MCH: 98, MOWN: 99, MSOLO: 100 };
+const PAGES = ['PLAY', 'SOUND', 'TWO SOUNDS', 'CHOIR', 'PAINT', 'GLIDE', 'REACH', 'FADE', 'FINGERS', 'VIBRATO', 'MOD MATRIX', 'WOBBLE', 'ECHO + SPACE', 'DRIVE + PUNCH', 'ARPEGGIO', 'ARP FEEL', 'ARP MIX', 'TURING', 'DRUMS', 'DRUM PATTERN', 'SHAKE', 'TIME', 'PHONE + SCREEN', 'MIDI OUT'];
+const OF = { HOME: [0, 1, 2, 3, 4], EDIT: [5, 6], ENV: [7, 8], LFO: [9, 10, 11], FX: [12, 13], ARP: [14, 15, 16, 17, 21], SEQ: [18, 19, 20, 21], GLO: [22, 23] };   // (the pages of each button, in turn; TIME is of two)
+const [CTL, MODE] = [10, ['WAND', 'HAND', 'MINI']];
+const P = { VOICE: 0, BRIGHT: 1, VOWEL: 2, RANGE: 4, KEY: 5, OCT: 6, SCALE: 7, PULL: 8, BY: 13, VMODE: 14, VOLW: 18, VOLH: 19, FALL: 21, ECHO: 22, SPACE: 24, SHIM: 25, M0: 27, APAT: 49, ASPD: 50, AOCT: 52, ATMP: 53, ALEV: 57, PRINT: 62, COLOR: 63, PUNCH: 64, CCHD: 65, CSPR: 66, CHOLD: 67, SIZE: 68, WHISP: 69, BLEND: 70, FING: 71, PINCH: 72, DRON: 73, BUSY: 74, DLEV: 75, D0: 79, TCHG: 91, TLOOP: 92, WILD: 93, THROW: 94, SHWHAT: 95, KEPT: 96, MOUT: 97, MCH: 98, MOWN: 99, MSOLO: 100, PLACE: 101, SH0: 102, WTO: 107, WDEP: 108, WTIME: 109, V2: 110, V2TO: 111, V2LV: 112, V2BR: 113, STEADY: 114, MOTION: 115, HOLD: 116 };
 const SRC = ['MAIN', 'ROLL', 'PHONE NEAR', 'THUMB ACROSS', 'THUMB UP', 'SHAKE', 'HAND OPEN', 'HAND SLIDE', 'KEYS HAND'], JOB = ['NOTHING', 'VOLUME', 'BRIGHT', 'VOWEL', 'VIBRATO', 'BEND', 'ECHO', 'SPACE', 'SHIMMER', 'ARP SPEED', 'ARP LENGTH', 'SIZE', 'WHISPER', 'BUSY', 'CHANGE', 'WILD'];
-const VOICES = ['SINE', 'VALVE', 'STRINGS', 'SINGER', 'GLASS', 'REED'], SOUNDS = 13;
+const VOICES = ['SINE', 'VALVE', 'STRINGS', 'SINGER', 'GLASS', 'REED', 'PAINTED', 'BELLS', 'PLUCK', 'ANALOG', 'WAVES', 'FM', 'ORGAN', 'SCANNED', 'SWARM', 'WIND'], SOUNDS = 21;
 const lo14 = v => { v = Math.max(0, Math.min(16383, Math.round(v))); return [v & 127, v >> 7]; };
 
 export class Tester {
-  constructor(link) { this.l = link; this.ans = new Map(); this.n = 0; const was = link.heard.bind(link); this.was = was; link.heard = d => { if (d[0] < 0xF0) { this.midi?.push(d); return; } if (d[4] >= 0x50 && d[4] <= 0x5D && d[1] === 0x7D && d[2] === 0x54) this.ans.set(d[4], d.slice(5, -1)); else was(d); }; }
+  constructor(link) { this.l = link; this.ans = new Map(); this.n = 0; const was = link.heard.bind(link); this.was = was; link.heard = d => { if (d[0] < 0xF0) { this.midi?.push(d); return; } if (d[4] >= 0x50 && d[4] <= 0x5E && d[1] === 0x7D && d[2] === 0x54) this.ans.set(d[4], d.slice(5, -1)); else was(d); }; }
   done() { delete this.l.heard; }
   async ask(cmd, ...b) {
     for (let k = 0; k < 4; k++) {
@@ -49,22 +50,25 @@ export async function checkEverything(link, say = () => {}) {
     if (!st0.playing) await t.tap(B.PLAY);
     await t.set(P.APAT, 0);
     await part('Buttons and pages', async () => {
-      for (const [b, ps] of [[B.HOME, [0, 1, 14, 16]], [B.EDIT, [2, 3, 4]], [B.ENV, [5, 17]], [B.LFO, [6, 7]], [B.FX, [8, 15]], [B.GLO, [9, 23]]]) { await t.tap(b); for (let k = 0; k < 5 && (await t.state()).page !== ps[0]; k++) await t.tap(b); for (let k = 0; k < ps.length + 1; k++) { const s = await t.state(), w = ps[k % ps.length]; ok(s.page === w, `${Object.keys(B)[b]} press ${k + 1}: page ${PAGES[s.page]}, not ${PAGES[w]}`); await t.tap(b); } }
-      const p0 = (await t.dump())[P.PRINT]; await t.press(B.GLO); await link.wait(1700); await t.press(); ok((await t.dump())[P.PRINT] !== p0, 'holding GLO does not change the print'); await t.set(P.PRINT, p0);
+      await t.set(P.HOLD, 1); await t.set(P.APAT, 0); await t.set(P.DRON, 0);
+      for (const [name, ps] of Object.entries(OF)) { const b = B[name]; await t.tap(b); for (let k = 0; k < 7 && (await t.state()).page !== ps[0]; k++) await t.tap(b); for (let k = 0; k < ps.length + 1; k++) { const s = await t.state(), w = ps[k % ps.length]; ok(s.page === w, `${name} press ${k + 1}: page ${PAGES[s.page]}, not ${PAGES[w]}`); await t.tap(b); } }
+      { const p0 = (await t.dump())[P.PRINT], g = (await t.state()).page; await t.press(B.GLO); await link.wait(700); await t.press(); ok((await t.dump())[P.PRINT] === p0 && (await t.state()).page === g, 'holding GLO for a look in large print changes the page or the setting'); }
       const o = (await t.dump())[P.OCT]; await t.tap(B.UP); await t.tap(B.DOWN); ok((await t.dump())[P.OCT] === o, 'OCT+ then OCT- does not come back');
       await t.tap(B.PLAY); ok(!(await t.state()).playing, 'PLAY does not stop'); await t.tap(B.PLAY); ok((await t.state()).playing, 'PLAY does not start');
-      await t.tap(B.ARP); ok((await t.dump())[P.APAT] > 0 && (await t.state()).page === 10, 'ARP does not start the arpeggio on its page');
-      for (const w of [11, 12, 13, 21, 10]) { await t.tap(B.ARP); ok((await t.state()).page === w, `ARP again does not reach ${PAGES[w]}`); }
-      await t.press(B.ARP); await link.wait(800); await t.press(); ok((await t.dump())[P.APAT] === 0, 'holding ARP does not stop it');
-      await t.set(P.DRON, 0); await t.tap(B.SEQ); ok((await t.dump())[P.DRON] === 1 && (await t.state()).page === 18, 'SEQ does not start the drums on their page'); for (const w of [19, 20, 22, 18]) { await t.tap(B.SEQ); ok((await t.state()).page === w, `SEQ again does not reach ${PAGES[w]}`); } await t.press(B.SEQ); await link.wait(800); await t.press(); ok((await t.dump())[P.DRON] === 0, 'holding SEQ does not stop the drums');
+      ok((await t.dump())[P.APAT] === 0 && (await t.dump())[P.DRON] === 0, 'a tap on ARP or SEQ starts something');
+      for (const [b, p, name] of [[B.ARP, P.APAT, 'ARP'], [B.SEQ, P.DRON, 'SEQ']]) for (const want of [true, false]) {
+        const g = (await t.state()).page; await t.press(b); await link.wait(700); ok((await t.dump())[p] > 0 === want, `holding ${name} does not ${want ? 'start' : 'stop'} it`); await t.press();
+        ok((await t.dump())[p] > 0 === want && (await t.state()).page === g, `letting go of ${name} does something too`); await t.tap(b); ok((await t.dump())[p] > 0 === want, `a tap on ${name} ${want ? 'stops' : 'starts'} it`);
+      }
+      await t.set(P.HOLD, 2); await t.press(B.ARP); await link.wait(700); await t.press(); ok((await t.dump())[P.APAT] === 0, 'HOLDING, LONG: 0.7 s counts already'); await t.press(B.ARP); await link.wait(1300); await t.press(); ok((await t.dump())[P.APAT] > 0, 'HOLDING, LONG: 1.3 s does not count'); await t.set(P.APAT, 0); await t.set(P.HOLD, 1);
       const m0 = (await t.state()).mode; for (let k = 1; k <= 3; k++) { await t.tap(B.SEL); ok((await t.state()).mode === (m0 + k) % 3, 'SEL does not reach ' + MODE[(m0 + k) % 3]); }
       await t.tap(B.SAVE); ok((await t.state()).test, 'SAVE ended the test');
     });
     for (const m of [0, 1, 2]) await part(`Every knob on every page, ${MODE[m]}`, async () => {
       await t.mode(m); await t.set(P.BY, 0);
       for (let pg = 0; pg < PAGES.length; pg++) {
-        if (pg === 10) await t.set(P.APAT, 1); if (pg === 18) await t.set(P.DRON, 1); if (pg === 22) await t.set(P.WILD, 60);
-        const btn = [B.HOME, B.HOME, B.EDIT, B.EDIT, B.EDIT, B.ENV, B.LFO, B.LFO, B.FX, B.GLO, B.ARP, B.ARP, B.ARP, B.ARP, B.HOME, B.FX, B.HOME, B.ENV, B.SEQ, B.SEQ, B.SEQ, B.ARP, B.SEQ, B.GLO][pg];
+        if (pg === 14) await t.set(P.APAT, 1); if (pg === 18) await t.set(P.DRON, 1); if (pg === 20) await t.set(P.WILD, 60);
+        const btn = B[Object.keys(OF).find(k => OF[k].includes(pg))];
         for (let k = 0; k < 6 && (await t.state()).page !== pg; k++) await t.tap(btn);
         const s = await t.boxes(); if (!ok(s.page === pg, `${PAGES[pg]} can't be reached`)) continue;
         for (let k = 0; k < 4; k++) {
@@ -99,16 +103,22 @@ export async function checkEverything(link, say = () => {}) {
     await part('Left and right alike', async () => {
       for (const m of [0, 1]) { await t.mode(m); await t.set(P.APAT, 0); await t.set(P.SPACE, 35); for (let s = 0; s < 9; s++) await t.set(P.M0 + 2 * s + 1, 0); await t.set(P.M0 + 2, 7); await t.set(P.M0 + 3, 40); const k = m ? 'turn' : 'roll', g = []; for (const v of m ? [-60, 0, 60] : [-90, 0, 90]) { await t.hold({ [k]: v }, 500); g.push((await t.live()).space); } ok(g[0] < 0.04 && Math.abs(g[1] - 0.35) < 0.04 && Math.abs(g[2] - 0.75) < 0.04, `${MODE[m]} roll to SPACE: ${g.map(x => x.toFixed(2)).join(', ')}`); }
     });
+    await part('A steady hand', async () => {
+      await t.mode(0); for (const [i, v] of [[P.APAT, 0], [P.BY, 0], [P.SCALE, 0]]) await t.set(i, v); const spread = async () => { await t.hold({ tilt: 8 }, 900); let lo = 999, hi = 0; for (let k = 0; k < 16; k++) { await t.hold({ tilt: 8 + (k & 1 ? 2 : -2) }, 80); const n = (await t.state()).note; lo = Math.min(lo, n); hi = Math.max(hi, n); } return hi - lo; };
+      await t.set(P.STEADY, 0); const a = await spread(); await t.set(P.STEADY, 60); const b = await spread(); ok(a > 0.4 && b < 0.1, `a trembling hand strays ${a.toFixed(2)} keys, and ${b.toFixed(2)} with STEADY HAND`);
+      const ends = async () => { const g = []; for (const v of [-60, 80]) { await t.hold({ tilt: v }, 1200); g.push((await t.state()).note); } return g; }, w = await ends(); await t.set(P.STEADY, 0); const g = await ends(); ok(g[1] - g[0] > 11 && Math.abs(w[0] - g[0]) < 0.2 && Math.abs(w[1] - g[1]) < 0.2, `STEADY HAND keeps it from its ends: ${w.map(x => x.toFixed(1))}, not ${g.map(x => x.toFixed(1))}`);
+    });
     await part('The keys play the notes', async () => {
       await t.mode(0); await t.set(P.BY, 1); await t.set(P.M0 + 16, 1); await t.set(P.M0 + 17, 60); await link.wait(200);
       let s = await t.state(); ok(s.keys, 'NOTES BY does not take'); ok(!s.field, 'KEYS HAND silences eleven keys while the keys play the notes');
       await t.set(P.M0 + 17, 0); await t.set(P.APAT, 1); await t.set(P.ATMP, 180); await t.keys(7); await link.wait(500); s = await t.state(); const a = await t.live(); ok(s.level > 0.9 && a.arp > 0, 'the arpeggio does not play from a key'); const n0 = s.note; await t.tap(B.UP); await t.keys(7); await link.wait(200); ok(Math.abs((await t.state()).note - n0 - 12) < 0.1, 'OCT+ does not move the keys'); await t.tap(B.DOWN); await t.keys(); await link.wait(300); ok((await t.state()).level < 0.05, 'the arpeggio goes on with the key let go');
-      await t.mode(2); s = await t.state(); ok(!s.keys && s.field, 'MINI is not played by height'); await t.set(P.BY, 0); await t.set(P.APAT, 0);
+      await t.mode(2); s = await t.state(); ok(!s.keys && s.field, 'SLIDE does not listen'); await t.set(P.APAT, 0); await link.wait(2600); ok((await t.state()).level < 0.05, 'SLIDE sounds with no hand on the keys');
+      await t.set(P.BY, 0); await link.wait(200); ok((await t.state()).field, 'MINI is not played by height');
     });
     for (const m of [0, 1]) await part(`${MODE[m]} sings a chord (CHOIR), in every voice`, async () => {
       await t.mode(m); for (const [i, v] of [[P.APAT, 0], [P.SCALE, 2], [P.KEY, 0], [P.VOLW, 0], [P.VOLH, 0], [P.CCHD, 1], [P.CHOLD, 1]]) await t.set(i, v); for (let s = 0; s < 9; s++) await t.set(P.M0 + 2 * s + 1, 0);
       await t.set(P.BY, 2); await t.hold({ away: 1 }, 1200); await t.keys(7); await link.wait(120); await t.keys(); let q = await t.live(); ok(q.chord === 4, `one key makes ${q.chord} notes, not 4`); ok((await t.state()).level < 0.05, 'the chord sounds with no hand');
-      for (let v = 0; v < 6; v++) { await t.set(P.VOICE, v); await t.hold({ away: 0 }, 500); ok((await t.state()).level > 0.9, `${VOICES[v]}: the hand does not bring the chord in`); }
+      for (let v = 0; v < VOICES.length; v++) { await t.set(P.VOICE, v); await t.hold({ away: 0 }, 500); ok((await t.state()).level > 0.9, `${VOICES[v]}: the hand does not bring the chord in`); }
       await t.hold({ away: 1 }, 1200); ok((await t.state()).level < 0.05, 'the chord sounds on with the hand gone'); await t.keys(0, 4, 9); await link.wait(120); await t.keys(); q = await t.live(); ok(q.chord === 3, `three keys make ${q.chord} notes, not 3`);
       await t.set(P.BY, 0); await t.hold({ away: 0 }, 200);
     });
@@ -133,6 +143,15 @@ export async function checkEverything(link, say = () => {}) {
       await t.press(B.SEQ); await t.press(B.SEQ, B.REC); await t.press(B.SEQ); await t.press(); await link.wait(100); q = await t.live(); ok(q.thrown === 10 && q.drums >= 0, `SEQ held and REC: throw ${q.thrown}`);
       await t.set(P.DRON, 0); await t.set(P.WILD, 0);
     });
+    await part('Paint and wobble', async () => {
+      const draw = async (...b) => { const d = await t.ask(0x1E, ...b); return { place: d[0], kind: d[1], start: (d[2] - 64) / 63, middle: (d[3] - 64) / 63, wobble: (d[4] - 64) / 63, on: !!d[5] }; }, to = async (b, page) => { for (let k = 0; k < 8 && (await t.state()).page !== page; k++) await t.tap(b); };
+      await t.mode(0); for (const [i, v] of [[P.APAT, 0], [P.BY, 0], [P.DRON, 0], [P.VOICE, 0], [P.PLACE, 0], [P.SH0, 1], [P.VOWEL, 0], [P.WTO, 0], [P.M0 + 2, 0]]) await t.set(i, v); await t.hold({ away: 1 }, 900);
+      await to(B.HOME, 4); let q = await draw(); ok(q.place === 1 && q.kind === 1, `PAINT opens on place ${q.place}, shape ${q.kind}`);
+      await draw(127, 1); for (let i = 0; i < 64; i += 8) await draw(...Array.from({ length: 8 }, (_, k) => [i + k, Math.round(4 + (i + k) * 1.9)]).flat()); await link.wait(300); q = await draw(); const s = await t.state(); ok(q.kind === 0 && q.start < -0.8 && Math.abs(q.middle) < 0.12, `a drawn ramp: shape ${q.kind}, ${q.start.toFixed(2)} to ${q.middle.toFixed(2)}`); ok((await t.dump())[P.VOICE] === 6, 'drawing does not choose PAINTED'); ok(s.level > 0.9 && q.on, 'a drawing is not heard with no hand'); await draw(127, 0); await link.wait(1900); ok((await t.state()).level < 0.1, 'it sounds on after the drawing');
+      const c = []; await t.hold({ away: 0, tilt: 10 }, 300); for (const v of [0, 50, 100]) { await t.set(P.VOWEL, v); await t.hold({}, 400); const z = await t.state(); ok(z.level > 0.9, 'PAINTED is silent'); c.push(z.cpu); } info.push(`      engine with PAINTED: ${c.join(', ')}%`);
+      await to(B.LFO, 11); for (const [i, v] of [[P.SH0 + 4, 3], [P.WTO, 2], [P.WDEP, 100], [P.WTIME, 3], [P.ATMP, 60]]) await t.set(i, v); let lo = 9, hi = -9, bl = 9, bh = -9; for (let k = 0; k < 30; k++) { await t.hold({}, 90); const w = (await draw()).wobble, b = (await t.live()).bright; lo = Math.min(lo, w); hi = Math.max(hi, w); bl = Math.min(bl, b); bh = Math.max(bh, b); } ok(lo < -0.9 && hi > 0.9 && bh - bl > 0.8, `the wobble goes ${lo.toFixed(2)} to ${hi.toFixed(2)}, and BRIGHT ${bl.toFixed(2)} to ${bh.toFixed(2)}`);
+      await t.set(P.WTO, 0); await t.set(P.VOWEL, 0);
+    });
     await part('MIDI OUT', async () => {
       const heard = () => { const on = new Set(); let odd = 0, starts = 0; for (const [s, a, v] of t.midi) { const k = s >> 4, id = (s & 15) << 8 | a; if (k === 9 && v) { odd += on.has(id); on.add(id); starts++; } else if (k === 8 || k === 9) odd += !on.delete(id); } return { on: on.size, odd, starts, ch: [...on].map(x => (x >> 8) + 1).join(' ') }; }, count = async on => { const d = await t.ask(0x1D, on); return d[1] | d[2] << 7; };
       await t.mode(1); for (const [i, v] of [[P.APAT, 0], [P.BY, 0], [P.DRON, 0], [P.MCH, 3], [P.MOWN, 0], [P.MSOLO, 0]]) await t.set(i, v); await t.hold({ away: 1 }, 700); t.midi = []; await count(1);
@@ -144,13 +163,19 @@ export async function checkEverything(link, say = () => {}) {
       await t.hold({ away: 0 }, 300); await t.set(P.MOUT, 0); await link.wait(100); const c = await count(1); await t.hold({ cm: 30 }, 400); ok(await count(1) === c, 'it goes on with MIDI OUT off'); if (!link.simulated) { const h = heard(); ok(!h.on && !h.odd, `switched off, ${h.on} notes are left on`); info.push(`      MIDI OUT: ${h.starts} notes and ${t.midi.length} messages came to this computer.`); }
       await count(0); t.midi = null; await t.hold({ away: 0, cm: 46 }, 200);
     });
+    await part('Two sounds', async () => {
+      await t.mode(1); for (const [i, v] of [[P.APAT, 0], [P.BY, 0], [P.DRON, 0], [P.VOICE, 1], [P.SCALE, 11], [P.PULL, 100], [P.WTO, 0], [P.V2, 0], [P.V2LV, 100]]) await t.set(i, v); const c = [];
+      for (let v = 0; v <= VOICES.length; v++) { await t.set(P.V2, v); for (let to = 0; to < 3; to++) { await t.set(P.V2TO, to); await t.set(P.APAT, to === 1 ? 1 : 0); if (to === 2) await t.keys(0, 4); await t.hold({ away: 0, cm: 40 + 6 * to }, 180); const z = await t.state(); ok(z.level > 0.9, `VALVE with ${VOICES[v - 1] ?? 'nothing'}: silent`); if (!to) c.push(z.cpu); if (to === 2) await t.keys(); } }
+      await t.set(P.APAT, 0); await t.set(P.V2, 0); await t.set(P.V2TO, 0); info.push(`      engine, VALVE alone ${c[0]}%, and with ${VOICES.map((x, i) => `${x} ${c[i + 1]}`).join(', ')}%`);
+    });
     await part('Every sound', async () => {
       await t.mode(0); await t.turn(E.PRESETS, -1); for (let k = 0; k < SOUNDS + 1 && (await t.state()).sound; k++) await t.turn(E.PRESETS, -1);
-      const c = []; for (let k = 0; k < SOUNDS; k++) { const s = await t.state(); ok(s.sound === k, `PRESETS: at ${s.sound}, not ${k}`); await t.hold({ tilt: 10 }, 700); const z = await t.state(); ok(z.level > 0.9 || k > 6 && k < 10 || k > 9 && k < 12 && z.level < 0.05 || k === 12, `sound ${k + 1} is silent`); c.push(z.cpu); await t.turn(E.PRESETS, 1); } await t.set(P.BY, 0); info.push(`      engine per sound: ${c.join(', ')}%`);
+      const c = []; for (let k = 0; k < SOUNDS; k++) { const s = await t.state(); ok(s.sound === k, `PRESETS: at ${s.sound}, not ${k}`); await t.hold({ tilt: 10 }, 700); const z = await t.state(); ok(z.level > 0.9 || k > 6 && k < 10 || [10, 11, 18, 19].includes(k) && z.level < 0.05 || k === 12 || k === 15, `sound ${k + 1} is silent`); c.push(z.cpu); await t.turn(E.PRESETS, 1); } await t.set(P.BY, 0); info.push(`      engine per sound: ${c.join(', ')}%`);
     });
     await part('The hardest work', async () => {
       await t.mode(1); const c = [];
-      for (let v = 0; v < 6; v++) { for (const [i, x] of [[P.BY, 0], [P.VOICE, v], [P.BRIGHT, 80], [3, 50], [P.ECHO, 80], [P.SPACE, 90], [P.SHIM, 80], [P.APAT, 6], [P.ASPD, 5], [P.AOCT, 3], [P.ATMP, 240], [P.ALEV, 100], [58, 100], [59, 3000], [P.DRON, 1], [P.BUSY, 100], [P.DLEV, 100], [P.WILD, 100]]) await t.set(i, x); await t.keys(0, 5, 9, 14); await t.hold({ cm: 60, open: 1 }, 1400); let m = 0; for (let k = 0; k < 4; k++) { await t.keys(0, 5, 9, 14); await t.hold({}, 300); m = Math.max(m, (await t.state()).cpu); } c.push(m); ok(m < 90, `${VOICES[v]} with everything on takes ${m}% of the FM-1`); }
+      for (let v = 0; v < VOICES.length; v++) { for (const [i, x] of [[P.BY, 0], [P.VOICE, v], [P.BRIGHT, 80], [3, 50], [P.ECHO, 80], [P.SPACE, 90], [P.SHIM, 80], [P.APAT, 6], [P.ASPD, 5], [P.AOCT, 3], [P.ATMP, 240], [P.ALEV, 100], [58, 100], [59, 3000], [P.DRON, 1], [P.BUSY, 100], [P.DLEV, 100], [P.WILD, 100]]) await t.set(i, x); await t.keys(0, 5, 9, 14); await t.hold({ cm: 60, open: 1 }, 1400); let m = 0; for (let k = 0; k < 4; k++) { await t.keys(0, 5, 9, 14); await t.hold({}, 300); m = Math.max(m, (await t.state()).cpu); } c.push(m); ok(m < 90, `${VOICES[v]} with everything on takes ${m}% of the FM-1`); }
+      { for (const [i, x] of [[P.VOICE, 2], [P.V2, 14], [P.V2TO, 0], [P.V2LV, 100], [P.CCHD, 2], [P.BY, 2]]) await t.set(i, x); let m = 0; await t.keys(0, 5, 9, 14); for (let k = 0; k < 6; k++) { await t.keys(0, 5, 9, 14); await t.hold({}, 300); m = Math.max(m, (await t.state()).cpu); } ok(m < 90, `a choir of STRINGS and SWARM with everything on takes ${m}%`); info.push(`      a choir of STRINGS and SWARM together, with all of that: ${m}%`); await t.set(P.BY, 0); await t.set(P.V2, 0); }
       await t.keys(); info.push(`      engine with four keys, a full arpeggio, the drums at their busiest and every effect: ${VOICES.map((x, i) => `${x} ${c[i]}%`).join(', ')}`);
     });
   } finally {

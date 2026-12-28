@@ -12,6 +12,17 @@ CC 102 the page's mode (0 WAND, 1 HAND), CC 104 teach (0 the lowest note, 1 the 
 From the FM-1, on channel 16: CC 103 "I am 0.1 or later" (until CC 102 comes), CC 102 its SEL switched. A page that hasn't heard 103 sends HAND dressed as
 WAND, for the measuring build.
 
+# PAINT (from 0.8.0)
+
+The FM-1 to the phone, channel 16: CC 109 which wave is drawn (1 to 4 a tone, 5 the wobble, 0 the page is closed), then the wave as it is, `AF` point (0 to 63) height
+(0 to 127, 64 the middle); CC 110 its REC is held (1) or not. From the phone, channel 1: CC 108 1 a stroke begins, `A0` point height for each point drawn, four to a
+packet, CC 108 0 it is over. A page from before 0.8 ignores it all.
+
+# READ THE FM-1 (from 0.8.2)
+
+The phone, channel 1: CC 111 1 it wants the screen's words from now on, 2 all of this page now, 0 no more. The FM-1, channel 16, only while asked: `EE` a b, two letters
+of ASCII at a time; 1 1 begins a text (and drops one half sent), a 0 in either place ends it. At most 8 letters every 15 ms.
+
 # MIDI OUT (from 0.7.0)
 
 Over USB, off until GLO's second page turns it on. Notes: a new one goes on before the last goes off, so a mono synth slides. ONE CHANNEL: every voice on the
@@ -25,11 +36,14 @@ The measuring build's `01`, `02` and `40` below, with only the antenna's rounds 
 plays back the 48 s test kept by GLO's REC, faster than it was made: 14544 rounds, 8 s each at nothing near, 3, 2, 1, 0 cm, nothing near; the first 3 s of each are
 marked 126, on the way there. The USB flag is the test's own. Any other source: the rounds as they come (nothing if MINI or KEYS HAND isn't on).
 
+From 0.8.3 (22), source 6 (TWO ROWS): while it captures, rows PA7 and PA8 both listen and nothing plays. Each round is PA7's 11 readings summed, then PA8's 10
+(columns 1 to 10) summed, as they are: not + 8192, though `decode` takes 8192 off all the same. `tools/two_rows.mjs` uses it; `docs/MEASUREMENTS.md` has what was found.
+
 # Testing it over USB (from 0.3.0, build 9)
 
 Frames `F0 7D 54 57 <cmd> … F7`, answered by the same with cmd + 40 (hex). `app/remote.inc` has them all; `tools/therewolf-mcp/check.mjs` uses them. `10 1` starts a test: the
 settings are copied. `10 0`, or 5 s of silence, puts them back. In a test: `13` sets a value, `15` holds buttons, `16` turns a knob, `17` holds keys, `18` is a made-up phone's
-pose (the real one is not listened to). SAVE does nothing. Any time: `11` the state, `12` every value, `14` one parameter, `19` the screen, `1C` a movement, `1D 1` lets MIDI OUT speak in a test, and counts its messages.
+pose (the real one is not listened to). SAVE does nothing. Any time: `11` the state, `12` every value, `14` one parameter, `19` the screen, `1C` a movement, `1D 1` lets MIDI OUT speak in a test, and counts its messages, `1E` draws.
 
 # The measuring build's readings over USB
 

@@ -55,6 +55,8 @@ tap HOME
 wait 50
 tap HOME
 wait 50
+tap HOME
+wait 50
 key 4 down
 midi BLE E0 7C 2A
 midi BLE E1 4C 59

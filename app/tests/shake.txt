@@ -109,6 +109,10 @@ midi BLE E3 15 00
 wait 50
 expect p94 1
 expect wild 0
+press SEQ
+wait 560
+release SEQ
+wait 40
 tap SEQ
 wait 100
 midi BLE E0 0D 47
@@ -450,12 +454,14 @@ tap SEQ
 wait 50
 tap SEQ
 wait 50
-tap SEQ
 wait 1900
 turn K1 4
 wait 100
 expect wild 70
-tap ARP
+press ARP
+wait 560
+release ARP
+wait 40
 wait 60
 tap SEQ
 wait 50
