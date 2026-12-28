@@ -200,6 +200,8 @@ static float et = 15000.0f, elp, e_in;
 static AIR_POOL float dl[4][DN], ap[2][1024], sh[4096];
 static uint32_t dw;
 static float dlp[4], shp, r_mix, s_mix;
+static float fz, fz_in;                  /* the freeze: how frozen, and what still flows in */
+static uint32_t fz_t;                    /* frames since it began */
 static const uint32_t DL[4] = {2129, 2647, 3203, 3881}, AP[2] = {347, 911};
 LOOP int16_t s16(float x) { x = fm_clampf(x, -1.0f, 1.0f) * 32000.0f; return (int16_t)(int32_t)x; }
 
@@ -469,6 +471,7 @@ void air_hush(void)
         sh[i] = 0.0f;
     for (i = 0; i < STEP; i++)
         wl[i] = wr[i] = 0.0f;
+    fz = fz_in = 0.0f, fz_t = 0;
     c_env = 0.0f, c_gain = lim = l_need = 1.0f;
 }
 
@@ -513,6 +516,10 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
         const float dg = 1.0f + 7.0f * c->drive * c->drive, dk = 1.0f / (1.0f + 1.6f * c->drive);
         const float e1 = c->echo, tt = fm_clampf(c->echo_s, 0.04f, 0.70f) * AIR_SR, fb = 0.25f + 0.45f * c->echo;
         const float dec = 0.72f + 0.25f * fm_sqrtf(fm_clampf(c->space, 0.0f, 1.0f)), sm = c->space * 0.75f, shg = 0.7f * (1.02f - dec);
+        /* the freeze: what sounds now flows into the space for a third of a second, whatever SPACE is set to; then nothing more goes in and nothing
+         * is lost: the lines go round for ever. What you play on goes over it. Let go, it dies away as the space does */
+        const float fz_to = c->freeze ? fz_t < 11000u ? 0.55f : 1.0f : 0.0f, fi_to = c->freeze ? fz_t < 14000u ? 0.50f : 0.0f : 0.0f;
+        fz_t = c->freeze ? fz_t + (fz_t < 1000000u ? n : 0u) : 0u;
         for (i = 0; i < n; i++) {
             float x = l[i], a, b, eL, eR, w, d[4], in, s1, s2, f;
             uint32_t j;
@@ -543,7 +550,8 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
                 g1 = 1.0f - fm_fabsf(w - 1024.0f) * (1.0f / 1024.0f), g2 = 1.0f - g1;
                 s1 = sh[(dw - 2050u + (uint32_t)w) & 4095u] * g1 + sh[(dw - 2050u + (uint32_t)p2) & 4095u] * g2;
             }
-            in = in * r_mix * 0.5f + soft(s1) * s_mix * shg;   /* (soft: whatever is asked, it can't run away) */
+            fz += (fz_to - fz) * 0.0006f, fz_in += (fi_to - fz_in) * 0.0006f;
+            in = in * ((1.0f - fz) * r_mix + fz_in) * 0.5f + (1.0f - fz) * soft(s1) * s_mix * shg;   /* (soft: whatever is asked, it can't run away) */
             for (k = 0; k < 2u; k++) {
                 const float z = ap[k][(dw - AP[k]) & 1023u], q = in - 0.6f * z;
                 ap[k][dw & 1023u] = q;
@@ -553,6 +561,7 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
                 const float z = dl[k][(dw - DL[k]) & (DN - 1u)];
                 dlp[k] += 0.42f * (z - dlp[k]);
                 d[k] = dlp[k] * dec;
+                d[k] += fz * (z - d[k]);
             }
             a = d[0] + d[1], b = d[0] - d[1], s1 = d[2] + d[3], s2 = d[2] - d[3];
             dl[0][dw & (DN - 1u)] = in + 0.5f * (a + s1);
@@ -561,8 +570,9 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
             dl[3][dw & (DN - 1u)] = in + 0.5f * (b - s2);
             sh[dw & 4095u] = 0.5f * (d[0] + d[2]);
             dw++;
-            l[i] = 0.82f * (x + 0.8f * eL + 0.9f * (d[0] + d[2]));
-            r[i] = 0.82f * (x + 0.8f * eR + 0.9f * (d[1] + d[3]));
+            w = 0.9f - 0.36f * fz;           /* (frozen, a little under what is played over it) */
+            l[i] = 0.82f * (x + 0.8f * eL + w * (d[0] + d[2]));
+            r[i] = 0.82f * (x + 0.8f * eR + w * (d[1] + d[3]));
         }
     }
     for (i = 0; i + STEP <= n; i += STEP)

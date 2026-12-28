@@ -74,6 +74,7 @@ h1 { font-size: 52px; margin: 0; }
 .air h2 { font-size: 34px; margin: 0; }
 .air .row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .air .row p { margin: 0; color: var(--dim); flex: 1 1 300px; }
+#shapes{flex-wrap:wrap;max-width:100%}#shapes button{padding-left:12px;padding-right:12px;min-width:44px}#shapes[hidden]{display:none}
 .ways { display: flex; gap: 6px; }
 #sideBtn[hidden] { display: none !important; }
 .ways button, #sideBtn, #holdBtn { font: 700 18px/1 "Alegreya Sans", system-ui, sans-serif; padding: 13px 18px; border: 2px solid var(--line); background: none; color: var(--ink); cursor: pointer; border-radius: 16px 3px 16px 3px; }
@@ -116,7 +117,7 @@ footer { margin-top: 28px; color: var(--dim); font-size: 16px; border-top: 1px s
   <div class="in air">
     <div class="row"><h2 id="air-h">The air</h2><p id="airSay">Press here and move up for higher, down for lower.</p>
       <div class="ways" role="group" aria-label="How to play"><button type="button" data-m="0" aria-pressed="true">Wand</button><button type="button" data-m="1" aria-pressed="false">Hand</button><button type="button" data-m="2" aria-pressed="false">Mini</button></div>
-      <button type="button" id="sideBtn" hidden>Sideways: roll</button><button type="button" id="holdBtn" aria-pressed="false">Keep it there</button></div>
+      <button type="button" id="sideBtn" hidden>Sideways: roll</button><span id="shapes" class="ways" role="group" aria-label="Fingers" hidden><button type="button" data-s="1">Fist</button><button type="button" data-s="2">1</button><button type="button" data-s="3">2</button><button type="button" data-s="4">3</button><button type="button" data-s="5">4</button><button type="button" data-s="6" aria-pressed="true">Open</button><button type="button" data-s="7">Pinch</button></span><button type="button" id="holdBtn" aria-pressed="false">Keep it there</button></div>
     <div id="air" tabindex="0" role="slider" aria-label="The air: up and down arrows move, Space holds or lets go" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><svg viewBox="0 0 1000 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g id="rings"></g><g id="thing"></g></svg><b id="airText">Press and hold here</b></div>
   </div>
   <div class="in">
@@ -133,6 +134,7 @@ footer { margin-top: 28px; color: var(--dim); font-size: 16px; border-top: 1px s
     <section><h2>Then try</h2><ul>
       <li><b>CHOIR</b>: turn PRESETS to the end, for MOON CHOIR or TIDE. Press one key, then raise your hand in the air: it sings a whole chord.</li>
       <li>In Hand, set <b>Sideways</b> to open and close, and the choir’s vowel follows.</li>
+      <li><b>FINGERS</b>: press ENV twice and turn KNOB 1. Then Fist, 1 to 4 and Open let in the choir’s notes. KNOB 2 gives <b>Pinch</b> a job: hold, or freeze.</li>
       <li><b>EDIT</b>: turn KNOB 3 for a scale, then KNOB 4 to pull the notes towards it.</li>
       <li><b>ARP</b>: starts an arpeggio on your hand’s note. KNOB 1 is its pattern. Hold ARP to stop it.</li>
       <li><b>FX</b>: turn up space, then shimmer.</li>
@@ -530,7 +532,7 @@ $('foot').append(' ' + BUILD);
 const air = (() => {
   const box = $('air'), thing = $('thing'), say = $('airText');
   const TELL = ['Press here and move up for higher, down for lower.', 'Press here: your hand over the phone. Up is higher.', 'Press here: your hand over the FM-1’s keys, up to 5 cm. Up is higher.'];
-  let x = .5, y = .5, down = false, hold = false, m = 0, told = -1, n = 0, powered = false, want = -1, t0 = 0, busy = 0, slide = false, side = 0, open = 1;                   /* side: what sideways is in HAND: 0 roll, 1 slide, 2 opening it */
+  let x = .5, y = .5, down = false, hold = false, m = 0, told = -1, n = 0, powered = false, want = -1, t0 = 0, busy = 0, slide = false, side = 0, open = 1, shape = 6;                   /* side: what sideways is in HAND: 0 roll, 1 slide, 2 opening it */
   $('rings').innerHTML = Array.from({ length: 9 }, (_, i) => `<circle cx="500" cy="330" r="${60 + i * 58}" fill="none" stroke="#d9a441" stroke-width="${i % 3 ? 1.2 : 3}" opacity=".55"/>`).join('');
   const PHONE = '<rect x="-84" y="-17" width="168" height="34" rx="12" fill="#3a0d1e" stroke="#d9a441" stroke-width="4"/><path d="M-60 0H46" stroke="#f8ead0" stroke-width="4" stroke-linecap="round"/><circle cx="64" cy="0" r="6" fill="#f8ead0"/>';
   const HAND = '<path fill="#f8ead0" d="M-92 6C-60 -14 -30 -20 4 -20C44 -20 84 -14 98 -6C104 0 98 8 90 8L40 6C66 10 84 14 82 22C80 28 70 28 40 22C10 22 -20 24 -40 22C-60 22 -80 18 -92 16Z"/>';
@@ -538,7 +540,7 @@ const air = (() => {
   const val = () => m === 0 ? y * 115 - 50 : m === 1 ? 14 + y * 66 : y * 70;
   const on = () => down || hold;
   function draw() {
-    const v = val(), lit = on(); $('sideBtn').hidden = m !== 1; if (side === 2) open = x;
+    const v = val(), lit = on(); $('sideBtn').hidden = $('shapes').hidden = m !== 1; if (side === 2) open = x;
     box.classList.toggle('on', down);
     thing.innerHTML = m === 0 ? `<g transform="translate(${300 + x * 400} 165) rotate(${-v})" opacity="${lit ? 1 : .55}">${PHONE}</g>`
       : `<g transform="translate(500 286) ">${m === 1 ? PHONE : KEYS}</g><g transform="translate(${m === 1 && !slide ? 500 : 350 + x * 300} ${232 - y * 190}) rotate(${m === 1 && !side ? (x - .5) * 130 : 0}) scale(${m === 1 ? .45 + .55 * open : 1} ${m === 1 ? 1.7 - .7 * open : 1})" opacity="${lit ? 1 : .55}">${HAND}</g>`;
@@ -552,7 +554,7 @@ const air = (() => {
     if (m === 2) { send({ type: 'hand', mm: on() ? Math.round(v) : -1 }); return; }
     send({ type: 'hand', mm: -1 });
     if (told !== m) { p.push(pkt(0xB0, 102, m)); told = m; }
-    p.push(pkt(0xB0, 64, on() ? 0 : 127), pkt(on() ? 0x90 : 0x80, 60, on() ? 127 : 0), bend(5, x * 16383), bend(6, y * 16383));
+    p.push(pkt(0xB0, 64, on() ? 0 : 127), pkt(on() ? 0x90 : 0x80, 60, on() ? 127 : 0), ...(m === 1 ? [pkt(0xB0, 105, shape)] : []), bend(5, x * 16383), bend(6, y * 16383));
     if (m === 0) p.push(bend(0, (v + 90) / 180 * 16383), bend(1, ((x - .5) * 120 + 180) / 360 * 16383), bend(2, 0));
     else p.push(bend(7, 8192), bend(8, side ? 8192 : 8192 + (x - .5) * 12000), bend(0, v * 100), bend(1, open * 16383), bend(2, slide ? x * 16383 : 8192));
     p.push(bend(3, n = (n + 1) & 16383)); send({ type: 'phone', p });
@@ -572,12 +574,15 @@ const air = (() => {
     else if (e.key === ' ') { power(); if (!e.repeat) keep(!hold); } else return;
     e.preventDefault(); e.stopPropagation();
   });
-  document.querySelectorAll('.ways button').forEach(b => b.addEventListener('click', () => { power(); want = +b.dataset.m; }));
+  const WIDE = [1, 0, .25, .5, .75, .9, 1, .35], shapeSay = () => $('shapes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.s === shape)));
+  /* (a pinch springs back to what it was: the hand opens again, and it goes on being held) */
+  $('shapes').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { power(); const was = shape; shape = +b.dataset.s; if (side !== 2) open = WIDE[shape]; shapeSay(); draw(); if (shape === 7) setTimeout(() => { if (shape === 7) { shape = was === 7 ? 6 : was; if (side !== 2) open = WIDE[shape]; shapeSay(); draw(); } }, 450); }));
+  document.querySelectorAll('.ways button[data-m]').forEach(b => b.addEventListener('click', () => { power(); want = +b.dataset.m; }));
   draw();
   return {
     on() { powered = true; },
     mode(v) {                                /* the firmware's own mode: SEL there, or the three buttons here (which press SEL) */
-      if (v !== m) { m = v; if (m < 2) told = m === told ? m : -1; $('airSay').textContent = TELL[m]; document.querySelectorAll('.ways button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === m)); draw(); }
+      if (v !== m) { m = v; if (m < 2) told = m === told ? m : -1; $('airSay').textContent = TELL[m]; document.querySelectorAll('.ways button[data-m]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === m)); draw(); }
       if (want === m) want = -1;
       if (want >= 0 && performance.now() - busy > 220) { busy = performance.now(); setBtn(1, true); setTimeout(() => setBtn(1, false), 60); }
     },

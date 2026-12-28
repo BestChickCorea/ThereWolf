@@ -89,7 +89,7 @@ def main():
         html = one(html, page, mark, val)
     built = datetime.datetime.now(datetime.timezone.utc).strftime("%-d %b %Y, %H:%M UTC")
     box = (f'<div class="fwbox" role="note" aria-label="The firmware in this page"><p class="fwname">{NAME} {version}</p>'
-           f'<p>An air theremin, played with an Android phone as a wand, a bare hand over its camera, or a hand close over the keys. New in 0.3: an arpeggiator that follows your hand, in your scale, with a clock from outside, tap tempo and rhythms; clearer screens, and large print when you want it. New in 0.4: CHOIR, where the keys hold a chord and your hand sings it. It has been tested and played on one FM-1. This version starts with its own settings, not the ones you saved before.</p>'
+           f'<p>An air theremin, played with an Android phone as a wand, a bare hand over its camera, or a hand close over the keys. New in 0.3: an arpeggiator that follows your hand, in your scale, with a clock from outside, tap tempo and rhythms; clearer screens, and large print when you want it. New in 0.4: CHOIR, where the keys hold a chord and your hand sings it. 0.4.0 has been tested and played on one FM-1. New in 0.4.1: fingers, pinch and freeze, which have run in the simulator, and not yet on an FM-1. This version starts with its own settings, not the ones you saved before.</p>'
            f'<p class="small">Built {built}. Identity {product}, {len(raw):,} bytes, SHA-256 <code>{hashlib.sha256(raw).hexdigest()[:16]}</code>…</p></div>')
     html = one(html, page, f"<h1>Install {NAME}</h1>", f"<h1>Install {NAME}</h1>\n  {box}")
     html = one(html, page, "</style>", """  .fwbox { border: 2px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin: 0 0 20px; }

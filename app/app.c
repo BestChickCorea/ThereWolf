@@ -41,6 +41,7 @@ static void end_set(int hi, float v)
 static volatile struct {
     uint32_t t, n;                       /* the last pose: when, and how many */
     uint16_t main, roll, third, tx, ty, vel, turn;   /* HAND's speed, 0.05 cm/s from 8192; its roll, 90 degrees a side (0: a page older than 0.3) */
+    uint8_t shape, shapes;               /* HAND's shape: 0 not known, 1 a fist, 2..5 one to four fingers, 6 open, 7 a pinch; shapes: the page tells it (from 0.4.1) */
     uint8_t thumb, away, hand, talks;    /* away: face down, or no hand seen; hand: the page is in HAND; talks: it knows 0.1 */
     int8_t teach;                        /* its buttons: 1 the lowest note, 2 the highest */
 } ph;
@@ -101,7 +102,9 @@ static void phone_msg(uint32_t pkt)      /* web/wand.html's messages: docs/PROTO
         if (d1 == 64u)
             ph.away = d2 >= 64u;
         else if (d1 == 102u)
-            ph.hand = d2 != 0u, ph.talks = 1, ph.n = 0;
+            ph.hand = d2 != 0u, ph.talks = 1, ph.n = 0, ph.shapes = 0;
+        else if (d1 == 105u)
+            ph.shape = (uint8_t)(d2 & 7u), ph.shapes = 1;
         else if (d1 == 104u)
             ph.teach = (int8_t)(d2 ? 2 : 1);
         break;
@@ -397,11 +400,53 @@ static float note_at(float x, uint32_t scale, float *on)     /* the note at plac
     return air_pull((float)(12 * (P(P_OCT) + 1) + P(P_KEY)) + x * (float)RANGE_ST[P(RANGE_P)], scale, P(P_SCALE) == SCALE_N - 1 ? 0 : P(P_KEY), PF(P_PULL), on);
 }
 /* the matrix's rows: what moves in this mode */
+static int fingers(void);
 static int src_has(uint32_t s)
 {
     static const uint16_t HAS[M_N] = {1u << SRC_MAIN | 1u << SRC_ROLL | 1u << SRC_TX | 1u << SRC_TY | 1u << SRC_SHAKE | 1u << SRC_DIST | 1u << SRC_KEYS,
                                       1u << SRC_MAIN | 1u << SRC_ROLL | 1u << SRC_OPEN | 1u << SRC_SIDE | 1u << SRC_KEYS, 1u << SRC_MAIN};
     return (HAS[set.mode] >> s & 1u) && !(s == SRC_KEYS && by_keys() && !choir());
+}
+/* the hand's shape at work: how many fingers let the chord through, and the pinch. A pinch holds everything as the hand had it, or freezes the
+ * sound in the space; the next one lets go. The hand is free in between, or gone */
+static struct {
+    float x[8], src[8][SRC_N], hx, hsrc[SRC_N], t;       /* a third of a second of where it was: a hand changes as it closes to pinch */
+    uint32_t w, t_said;
+    uint8_t n, was, held, frozen;        /* n: fingers up, 4 for an open hand */
+} hs = {.n = 4};
+static int fingers(void) { return P(P_FING) && set.mode == M_HAND; }
+static void let_go(void) { hs.held = hs.frozen = 0; }
+void app_say(const char *a, const char *b);
+static void shapes(float dt)
+{
+    uint32_t s, k;
+    const uint8_t sh = set.mode == M_HAND && pl.here ? ph.shape : 0;
+    if (set.mode != M_HAND || !P(P_PINCH))
+        let_go();
+    if (P(P_PINCH) == 1)
+        hs.frozen = 0;
+    else
+        hs.held = 0;
+    if ((hs.t += dt) >= 0.045f && pl.here && sh != 7u) {
+        hs.t = 0.0f, k = hs.w++ & 7u, hs.x[k] = pl.x;
+        for (s = 0; s < SRC_N; s++)
+            hs.src[k][s] = pl.src[s];
+    }
+    if (sh && sh != 7u && !hs.held)
+        hs.n = sh == 1u ? 0u : sh >= 5u ? 4u : (uint8_t)(sh - 1u);
+    if (sh == 7u && hs.was != 7u && P(P_PINCH)) {
+        uint8_t *f = P(P_PINCH) == 1 ? &hs.held : &hs.frozen;
+        *f ^= 1u;
+        if (hs.held) {
+            k = hs.w >= 6u ? (hs.w - 5u) & 7u : 0u;
+            hs.hx = hs.w ? hs.x[k] : pl.x;
+            for (s = 0; s < SRC_N; s++)
+                hs.hsrc[s] = hs.w ? hs.src[k][s] : pl.src[s];
+        }
+        app_say(P(P_PINCH) == 1 ? hs.held ? "HELD" : "LET GO" : hs.frozen ? "FROZEN" : "MELTING", "");
+    }
+    if (sh)                              /* (a hand that leaves pinched and comes back pinched hasn't pinched again) */
+        hs.was = sh;
 }
 static uint32_t chord_n;                 /* CHOIR's chord: its notes, low to high; the key it stands on */
 static uint8_t chord[AIR_KEYS], chord_root;
@@ -472,7 +517,9 @@ static void chord_find(uint32_t scale)
         if (s)
             slot[k] = want[best[k]];
         on = (uint8_t)(s ? on | 1u << k : on & ~(1u << k));
-        t->held[k] = s ? 0x100u | slot[k] : t->held[k] & 0x7Fu;
+        for (a = 0; a + 1u < chord_n && chord[a] != slot[k]; a++)
+            ;                            /* (its place in the chord, from below: the first finger lets in the lowest) */
+        t->held[k] = s ? (fingers() && a >= hs.n ? 0u : 0x100u) | slot[k] : t->held[k] & 0x7Fu;
     }
 }
 static float mods[D_N];
@@ -493,7 +540,19 @@ static void notes(float dt)
     const int32_t low = 12 * (P(P_OCT) + 1) + P(P_KEY);
     uint32_t s, scale = P(P_SCALE) == SCALE_N - 1 ? (uint32_t)held_scale() : AIR_SCALE[P(P_SCALE)], w = !ctl_i;
     air_ctl_t *c = &ctl[w];
-    float x = pl.x, n, vib, vol = 1.0f, gate;
+    float x, n, vib, vol = 1.0f, gate, real[SRC_N], real_x;
+    int here;
+    shapes(dt);
+    real_x = pl.x;
+    for (s = 0; s < SRC_N; s++)
+        real[s] = pl.src[s];
+    if (hs.held) {                         /* a pinch holds it: all is as it was, whatever the hand does now */
+        pl.x = hs.hx;
+        for (s = 0; s < SRC_N; s++)
+            pl.src[s] = hs.hsrc[s];
+    }
+    here = pl.here || pl.low || hs.held;
+    x = pl.x;
     n = note_at(x, scale, &pl.on_note);
     pl.speed += (fm_fabsf(by_keys() ? (x - pl.x_was) * 24.0f : n - pl.note) / dt - pl.speed) * (dt / (dt + 0.08f));
     pl.still = pl.speed < 3.0f ? pl.still + dt : 0.0f;
@@ -507,6 +566,8 @@ static void notes(float dt)
             continue;
         if (s == SRC_MAIN && !pl.t_here)
             continue;                    /* (no hand or phone yet: the keys play as if it had no job) */
+        if (s == SRC_OPEN && d == D_VOL && fingers() && choir())
+            continue;                    /* (the fingers do that) */
         if (d == D_VOL) {                /* volume is taken away, never added: all of it at 1, or at 0 when the amount is negative */
             const float u = two_way(s) && !same_way(s) ? 0.5f + 0.5f * v : v;
             vol *= 1.0f - fm_fabsf(a) * (a > 0.0f ? 1.0f - u : u);
@@ -518,7 +579,7 @@ static void notes(float dt)
         }
     }
     s = (uint32_t)(set.mode == M_WAND ? P(P_VOLW) : P(P_VOLH));
-    gate = set.mode == M_MINI ? fm_clampf((pl.raw - (on_usb() ? 0.45f : 0.4f)) * 2.3f, 0.0f, 1.0f) : s == 0u ? 1.0f : s == 2u ? pl.src[SRC_KEYS] : set.mode == M_WAND ? (float)ph.thumb : fm_clampf((pl.src[SRC_OPEN] - 0.15f) * 3.0f, 0.0f, 1.0f);
+    gate = set.mode == M_MINI ? fm_clampf((pl.raw - (on_usb() ? 0.45f : 0.4f)) * 2.3f, 0.0f, 1.0f) : s == 0u ? 1.0f : s == 2u ? pl.src[SRC_KEYS] : set.mode == M_WAND ? (float)ph.thumb : fingers() && choir() ? 1.0f : fm_clampf((pl.src[SRC_OPEN] - 0.15f) * 3.0f, 0.0f, 1.0f);
     vib = P(P_VMODE) == 1 ? 1.0f : P(P_VMODE) == 2 ? fm_clampf((pl.still - (float)P(P_VWAIT) * 0.001f) / 0.5f, 0.0f, 1.0f) : 0.0f;
     c->note = n;
     c->choir = choir(), c->punch = PF(P_PUNCH);
@@ -529,7 +590,7 @@ static void notes(float dt)
     if (by_keys() && !choir())             /* the keys play the notes: an arpeggio sounds while one is held, hand or no hand */
         c->level = playing && P(P_APAT) && keys_held ? vol * vol : 0.0f;
     else
-        c->level = playing && (pl.here || pl.low) && (!choir() || chord_n) ? gate * vol * vol : 0.0f;
+        c->level = playing && here && (!choir() || (chord_n && (!fingers() || hs.n))) ? gate * vol * vol : 0.0f;
     c->up_s = (float)P(P_GLUP) * 0.001f, c->down_s = (float)P(P_GLDN) * 0.001f;
     c->rise_s = (float)P(P_RISE) * 0.001f, c->fall_s = (float)P(P_FALL) * 0.001f;
     c->vib_st = vib * PF(P_VDEPTH) + fm_clampf(mods[D_VIB], 0.0f, 1.0f) * 1.0f;
@@ -570,6 +631,10 @@ static void notes(float dt)
             c->held[s] = k && (keys_held >> (k - 1u) & 1u) ? 0x100u | (uint32_t)key_note(k - 1u) : c->held[s] & 0x7Fu;
         ctl[!w].held[s] = c->held[s];
     }
+    c->freeze = hs.frozen;
+    pl.x = real_x;
+    for (s = 0; s < SRC_N; s++)
+        pl.src[s] = real[s];
     ctl_i = w;
 }
 
@@ -627,6 +692,7 @@ static void sound_load(uint32_t s)
     if (set.own & 1u)                    /* (CHOIR came with the last sound, and goes with it. Chosen by hand it stays) */
         set.p[P_BY] = 0;
     set.own = 0;
+    let_go();
     for (i = 0; i < 20u && SOUND[s].set[i][0] >= 0; i++)
         if (SOUND[s].set[i][0] == P_BY && P(P_BY) != 2)
             set.own = 1;
@@ -687,7 +753,7 @@ void app_init(void)
 /* ---------------------------------------------------------------------------------------- words and screens --- */
 #define NONE 255u
 typedef struct { const char *name; uint8_t btn, k[4]; } page_t;
-enum { PG_HOME, PG_SOUND, PG_NOTES, PG_GLIDE, PG_REACH, PG_FADE, PG_VIB, PG_CTL, PG_FX, PG_PHONE, PG_ARP, PG_ATIME, PG_AMIX, PG_AAIR, PG_CHOIR, PG_OUT, PG_MOUTH, PG_N };
+enum { PG_HOME, PG_SOUND, PG_NOTES, PG_GLIDE, PG_REACH, PG_FADE, PG_VIB, PG_CTL, PG_FX, PG_PHONE, PG_ARP, PG_ATIME, PG_AMIX, PG_AAIR, PG_CHOIR, PG_OUT, PG_MOUTH, PG_FING, PG_N };
 static const page_t PAGE[PG_N] = {
     {"PLAY", B_HOME, {P_VOICE, P_RANGE, P_SCALE, P_PULL}}, {"SOUND", B_HOME, {P_BRIGHT, P_VOWEL, P_DRIVE, P_KEYS}},
     {"NOTES", B_EDIT, {P_KEY, P_OCT, P_SCALE, P_PULL}}, {"GLIDE", B_EDIT, {P_GLUP, P_GLDN, P_CURVE, P_DIR}}, {"REACH", B_EDIT, {P_RESP, P_BY, NONE, NONE}},
@@ -695,6 +761,7 @@ static const page_t PAGE[PG_N] = {
     {"ECHO + SPACE", B_FX, {P_ECHO, P_ETIME, P_SPACE, P_SHIM}}, {"PHONE + SCREEN", B_GLO, {P_PRINT, P_COLOR, NONE, NONE}},
     {"ARPEGGIO", B_ARP, {P_APAT, P_ASPD, P_ACHD, P_AOCT}}, {"ARP TIME", B_ARP, {P_ATMP, P_ALEN, P_ASWG, P_ARHY}}, {"ARP MIX", B_ARP, {P_ALEV, P_ALEAD, P_ARING, P_AACC}},
     {"ARP AIR", B_ARP, {P_AAIR, NONE, NONE, NONE}}, {"CHOIR", B_HOME, {P_BY, P_CCHD, P_CSPR, P_CHOLD}}, {"PUNCH", B_FX, {P_PUNCH, NONE, NONE, NONE}}, {"MOUTH", B_HOME, {P_VOWEL, P_SIZE, P_WHISP, P_BLEND}},
+    {"FINGERS", B_ENV, {P_FING, P_PINCH, NONE, NONE}},
 };
 static struct {
     char msg[2][24];
@@ -810,6 +877,12 @@ static void pval(uint32_t p, char *t)
 /* a control turned: large, for a moment, wherever it is; and why it can't be heard now, if it can't */
 static const char *idle(uint32_t p)
 {
+    if (p == P_FING || p == P_PINCH) {
+        if (set.mode != M_HAND) return "FOR HAND ONLY";
+        if (pl.here && !ph.shapes) return "RELOAD THE PHONE'S PAGE";
+        if (p == P_FING && !choir()) return "FINGERS PLAY A CHOIR: HOME";
+    }
+    if (p == P_VOLH && P(p) == 1 && fingers() && choir()) return "YOUR FINGERS DO THAT";
     if ((p == P_CCHD || p == P_CSPR || p == P_CHOLD) && !choir()) return "KNOB 1: CHOOSE CHOIR";
     if (p == P_CSPR && !P(P_CCHD)) return "FOR ONE KEY CHORDS";
     if (choir()) {
@@ -871,6 +944,7 @@ static void mode_set(uint32_t m, int tell)
     if (m == set.mode)
         return;
     set.mode = (uint8_t)m;
+    let_go();
     ui.teach = 0;
     set_dirty = 1;
     if (tell && m != M_MINI && !testing(0))      /* (a test leaves the real phone alone) */
@@ -890,7 +964,7 @@ static void page_set(uint32_t p)
 static uint32_t chord_keys(void)         /* the chord's notes as keys, to light: a note past either end by octaves */
 {
     uint32_t i, m = 0;
-    for (i = 0; i < chord_n; i++) {
+    for (i = 0; i < chord_n && (!fingers() || i < hs.n); i++) {
         int32_t k = (int32_t)chord[i] - key_note(0);
         for (; k < 0; k += 12)
             ;
@@ -1066,6 +1140,25 @@ static void play(void)                   /* the phone or the keys to the pitch: 
 }
 void app_input_only(void) { input(); play(); }
 static uint32_t link_iv;                 /* the phone's link: 1.25 ms units between its turns */
+static void phone_tell(uint32_t now)     /* what the phone can buzz for: a new note under the wand, two for the key's own; and whether shapes count */
+{
+    static uint32_t t_tick, t_told;
+    static int32_t was = -1, told = -1;
+    const int32_t n = (int32_t)(air_note_now() + 0.5f), use = P(P_FING) | P(P_PINCH) << 1;
+    if (testing(0) || !phone_on())
+        told = -1;
+    else if (use != told && now - t_told > 300u)
+        told = use, t_told = now, to_phone(105u, (uint32_t)use);
+    if (set.mode != M_WAND || by_keys() || !P(P_SCALE) || P(P_PULL) < 50 || ctl[ctl_i].level < 0.02f) {
+        was = -1;
+        return;
+    }
+    if (n != was && now - t_tick >= 60u && fm_fabsf(air_note_now() - (float)n) < 0.3f) {
+        if (was >= 0 && !testing(0) && phone_on())
+            to_phone(106u, (n - P(P_KEY)) % 12 == 0 ? 2u : 1u);
+        was = n, t_tick = now;
+    }
+}
 static void link_fast(uint32_t now)      /* Android goes back to 30 ms once it has found the services (measured): ask again, a few times */
 {
     static uint32_t t_ask, tries;
@@ -1104,12 +1197,14 @@ static const char *advice(void)          /* what to do now, when nothing sounds 
     if (!playing) return "SOUND IS OFF: PRESS PLAY";
     if (by_keys() && !choir()) return "PLAY THE KEYS";
     if (choir() && !chord_n) return "PRESS A KEY FOR A CHORD";
+    if (hs.held) return 0;
     if (set.mode == M_MINI) return pl.cal != 0.0f ? "HANDS OFF A MOMENT" : pl.here ? 0 : "HAND CLOSE TO THE KEYS";
     if (!phone_near()) return "OPEN THE PHONE PAGE";
     if (!phone_on() || !pl.fresh) return "WAITING FOR THE PHONE";
     if (ph.talks && ph.hand != (set.mode == M_HAND)) return ph.hand ? "PHONE IS SET TO HAND" : "TAP HAND ON THE PHONE";
     if (ph.away && !pl.low) return set.mode == M_HAND ? "HOLD A HAND OVER IT" : "PHONE IS FACE DOWN";
     if (s == 2u && pl.src[SRC_KEYS] < 0.05f) return "REST A HAND ON THE KEYS";
+    if (choir() && fingers() && !hs.n) return "RAISE A FINGER";
     if (s == 1u) return set.mode == M_HAND ? "OPEN YOUR HAND" : "TOUCH THE THUMB PAD";
     return 0;
 }
@@ -1407,6 +1502,7 @@ void app_frame(void)
     test_tick();
     input();
     play();
+    phone_tell(plat_ms());
     link_fast(now);
     if (phone_on()) {          /* who we are, every 2 s until the page has said its mode */
         if (!ph.talks && (int32_t)(now - t_hi) >= 1000)
@@ -1532,6 +1628,10 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "side")) *got = (int)(pl.src[SRC_SIDE] * 100.0f);
     else if (!strcmp(what, "key0")) *got = (int)(ctl[ctl_i].held[0] & 0x7Fu);
     else if (!strcmp(what, "bykeys")) *got = by_keys();
+    else if (!strcmp(what, "fingers")) *got = hs.n;
+    else if (!strcmp(what, "held")) *got = hs.held;
+    else if (!strcmp(what, "frozen")) *got = ctl[ctl_i].freeze;
+    else if (!strcmp(what, "sings")) { *got = 0; for (p = 0; p < AIR_KEYS; p++) *got += (int)(ctl[ctl_i].held[p] >> 8 & 1u); }
     else if (!strcmp(what, "chord")) *got = (int)chord_n;
     else if (!strncmp(what, "chord", 5) && what[5] >= '0' && what[5] < '4') *got = chord[what[5] - '0'];
     else if (!strncmp(what, "voice", 5) && what[5] >= '0' && what[5] < '4') *got = (int)(ctl[ctl_i].held[what[5] - '0'] & 0x17Fu);

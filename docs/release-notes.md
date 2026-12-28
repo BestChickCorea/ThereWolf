@@ -1,5 +1,13 @@
 An air theremin for the M-VAVE FM-1. Still very new.
 
+### New in 0.4.1: fingers, pinch and freeze
+
+- **Fingers:** in HAND, with a choir, each finger you raise lets in one more note of the chord. A fist is silence, an open hand is all of it.
+- **Pinch** to hold the sound just as it is, and take your hand away: turn knobs, or change the chord. Pinch again to let go.
+- **Or pinch to freeze it:** the sound hangs in the air, and you play on over it.
+- All three are on a new page, ENV twice, and off until you turn them on.
+- **The phone buzzes** when it sees a shape you're using, and in WAND at each new note of your scale. A button turns it off. Reload the phone's page for all of this.
+
 ### New in 0.4.0: CHOIR
 
 - **Hold a chord on the keys, and your hand sings it,** with any of the six voices, in WAND, HAND and MINI. No hand, no sound. One chord melts into the next.
@@ -77,7 +85,7 @@ In the simulator, 6,462 comparisons of the sound found no lit control that does 
 
 ### Files
 
-- `therewolf-0.4.0.fwsc`: the firmware, for the installer page or M-Flasher.
+- `therewolf-0.4.1.fwsc`: the firmware, for the installer page or M-Flasher.
 - `ThereWolf.Installer.html`: the installer page with the firmware inside. It opens from disk in Chrome or Edge.
 - `licences.zip`, `compiler.txt`, `firmware.json`, `SHA256SUMS`: the licences, what built it, what firmware hubs read, and each file's hash.
 

@@ -12,7 +12,8 @@ static const char *const PAGE_SAY[PG_N] = {
     "HOLD GLO TO SWITCH LARGE PRINT ON OR OFF, FROM ANY PAGE.", "YOUR HAND CARRIES THIS CHORD. HOLD ARP TO STOP IT.",
     "HOLD ARP AND TAP PLAY FOR THE TEMPO. A MIDI CLOCK TAKES OVER.", "HOW LOUD THE ARPEGGIO IS, AND HOW ITS NOTES DIE AWAY.",
     "YOUR HAND CAN PICK THE CHORD'S NOTE, OR THE SPEED.", "HOLD A CHORD ON THE KEYS, AND YOUR HAND SINGS IT.", "LOUD SOUNDS ARE HELD BACK; TURNED UP, QUIET ONES COME FORWARD.",
-    "THE SINGER'S MOUTH. YOUR HAND CAN MOVE ALL BUT BLEND: SEE LFO, TWICE."};
+    "THE SINGER'S MOUTH. YOUR HAND CAN MOVE ALL BUT BLEND: SEE LFO, TWICE.",
+    "RAISE FINGERS OVER THE PHONE. A PINCH IS ALL FINGERTIPS TO THE THUMB, NOT A FIST."};
 static const char *const SAY_[P_N] = {
     [P_VOICE] = "WHAT MAKES THE SOUND. ALGORITHM TURNS IT TOO, ON EVERY PAGE.", [P_BRIGHT] = "HOW MANY OVERTONES YOU HEAR: DARK TO BRIGHT.", [P_VOWEL] = "THE SINGER'S MOUTH: A, E, I, O, U.",
     [P_DRIVE] = "PUSHES THE SOUND HARDER, UNTIL IT GROWLS.", [P_RANGE] = "HOW MANY NOTES FIT IN YOUR REACH. LESS IS EASIER TO PLAY.", [P_MRANGE] = "HOW MANY NOTES FIT OVER THE KEYS. LESS IS EASIER TO PLAY.",
@@ -27,6 +28,7 @@ static const char *const SAY_[P_N] = {
     [P_ATMP] = "BEATS A MINUTE. OR HOLD ARP AND TAP PLAY IN TIME.", [P_ALEN] = "SHORT AND DRY, UP TO NOTES THAT RUN TOGETHER.", [P_ASWG] = "LONG, SHORT, LONG, SHORT.", [P_ARHY] = "SOME STEPS REST. 3 OF 8 PLAYS THREE, SPREAD OUT EVENLY.",
     [P_AAIR] = "WITH THE SPEED, A KEY CHOOSES THE CHORD'S NOTE.", [P_ALEV] = "HOW LOUD THE ARPEGGIO IS.", [P_ALEAD] = "HOW MUCH OF THE GLIDING VOICE PLAYS ALONG.", [P_ARING] = "HOW LONG A NOTE RINGS AFTER IT IS LET GO.", [P_AACC] = "HOW MUCH THE FIRST NOTE OF A ROUND STANDS OUT.",
     [P_PRINT] = "LARGE SHOWS FEWER THINGS, MUCH BIGGER. HOLDING GLO DOES IT TOO.", [P_COLOR] = "THE COLOR OF THE SCREEN.",
+    [P_FING] = "EACH FINGER LETS IN A NOTE OF THE CHORD, FROM THE LOWEST. A FIST IS SILENCE.", [P_PINCH] = "PINCH, AND IT GOES ON WITHOUT YOU. PINCH AGAIN TO LET GO.",
     [P_SIZE] = "WHO SINGS: A SMALL CHILD, UP TO A GIANT. THE NOTE STAYS.", [P_WHISP] = "FROM A SUNG NOTE TO NOTHING BUT BREATH.", [P_BLEND] = "IN A CHORD, HOW DIFFERENTLY THE FOUR SINGERS HOLD THEIR MOUTHS.",
     [P_PUNCH] = "50% KEEPS LOUD SOUNDS EVEN. MORE LIFTS QUIET ONES. OFF IS AS PLAYED.", [P_CCHD] = "WHAT ONE KEY SINGS, FROM YOUR SCALE. TWO KEYS OR MORE SING THEMSELVES.",
     [P_CSPR] = "THE CHORD'S NOTES CLOSE TOGETHER, OR FAR APART.", [P_CHOLD] = "IT STAYS: LET GO OF THE KEYS, AND THE CHORD IS KEPT FOR YOUR HAND."};
@@ -61,6 +63,8 @@ static const char *dead(uint32_t s)      /* why movement s's job can't be heard 
 {
     if (s == SRC_ROLL && old_page() && P(P_M0 + 2u * s) && P(P_M0 + 2u * s + 1u))
         return "RELOAD THE PHONE'S PAGE";
+    if (s == SRC_OPEN && P(P_M0 + 2u * s) == D_VOL && P(P_M0 + 2u * s + 1u) && fingers() && choir())
+        return "YOUR FINGERS DO THAT";
     const uint32_t p = dest_p((uint32_t)P(P_M0 + 2u * s));
     return p == NONE || p == P_VDEPTH || !P(P_M0 + 2u * s + 1u) ? 0 : idle(p);     /* (a movement's vibrato is its own) */
 }
@@ -452,6 +456,20 @@ static void picture(int32_t H)
         cv_text(136, 50, &FONT_XS, c->whisper < 0.05f ? "SINGING" : c->whisper < 0.8f ? "BREATHY" : "WHISPERING", col);
         break;
     }
+    case PG_FING: {                      /* the hand as the phone sees it, and what the pinch holds */
+        static const char *const SHAPE[8] = {"", "FIST", "1 FINGER", "2 FINGERS", "3 FINGERS", "4 FINGERS", "OPEN", "PINCH"};
+        const uint32_t sh = set.mode == M_HAND && pl.here ? ph.shape : 0u, up = sh >= 2u && sh <= 5u ? sh - 1u : sh == 6u ? 4u : 0u;
+        const uint16_t c = P(P_FING) || P(P_PINCH) ? C_HI : C_GRAY;
+        cv_rect(26, 38, 46, 34, sh ? c : C_DIM);
+        for (i = 0; i < 4; i++) {
+            const int32_t h = i < (int32_t)up ? 32 : sh == 7u ? 18 : 6;
+            cv_rect(26 + i * 12, 38 - h, 10, h + 2, !sh ? C_DIM : i < (int32_t)up ? C_WHITE : c);
+        }
+        cv_rect(sh == 6u ? 6 : 14, sh == 7u ? 28 : 46, sh == 6u ? 20 : 12, sh == 7u ? 28 : 9, !sh ? C_DIM : sh == 6u ? C_WHITE : c);
+        cv_text(92, 6, text_w(&FONT_M, sh ? SHAPE[sh] : "NO HAND") <= 144 ? &FONT_M : &FONT_B, sh ? SHAPE[sh] : set.mode == M_HAND ? "NO HAND" : "FOR HAND", sh ? C_WHITE : C_GRAY);
+        cv_text(92, 40, &FONT_B, hs.held ? "HELD" : hs.frozen ? "FROZEN" : "", C_AMB);
+        break;
+    }
     case PG_OUT: {                       /* what goes in, left to right; what comes out */
         const float k_ = PF(P_PUNCH), by_ = 0.9f * fm_clampf(k_ * 1.111f, 0.0f, 1.0f), th = -1.83f - (k_ > 0.5f ? (k_ - 0.5f) * 4.0f : 0.0f);
         cv_line(8, H - 4, 132, 4, C_DIM);
@@ -604,7 +622,7 @@ static void draw_page(uint32_t part)     /* one strip a frame */
             num((int32_t)(pl.raw + (pl.raw < 0.0f ? -0.5f : 0.5f)), t), cat(t, set.mode ? " CM" : " DEG");
         cv_text(choir() ? 96 : 72, 18, &FONT_T, t, C_GRAY);
         t[0] = 0;
-        cat(t, !playing ? "SOUND OFF: PRESS PLAY" : pl.field && set.mode != M_MINI ? "11 KEYS REST" : P(P_APAT) ? "ARP ON" : set_dirty ? "NOT SAVED" : "");
+        cat(t, !playing ? "SOUND OFF: PRESS PLAY" : pl.field && set.mode != M_MINI ? "11 KEYS REST" : hs.held ? "HELD" : hs.frozen ? "FROZEN" : P(P_APAT) ? "ARP ON" : set_dirty ? "NOT SAVED" : "");
         cv_text(choir() ? 136 : 120, 18, &FONT_T, t, !playing ? C_AMB : C_GRAY);
         t[0] = 0;
         cat(t, "CPU "), num((int32_t)plat_cpu_pct(), t), cat(t, "%");

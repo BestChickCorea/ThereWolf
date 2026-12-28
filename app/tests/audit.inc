@@ -14,6 +14,7 @@ static void au_play(float *out, float *outr)      /* 2.4 s: nothing, the hand lo
     const float was = pl.x;
     air_init();
     pl.still = 0.0f, pl.note = 57.0f;
+    memset(&hs, 0, sizeof hs), hs.n = 4;
     memset(ctl, 0, sizeof ctl), ctl_i = 0;
     for (i = 0; i < AIR_KEYS; i++)
         k_slot[i] = 0;
@@ -26,6 +27,7 @@ static void au_play(float *out, float *outr)      /* 2.4 s: nothing, the hand lo
         if (choir())                     /* (one key, then another: two chords) */
             keys_held = t > 0.2f && t < 1.5f ? t < 0.7f ? 1u << 4 : t < 1.1f ? 1u << 11 : 1u << 6 : 0u;
         k_slot[0] = 5, k_slot[1] = 12;
+        ph.shapes = 1, ph.shape = t < 0.5f ? 6 : t < 0.8f ? 3 : t > 1.2f && t < 1.45f ? 7 : 5;      /* fingers; and a pinch */
         notes(256.0f / 44118.0f);
         air_render(au_l, au_r, 256u, &ctl[ctl_i]);
         for (k = 0; k < AU_N; k++, at++) {
@@ -78,7 +80,7 @@ static int audit(void)
         defaults();
         set.mode = (uint8_t)m;
         P(P_BY) = (int16_t)by, P(P_APAT) = (int16_t)(arp ? ARP_UP : 0), P(P_AAIR) = (int16_t)air_, P(P_VOICE) = v ? V_SINGER : V_SINE, P(P_SCALE) = (int16_t)(v ? 3 : 0), P(P_VMODE) = (int16_t)(v ? 2 : 0), P(P_ECHO) = (int16_t)(v ? 30 : 0), P(P_ATMP) = 180, P(P_ALEAD) = 50;
-        pl.raw = m == M_MINI ? 3.0f : 40.0f, playing = 1;
+        ph.shapes = 1, ph.turn = 8192, pl.here = 1, pl.raw = m == M_MINI ? 3.0f : 40.0f, playing = 1;
         for (s = 0; s < SRC_N; s++)
             pl.src[s] = 0.7f;
         au_state(t);

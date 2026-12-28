@@ -3,9 +3,9 @@
 // comes of each read back. The FM-1 keeps a copy of everything set and puts it back.
 import { frame } from './protocol.mjs';
 const B = { FX: 0, SEL: 1, ENV: 2, LFO: 3, EDIT: 4, GLO: 5, HOME: 6, SAVE: 7, ARP: 8, SEQ: 9, PLAY: 10, REC: 11, DOWN: 12, UP: 13 }, E = { SELECT: 0, ALGORITHM: 1, PRESETS: 2, K1: 3 };
-const PAGES = ['PLAY', 'SOUND', 'NOTES', 'GLIDE', 'REACH', 'FADE', 'VIBRATO', 'MOD MATRIX', 'ECHO + SPACE', 'PHONE + SCREEN', 'ARPEGGIO', 'ARP TIME', 'ARP MIX', 'ARP AIR', 'CHOIR', 'PUNCH', 'MOUTH'];
+const PAGES = ['PLAY', 'SOUND', 'NOTES', 'GLIDE', 'REACH', 'FADE', 'VIBRATO', 'MOD MATRIX', 'ECHO + SPACE', 'PHONE + SCREEN', 'ARPEGGIO', 'ARP TIME', 'ARP MIX', 'ARP AIR', 'CHOIR', 'PUNCH', 'MOUTH', 'FINGERS'];
 const [CTL, MODE] = [7, ['WAND', 'HAND', 'MINI']];
-const P = { VOICE: 0, BRIGHT: 1, VOWEL: 2, RANGE: 4, KEY: 5, OCT: 6, SCALE: 7, PULL: 8, BY: 13, VMODE: 14, VOLW: 18, VOLH: 19, FALL: 21, ECHO: 22, SPACE: 24, SHIM: 25, M0: 27, APAT: 49, ASPD: 50, AOCT: 52, ATMP: 53, ALEV: 57, PRINT: 62, COLOR: 63, PUNCH: 64, CCHD: 65, CSPR: 66, CHOLD: 67, SIZE: 68, WHISP: 69, BLEND: 70 };
+const P = { VOICE: 0, BRIGHT: 1, VOWEL: 2, RANGE: 4, KEY: 5, OCT: 6, SCALE: 7, PULL: 8, BY: 13, VMODE: 14, VOLW: 18, VOLH: 19, FALL: 21, ECHO: 22, SPACE: 24, SHIM: 25, M0: 27, APAT: 49, ASPD: 50, AOCT: 52, ATMP: 53, ALEV: 57, PRINT: 62, COLOR: 63, PUNCH: 64, CCHD: 65, CSPR: 66, CHOLD: 67, SIZE: 68, WHISP: 69, BLEND: 70, FING: 71, PINCH: 72 };
 const SRC = ['MAIN', 'ROLL', 'PHONE NEAR', 'THUMB ACROSS', 'THUMB UP', 'SHAKE', 'HAND OPEN', 'HAND SLIDE', 'KEYS HAND'], JOB = ['NOTHING', 'VOLUME', 'BRIGHT', 'VOWEL', 'VIBRATO', 'BEND', 'ECHO', 'SPACE', 'SHIMMER', 'ARP SPEED', 'ARP LENGTH', 'SIZE', 'WHISPER'];
 const VOICES = ['SINE', 'VALVE', 'STRINGS', 'SINGER', 'GLASS', 'REED'], SOUNDS = 12;
 const lo14 = v => { v = Math.max(0, Math.min(16383, Math.round(v))); return [v & 127, v >> 7]; };
@@ -30,12 +30,12 @@ export class Tester {
   async tap(b) { await this.press(b); await this.press(); }
   async turn(k, n) { await this.ask(0x16, k, 64 + n); await this.l.wait(60); }
   async keys(...k) { const m = k.reduce((a, x) => a | 1 << x, 0); await this.ask(0x17, ...lo14(m & 16383), ...lo14(m >> 14)); await this.l.wait(40); }
-  pose(p) { this.at = { ...this.at, ...p }; const q = this.at, d = q.mode === 1 ? [q.cm * 100, q.open * 16383, (q.slide + 1) * 8191.5, 8192 + q.turn / 90 * 8191] : [(q.tilt + 90) / 180 * 16383, (q.roll + 180) / 360 * 16383, q.shake * 100, 8192]; this.l.send(frame(0x18, ...d.flatMap(lo14), ...lo14(q.tx * 16383), ...lo14(q.ty * 16383), (q.away ? 1 : 0) | (q.thumb ? 2 : 0))); }
+  pose(p) { this.at = { ...this.at, ...p }; const q = this.at, d = q.mode === 1 ? [q.cm * 100, q.open * 16383, (q.slide + 1) * 8191.5, 8192 + q.turn / 90 * 8191] : [(q.tilt + 90) / 180 * 16383, (q.roll + 180) / 360 * 16383, q.shake * 100, 8192]; this.l.send(frame(0x18, ...d.flatMap(lo14), ...lo14(q.tx * 16383), ...lo14(q.ty * 16383), (q.away ? 1 : 0) | (q.thumb ? 2 : 0) | (q.shape ?? 0) << 2)); }
   async hold(p, ms = 500) { this.at = { ...this.at, ...p }; for (let k = 0; k < ms; k += 40) { this.pose({}); await this.l.wait(40); } }
-  async live() { const d = await this.ask(0x1B), f = i => (d[i] - 64) / 63; return { bright: f(0), vowel: f(1), echo: f(2), space: f(3), shimmer: f(4), vib: f(5), bend: f(6) * 12, keys: f(7), len: f(8) * 2, step: d[9] | d[10] << 7, arp: d[11], size: (d[12] - 64) / 63, whisper: (d[13] - 64) / 63, chord: d[14] }; }
+  async live() { const d = await this.ask(0x1B), f = i => (d[i] - 64) / 63; return { bright: f(0), vowel: f(1), echo: f(2), space: f(3), shimmer: f(4), vib: f(5), bend: f(6) * 12, keys: f(7), len: f(8) * 2, step: d[9] | d[10] << 7, arp: d[11], size: (d[12] - 64) / 63, whisper: (d[13] - 64) / 63, chord: d[14], fingers: d[15] & 7, held: !!(d[15] & 8), frozen: !!(d[15] & 16) }; }
   async moves() { const d = await this.ask(0x1A); return d.map(v => (v - 64) / 63); }
   async boxes() { const d = await this.ask(0x19); const page = d[0]; let i = 1, s = ''; for (; d[i]; i++) s += String.fromCharCode(d[i]); i++; const out = []; for (let k = 0; k < 4; k++) { const p = d[i++], t = []; for (let j = 0; j < 3; j++) { let u = ''; for (; d[i]; i++) u += String.fromCharCode(d[i]); i++; t.push(u); } out.push({ p, name: t[0], value: t[1], why: t[2] }); } return { page, name: s, boxes: out }; }
-  async mode(m) { for (let k = 0; k < 3 && (await this.state()).mode !== m; k++) await this.tap(B.SEL); if ((await this.state()).mode !== m) throw new Error('SEL did not reach ' + MODE[m]); this.at = { mode: m, tilt: 0, roll: 0, shake: 0, tx: 0.5, ty: 0.5, thumb: 0, away: 0, cm: 46, open: 1, slide: 0, turn: 0 }; }
+  async mode(m) { for (let k = 0; k < 3 && (await this.state()).mode !== m; k++) await this.tap(B.SEL); if ((await this.state()).mode !== m) throw new Error('SEL did not reach ' + MODE[m]); this.at = { mode: m, tilt: 0, roll: 0, shake: 0, tx: 0.5, ty: 0.5, thumb: 0, away: 0, cm: 46, open: 1, slide: 0, turn: 0, shape: 0 }; }
 }
 
 export async function checkEverything(link, say = () => {}) {
@@ -49,7 +49,7 @@ export async function checkEverything(link, say = () => {}) {
     if (!st0.playing) await t.tap(B.PLAY);
     await t.set(P.APAT, 0);
     await part('Buttons and pages', async () => {
-      for (const [b, ps] of [[B.HOME, [0, 1, 14, 16]], [B.EDIT, [2, 3, 4]], [B.ENV, [5]], [B.LFO, [6, 7]], [B.FX, [8, 15]], [B.GLO, [9]]]) { await t.tap(b); for (let k = 0; k < 5 && (await t.state()).page !== ps[0]; k++) await t.tap(b); for (let k = 0; k < ps.length + 1; k++) { const s = await t.state(), w = ps[k % ps.length]; ok(s.page === w, `${Object.keys(B)[b]} press ${k + 1}: page ${PAGES[s.page]}, not ${PAGES[w]}`); await t.tap(b); } }
+      for (const [b, ps] of [[B.HOME, [0, 1, 14, 16]], [B.EDIT, [2, 3, 4]], [B.ENV, [5, 17]], [B.LFO, [6, 7]], [B.FX, [8, 15]], [B.GLO, [9]]]) { await t.tap(b); for (let k = 0; k < 5 && (await t.state()).page !== ps[0]; k++) await t.tap(b); for (let k = 0; k < ps.length + 1; k++) { const s = await t.state(), w = ps[k % ps.length]; ok(s.page === w, `${Object.keys(B)[b]} press ${k + 1}: page ${PAGES[s.page]}, not ${PAGES[w]}`); await t.tap(b); } }
       const p0 = (await t.dump())[P.PRINT]; await t.press(B.GLO); await link.wait(1700); await t.press(); ok((await t.dump())[P.PRINT] !== p0, 'holding GLO does not change the print'); await t.set(P.PRINT, p0);
       const o = (await t.dump())[P.OCT]; await t.tap(B.UP); await t.tap(B.DOWN); ok((await t.dump())[P.OCT] === o, 'OCT+ then OCT- does not come back');
       await t.tap(B.PLAY); ok(!(await t.state()).playing, 'PLAY does not stop'); await t.tap(B.PLAY); ok((await t.state()).playing, 'PLAY does not start');
@@ -63,7 +63,7 @@ export async function checkEverything(link, say = () => {}) {
       await t.mode(m); await t.set(P.BY, 0);
       for (let pg = 0; pg < PAGES.length; pg++) {
         if (pg === 10) await t.set(P.APAT, 1);
-        const btn = [B.HOME, B.HOME, B.EDIT, B.EDIT, B.EDIT, B.ENV, B.LFO, B.LFO, B.FX, B.GLO, B.ARP, B.ARP, B.ARP, B.ARP, B.HOME, B.FX, B.HOME][pg];
+        const btn = [B.HOME, B.HOME, B.EDIT, B.EDIT, B.EDIT, B.ENV, B.LFO, B.LFO, B.FX, B.GLO, B.ARP, B.ARP, B.ARP, B.ARP, B.HOME, B.FX, B.HOME, B.ENV][pg];
         for (let k = 0; k < 6 && (await t.state()).page !== pg; k++) await t.tap(btn);
         const s = await t.boxes(); if (!ok(s.page === pg, `${PAGES[pg]} can't be reached`)) continue;
         for (let k = 0; k < 4; k++) {
@@ -109,6 +109,14 @@ export async function checkEverything(link, say = () => {}) {
       for (let v = 0; v < 6; v++) { await t.set(P.VOICE, v); await t.hold({ away: 0 }, 500); ok((await t.state()).level > 0.9, `${VOICES[v]}: the hand does not bring the chord in`); }
       await t.hold({ away: 1 }, 1200); ok((await t.state()).level < 0.05, 'the chord sounds on with the hand gone'); await t.keys(0, 4, 9); await link.wait(120); await t.keys(); q = await t.live(); ok(q.chord === 3, `three keys make ${q.chord} notes, not 3`);
       await t.set(P.BY, 0); await t.hold({ away: 0 }, 200);
+    });
+    await part('Fingers, pinch and freeze', async () => {
+      await t.mode(1); for (const [i, v] of [[P.APAT, 0], [P.SCALE, 2], [P.KEY, 0], [P.VOICE, 2], [P.VOLH, 0], [P.CCHD, 2], [P.CHOLD, 1], [P.BY, 2], [P.FING, 1], [P.PINCH, 1]]) await t.set(i, v); for (let s = 0; s < 9; s++) await t.set(P.M0 + 2 * s + 1, 0);
+      await t.keys(7); await link.wait(120); await t.keys(); for (const [sh, k] of [[1, 0], [2, 1], [3, 2], [4, 3], [5, 4], [6, 4]]) { await t.hold({ shape: sh }, 500); const q = await t.live(), s = await t.state(); ok(q.fingers === k && (k ? s.level > 0.9 : s.level < 0.05), `shape ${sh}: ${q.fingers} fingers, level ${s.level.toFixed(2)}`); }
+      await t.hold({ shape: 3 }, 600); await t.hold({ shape: 7 }, 300); ok((await t.live()).held, 'a pinch does not hold'); await t.hold({ away: 1, shape: 0 }, 900); let s = await t.state(), q = await t.live(); ok(q.held && s.level > 0.9 && q.fingers === 2, 'it does not go on with the hand gone');
+      await t.hold({ away: 0, shape: 6 }, 300); await t.hold({ shape: 7 }, 300); ok(!(await t.live()).held, 'the second pinch does not let go');
+      await t.set(P.PINCH, 2); await t.hold({ shape: 6 }, 300); await t.hold({ shape: 7 }, 300); ok((await t.live()).frozen, 'a pinch does not freeze'); await t.hold({ shape: 6 }, 800); await t.hold({ shape: 7 }, 300); ok(!(await t.live()).frozen, 'the second pinch does not melt it');
+      await t.set(P.BY, 0); await t.set(P.FING, 0); await t.set(P.PINCH, 0); await t.hold({ shape: 0 }, 200);
     });
     await part('Every sound', async () => {
       await t.mode(0); await t.turn(E.PRESETS, -1); for (let k = 0; k < SOUNDS + 1 && (await t.state()).sound; k++) await t.turn(E.PRESETS, -1);

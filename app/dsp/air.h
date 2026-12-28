@@ -15,6 +15,7 @@ typedef struct {
     float size, whisper, blend;          /* the singer's: 0 small, 0.5 as sung, 1 a giant; from voice to breath; how differently the keys' four sing */
     float echo, echo_s, space, shimmer, keys;
     float punch;                         /* the hold: 0 off, 0.5 loud sounds only, 1 quiet ones come up too */
+    int32_t freeze;                      /* the space holds what it has just heard, for as long as this is on */
     int32_t choir;                       /* the keys' voices are the choir: `level` is their breath, and they glide */
     int32_t voice;
     struct {                             /* the arpeggio: a chord of the scale on the air's note, a step at a time (0: off) */
