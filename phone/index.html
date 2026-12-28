@@ -24,6 +24,7 @@ dt{color:#e0c2ae}dd{margin:0}
 [hidden]{display:none!important}
 #cam{flex:1;min-height:200px;position:relative;border:2px solid #8a4a60;border-radius:18px;overflow:hidden;background:#000}
 #cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
+#shape{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:clamp(34px,12vw,64px);line-height:1.05;font-weight:700;color:#ffcf6b;text-shadow:0 0 10px #000,0 0 4px #000}
 #big{position:absolute;left:14px;top:8px;font-size:44px;font-weight:700;text-shadow:0 0 8px #000,0 0 3px #000;font-variant-numeric:tabular-nums}
 .ends{display:flex;gap:10px}.ends button{padding:14px;font-size:17px;background:none;color:#f8ead0}
 </style>
@@ -38,14 +39,60 @@ h1{font-size:34px!important}</style>
 <p id="say" role="status">Switch the FM-1 on, then press Connect and choose the one named FM-1.</p>
 <button id="go">Connect</button>
 <div id="pad">Thumb pad</div>
-<div id="cam" hidden><video id="vid" playsinline muted></video><canvas id="ink"></canvas><div id="big" aria-live="off">–</div></div>
+<div id="cam" hidden><video id="vid" playsinline muted></video><canvas id="ink"></canvas><div id="big" aria-live="off">–</div><div id="shape" aria-live="off"></div></div>
 <div class="ends" id="ends" hidden><button id="low">Lowest note here</button><button id="high">Highest note here</button></div>
+<div class="ends"><button id="buzz" aria-pressed="true">Buzz: on</button></div>
 <dl><dt id="l1">Tilt</dt><dd id="tilt">–</dd><dt id="l2">Roll</dt><dd id="roll">–</dd><dt>Sent</dt><dd id="rate">–</dd><dt>There and back</dt><dd id="rtt">–</dd></dl>
 <script>
+/* SPDX-License-Identifier: MPL-2.0
+ * Hand shapes from the tracker's 21 points: which fingers are up, a fist, an open hand, a pinch. One set of code for every page
+ * that watches a hand (tools/make_pages.py puts it in them). Points: { x, y, z } on one scale (pixels, or metres).
+ * 0 wrist; thumb 1-4; pointing finger 5-8; middle 9-12; ring 13-16; little 17-20; each from its knuckle to its tip */
+'use strict';
+const FINGERS = (() => {
+  const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
+  const NAMES = { fist: 'FIST', 1: '1 FINGER', 2: '2 FINGERS', 3: '3 FINGERS', 4: '4 FINGERS', open: 'OPEN', pinch: 'PINCH' };
+  /* what the shapes are told by. up: each finger's tip, how far past its middle joint it is from the wrist, in palms (+ straight, - curled).
+   * thumb: how far its tip is out from the pointing finger's knuckle and the hand's side. pinch: thumb tip to pointing tip, as seen in the
+   * picture. With the other fingers curled a pinch can't be told from a fist */
+  function measure(p) {
+    const palm = Math.max(d(p[0], p[9]), d(p[0], p[5]) * 1.03, d(p[0], p[17]) * 1.12, d(p[5], p[17]) * 1.35) || 1;
+    const up = [5, 9, 13, 17].map(k => (d(p[0], p[k + 3]) - d(p[0], p[k + 1])) / palm);
+    return { up, thumb: Math.min(d(p[4], p[5]), d(p[4], p[9])) / palm, pinch: Math.hypot(p[4].x - p[8].x, p[4].y - p[8].y) / palm, palm };
+  }
+  /* one look, with the last answer's fingers (they need more to change than to stay) */
+  function look(m, was) {
+    const up = m.up.map((v, i) => v > (was && was.up[i] ? 0.04 : 0.16));
+    /* two pinches. All fingers coming down to the thumb: the tips lie together in the picture (their depth is too rough to ask for), the
+     * pointing finger isn't at full length, and the others aren't curled. Or an OK sign: the pointing finger down, the other three up */
+    const had = was && was.shape === 'pinch', rest = m.up.slice(1);
+    const pinch = (m.pinch < (had ? 0.66 : 0.54) && m.up[0] < (had ? 0.42 : 0.36) && rest.every(v => v > 0.03))
+      || (m.up[0] < (had ? 0.16 : 0.08) && rest.every(v => v > 0.16));
+    const thumb = m.thumb > (was && was.thumb ? 0.42 : 0.52), n = up.filter(Boolean).length;
+    const shape = pinch ? 'pinch' : n === 0 ? 'fist' : n === 4 && thumb ? 'open' : n;
+    return { up, thumb, shape };
+  }
+  /* follows a hand: a new shape counts once two looks agree; a pinch once four do, since a hand
+   * that opens or closes passes through one. see(points) -> the shape */
+  function reader() {
+    let now = null, next = null, times = 0;
+    return {
+      see(p) {
+        const m = measure(p), l = look(m, now);
+        if (!now || l.shape === now.shape) { now = l; next = null; } else if (next === l.shape) { if (++times >= (l.shape === 'pinch' ? 4 : 2)) { now = l; next = null; } } else { next = l.shape; times = 1; }
+        return { shape: now.shape, raw: l.shape, m };
+      },
+      lost() { now = next = null; },
+    };
+  }
+  return { NAMES, measure, look, reader };
+})();
+if (typeof module !== 'undefined') module.exports = FINGERS;
+
 'use strict';
 /* The phone's half of the wand: each reading of its motion, about 60 a second, as Bluetooth MIDI pitch bends (14 bits), written straight to the FM-1.
  * Channel 1 tilt, 2 roll, 3 shake, 4 the pose's number (last: it closes a pose), 5 the last round trip, 6 and 7 the thumb,
- * 8 (HAND) how fast the hand moves, 9 (HAND) how far it is rolled.
+ * 8 (HAND) how fast the hand moves, 9 (HAND) how far it is rolled; CC 105 the hand's shape (web/fingers.js, put in above).
  * The FM-1 sends one number in eight back on channel 16. Nothing leaves the phone but this (in HAND too). */
 const $ = id => document.getElementById(id), say = t => { $('say').textContent = t; };
 const SERVICE = '03b80e5a-ede8-4b33-a751-6ce34ec4c700', IO = '7772e5db-3868-4112-a1a9-f2669d106bf3';
@@ -114,15 +161,30 @@ function rolled(p, w, h, t) {
   return Math.max(-90, Math.min(90, Math.sign(lean) * (Math.abs(lean) + sure * Math.max(0, thin - Math.abs(lean)))));
 }
 const calmTurn = euro(1.5, 0.02);
+/* the hand's shape, for FINGERS and PINCH: 1 a fist, 2..5 one to four fingers, 6 open, 7 a pinch; 0 not known yet. Where it can't be seen (on
+ * edge, out of the picture) the last one stands; and above 60 cm, where a hand is too small in the picture, no pinch begins */
+const CODE = { fist: 1, 1: 2, 2: 3, 3: 4, 4: 5, open: 6, pinch: 7 }, reader = typeof FINGERS === 'undefined' ? null : FINGERS.reader();
+let shape = 0, uses = 0, buzz = true;
+function shaped(p, w, h, cut) {
+  if (!reader || cut || Math.abs(turn) > 55) return;
+  const s = CODE[reader.see(p.map(q => ({ x: q.x * w, y: q.y * h, z: q.z * w }))).shape];
+  if (s === shape || (s === 7 && cm > 62)) return;
+  shape = s; $('shape').textContent = FINGERS.NAMES[Object.keys(CODE).find(k => CODE[k] === s)] ?? '';
+  if (uses & 1 || (uses & 2 && s === 7)) tick(s === 7 ? [25, 40, 25] : 15);
+}
+const tick = ms => { if (buzz) navigator.vibrate?.(ms); };
+try { buzz = localStorage.getItem('therewolf-buzz') !== 'off'; } catch (_) { /* private tab */ }
+const buzzSay = () => { $('buzz').textContent = buzz ? 'Buzz: on' : 'Buzz: off'; $('buzz').setAttribute('aria-pressed', String(buzz)); };
+$('buzz').onclick = () => { buzz = !buzz; buzzSay(); tick(30); try { localStorage.setItem('therewolf-buzz', buzz ? 'on' : 'off'); } catch (_) { /* for now only */ } }; buzzSay();
 const LINES = [[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
 function found(res) {
   const p = res.multiHandLandmarks?.[0], v = $('vid'), ink = $('ink'), g = ink.getContext('2d'), w = v.videoWidth, h = v.videoHeight, t = performance.now();
   if (ink.width !== w) { ink.width = w; ink.height = h; }
   g.clearRect(0, 0, w, h);
-  if (!p || !w) { vel = 0; if (t - seen > 250) { faceDown = true; $('big').textContent = 'no hand'; } return; }
+  if (!p || !w) { vel = 0; if (t - seen > 250) { faceDown = true; $('big').textContent = 'no hand'; $('shape').textContent = ''; shape = 0; reader?.lost(); } return; }
   const m = measure(p, w, h);
   const cut = p.some(q => q.x < 0.01 || q.x > 0.99 || q.y < 0.01 || q.y > 0.99);        // fingers out of the picture: how open it is can't be told
-  cm = calm(m.cm, t); speed(m.cm, t); if (!cut) open = calmOpen(m.open, t); side = 1 - (p[0].x + p[9].x) / 2; if (t - seen > 500) edge = flipAt = flatFor = 0; const r = rolled(p, w, h, t); if (r !== null) turn = calmTurn(r, t); seen = t; seenN++; faceDown = false;
+  cm = calm(m.cm, t); speed(m.cm, t); if (!cut) open = calmOpen(m.open, t); side = 1 - (p[0].x + p[9].x) / 2; if (t - seen > 500) edge = flipAt = flatFor = 0; const r = rolled(p, w, h, t); if (r !== null) turn = calmTurn(r, t); shaped(p, w, h, cut); seen = t; seenN++; faceDown = false;
   tilt = -45 + 105 * Math.max(0, Math.min(1, (cm - ends.low) / (ends.high - ends.low)));
   roll = open * 90; shake = cm;
   $('big').textContent = cut && m.cm < 20 ? `${cm.toFixed(0)} cm, a bit higher` : `${cm.toFixed(0)} cm`;
@@ -191,7 +253,7 @@ async function pose() {
       thumbSent = th;
     }
     if (extra.length) await chr.writeValueWithoutResponse(packet(extra));                    // (17 bytes at most, as below)
-    if (fw && mode === 'hand') await chr.writeValueWithoutResponse(packet([bend(7, u14(8192 + 20 * (performance.now() - seen < 200 ? vel : 0))), bend(8, u14(8192 + turn / 90 * 8191))]));
+    if (fw && mode === 'hand') await chr.writeValueWithoutResponse(packet([bend(7, u14(8192 + 20 * (performance.now() - seen < 200 ? vel : 0))), bend(8, u14(8192 + turn / 90 * 8191)), ...(shape ? [[0xB0, 105, shape]] : [])]));
     if (rtt) { const was = rtt; rtt = 0; await chr.writeValueWithoutResponse(packet([bend(4, u14(was))])); }   // (cleared first: a new one may come during the write)
     sentAt.set(s, performance.now());
     if (sentAt.size > 200) sentAt.delete(sentAt.keys().next().value);
@@ -215,13 +277,15 @@ function heard(e) {
     if (st === 0xBF && i + 1 < d.length) {              // (the FM-1: 103 it is 0.1 or later, 102 its SEL switched)
       if (d[i] === 103 && !fw) { fw = d[i + 1]; ask.push([0xB0, 102, mode === 'hand' ? 1 : 0]); }
       if (d[i] === 102) choose(d[i + 1] ? 'hand' : 'wand');
+      if (d[i] === 105) uses = d[i + 1];               /* (105: whether shapes count, 1 fingers, 2 a pinch; 106: a new note, 2 the key's own) */
+      if (d[i] === 106) tick(d[i + 1] === 2 ? [12, 30, 12] : 10);
     }
     i += 2;
   }
 }
 async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch (_) { /* not allowed: it may dim */ } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && chr) keepAwake(); });
-function gone() { chr = null; fw = 0; clearInterval(timer); $('go').textContent = 'Connect'; say('The FM-1 let go. Press Connect to link again.'); wake?.release?.(); }
+function gone() { chr = null; fw = uses = 0; clearInterval(timer); $('go').textContent = 'Connect'; say('The FM-1 let go. Press Connect to link again.'); wake?.release?.(); }
 $('go').onclick = async () => {
   if (chr) { dev.gatt.disconnect(); return; }
   if (!navigator.bluetooth) return say('This browser has no Web Bluetooth. Use Chrome on Android.');
