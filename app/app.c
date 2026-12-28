@@ -21,6 +21,7 @@ static struct {
     float lo[2], hi[2];                  /* each way of playing: where the lowest and the highest note are (degrees, cm) */
     int16_t p[128];
     uint8_t mode, sound, same, own;      /* same: bits, SRC_ROLL's and SRC_SIDE's left does what right does. own: 1 CHOIR came with the sound, 2 TILT's job came with CHOIR */
+    uint32_t kept[16];                   /* SHAKE: the pattern kept, a step each (air.h) */
     uint32_t build;                      /* which build saved it: another one starts afresh */
 } set;
 static const float LO_DEF[2] = {-45.0f, 18.0f}, HI_DEF[2] = {60.0f, 75.0f};   /* (under ~16 cm a hand no longer fits in the picture) */
@@ -425,7 +426,59 @@ static int32_t drum_hits(uint32_t d, float busy)
     const int32_t v = (int32_t)((e < 0.0f ? h * (1.0f + (d ? 1.0f : 0.75f) * e) : h + e * FILL[d] * room_) + 0.5f);
     return !d && h > 0.0f && v < 1 ? 1 : v > (int32_t)st ? (int32_t)st : v;
 }
+static void num(int32_t v, char *b);
+static float mods[D_N];
 static float busy_now;
+/* SHAKE: a new throw of the dice, by shaking the phone, by waving the hand from side to side, or ARP or SEQ held and REC tapped. The first one turns WILD up */
+static int shakeable(void) { return P(P_APAT) || P(P_DRON); }
+static void shake_throw(void)
+{
+    char t[24] = "SHAKE ";
+    set.p[P_THROW] = (int16_t)(P(P_THROW) % 99 + 1);
+    if (!P(P_WILD) && mods[D_WILD] < 0.05f)
+        set.p[P_WILD] = 50;
+    set_dirty = 1;
+    num(P(P_THROW), t);
+    app_say(t, "");
+    if (phone_on() && !testing(0))
+        to_phone(106u, 2u);
+}
+static void shake_look(float dt)
+{
+    static float was, turn_, calm = 1.0f;
+    static uint32_t n, t;
+    static int8_t dir;
+    static uint32_t seen;
+    if (!shakeable() || !pl.here || hs.held) {
+        n = 0, calm = 0.5f;
+        return;
+    }
+    calm = calm > 0.0f ? calm - dt : 0.0f;
+    if (set.mode == M_WAND && !uses(SRC_SHAKE)) {      /* (a shake with a job of its own does that) */
+        if ((float)ph.third * 0.01f > 9.0f && calm <= 0.0f)
+            calm = 1.0f, shake_throw();
+    } else if (set.mode == M_HAND && !uses(SRC_SIDE)) {        /* three turns within a second, each a fifth of the picture or more */
+        const float x = (float)ph.third / 16383.0f;
+        if (ph.n == seen)
+            return;
+        seen = ph.n;
+        if (plat_ms() - t > 1100u)
+            n = 0;
+        if (dir >= 0 ? x > turn_ : x < turn_)
+            turn_ = x;                   /* the farthest it has gone this way */
+        else if (fm_fabsf(x - turn_) > 0.10f) {
+            if (fm_fabsf(turn_ - was) > 0.17f) {
+                if (!n++)
+                    t = plat_ms();
+            } else {
+                n = 0;
+            }
+            was = turn_, turn_ = x, dir = dir >= 0 ? -1 : 1;
+            if (n >= 3u && calm <= 0.0f)
+                n = 0, calm = 1.2f, shake_throw();
+        }
+    }
+}
 static void let_go(void) { hs.held = hs.frozen = 0, hs.kept = 0.0f; }
 static int while_pinched(void) { return hs.kept > 1.0f; }
 void app_say(const char *a, const char *b);
@@ -549,7 +602,7 @@ static float mods[D_N];
 static int two_way(uint32_t s) { return s == SRC_ROLL || s == SRC_SIDE; }
 static int room(uint32_t d)              /* the control a job moves, where that is a level of 0 to 100%; or -1 */
 {
-    return d == D_BRIGHT ? P_BRIGHT : d == D_VOWEL ? P_VOWEL : d == D_ECHO ? P_ECHO : d == D_SPACE ? P_SPACE : d == D_SHIM ? P_SHIM : d == D_SIZE ? P_SIZE : d == D_WHISP ? P_WHISP : d == D_BUSY ? P_BUSY : d == D_TCHG ? P_TCHG : -1;
+    return d == D_BRIGHT ? P_BRIGHT : d == D_VOWEL ? P_VOWEL : d == D_ECHO ? P_ECHO : d == D_SPACE ? P_SPACE : d == D_SHIM ? P_SHIM : d == D_SIZE ? P_SIZE : d == D_WHISP ? P_WHISP : d == D_BUSY ? P_BUSY : d == D_TCHG ? P_TCHG : d == D_WILD ? P_WILD : -1;
 }
 static int same_forced(uint32_t s)
 {
@@ -610,6 +663,10 @@ static void notes(float dt)
         busy_now = DEST(P_BUSY, D_BUSY);
         for (s = 0; s < DR_N; s++)
             c->drum.hits[s] = drum_hits(s, busy_now), c->drum.steps[s] = P(P_D0 + 3u * s + 1u), c->drum.turn[s] = P(P_D0 + 3u * s + 2u);
+        shake_look(dt);
+        c->shake.seed = (uint32_t)P(P_THROW), c->shake.wild = DEST(P_WILD, D_WILD), c->shake.what = P(P_SHWHAT);
+        for (s = 0; s < 16u; s++)
+            c->shake.kept[s] = set.kept[s];
         c->drum.on = playing && P(P_DRON), c->drum.kit = P(P_KIT), c->drum.mask = P(P_FING) == 2 && set.mode == M_HAND ? (1u << hs.n) - 1u : 15u;
         c->drum.level = PF(P_DLEV) * PF(P_DLEV) * 1.3f, c->drum.duck = PF(P_DUCK), c->drum.send = PF(P_DSEND);
         c->drum.swing = PF(P_ASWG) * 0.34f, c->drum.key = (float)(57 + (r + 120 - 57) % 12), c->drum.step_s = 15.0f / (float)P(P_ATMP);
@@ -731,7 +788,7 @@ static void sound_load(uint32_t s)
     for (p = 0; p < P_N; p++) {
         for (i = 0; i < sizeof MINE && MINE[i] != p; i++)
             ;
-        if (i == sizeof MINE && !(p >= P_DRON && p < P_TCHG))      /* (the drums are yours: a sound leaves them) */
+        if (i == sizeof MINE && !(p >= P_DRON && p < P_TCHG) && p < P_WILD)      /* (the drums and SHAKE are yours: a sound leaves them) */
             set.p[p] = par_def(p);
     }
     for (i = 0; i < SETS && SOUND[s].set[i][0] >= 0; i++)
@@ -748,6 +805,8 @@ static void defaults(void)
     for (p = 0; p < 2u; p++)
         set.lo[p] = LO_DEF[p], set.hi[p] = HI_DEF[p];
     set.magic = SET_MAGIC, set.ver = SET_VER, set.n = P_N, set.mode = M_WAND, set.same = 0, set.own = 0, set.build = TW_BUILD;
+    for (p = 0; p < 16u; p++)
+        set.kept[p] = 0;
     sound_load(0);
     set_dirty = 0;
 }
@@ -785,7 +844,7 @@ void app_init(void)
 /* ---------------------------------------------------------------------------------------- words and screens --- */
 #define NONE 255u
 typedef struct { const char *name; uint8_t btn, k[4]; } page_t;
-enum { PG_HOME, PG_SOUND, PG_NOTES, PG_GLIDE, PG_REACH, PG_FADE, PG_VIB, PG_CTL, PG_FX, PG_PHONE, PG_ARP, PG_ATIME, PG_AMIX, PG_AAIR, PG_CHOIR, PG_OUT, PG_MOUTH, PG_FING, PG_DRUM, PG_PAT, PG_DTIME, PG_TUR, PG_N };
+enum { PG_HOME, PG_SOUND, PG_NOTES, PG_GLIDE, PG_REACH, PG_FADE, PG_VIB, PG_CTL, PG_FX, PG_PHONE, PG_ARP, PG_ATIME, PG_AMIX, PG_AAIR, PG_CHOIR, PG_OUT, PG_MOUTH, PG_FING, PG_DRUM, PG_PAT, PG_DTIME, PG_TUR, PG_SHAKE, PG_N };
 static const page_t PAGE[PG_N] = {
     {"PLAY", B_HOME, {P_VOICE, P_RANGE, P_SCALE, P_PULL}}, {"SOUND", B_HOME, {P_BRIGHT, P_VOWEL, P_DRIVE, P_KEYS}},
     {"NOTES", B_EDIT, {P_KEY, P_OCT, P_SCALE, P_PULL}}, {"GLIDE", B_EDIT, {P_GLUP, P_GLDN, P_CURVE, P_DIR}}, {"REACH", B_EDIT, {P_RESP, P_BY, NONE, NONE}},
@@ -794,7 +853,7 @@ static const page_t PAGE[PG_N] = {
     {"ARPEGGIO", B_ARP, {P_APAT, P_ASPD, P_ACHD, P_AOCT}}, {"ARP TIME", B_ARP, {P_ATMP, P_ALEN, P_ASWG, P_ARHY}}, {"ARP MIX", B_ARP, {P_ALEV, P_ALEAD, P_ARING, P_AACC}},
     {"ARP AIR", B_ARP, {P_AAIR, NONE, NONE, NONE}}, {"CHOIR", B_HOME, {P_BY, P_CCHD, P_CSPR, P_CHOLD}}, {"PUNCH", B_FX, {P_PUNCH, NONE, NONE, NONE}}, {"MOUTH", B_HOME, {P_VOWEL, P_SIZE, P_WHISP, P_BLEND}},
     {"FINGERS", B_ENV, {P_FING, P_PINCH, NONE, NONE}},
-    {"DRUMS", B_SEQ, {P_BUSY, P_DLEV, P_DUCK, P_KIT}}, {"DRUM PATTERN", B_SEQ, {NONE, P_D0, P_D0 + 1, P_D0 + 2}}, {"DRUM TIME", B_SEQ, {P_ATMP, P_ASWG, P_DSEND, P_FING}}, {"TURING", B_ARP, {P_TCHG, P_TLOOP, P_AOCT, P_APAT}},
+    {"DRUMS", B_SEQ, {P_BUSY, P_DLEV, P_DUCK, P_KIT}}, {"DRUM PATTERN", B_SEQ, {NONE, P_D0, P_D0 + 1, P_D0 + 2}}, {"DRUM TIME", B_SEQ, {P_ATMP, P_ASWG, P_DSEND, P_FING}}, {"TURING", B_ARP, {P_TCHG, P_TLOOP, P_AOCT, P_APAT}}, {"SHAKE", B_SEQ, {P_WILD, P_THROW, P_SHWHAT, P_KEPT}},
 };
 static struct {
     char msg[2][24];
@@ -949,8 +1008,27 @@ static const char *idle(uint32_t p)
     if (p > P_APAT && p <= P_ARHY && !P(P_APAT)) return "THE ARP IS OFF";
     if (p >= P_BUSY && p < P_TCHG && !P(P_DRON)) return "DRUMS ARE OFF: PRESS SEQ";
     if (p >= P_BUSY && p < P_TCHG && p != P_DLEV && !P(P_DLEV)) return "DRUM LEVEL IS OFF";
+    if (p >= P_WILD && p <= P_KEPT) {
+        if (!shakeable()) return "START ARP OR THE DRUMS FIRST";
+        if (P(P_SHWHAT) == 1 ? !P(P_APAT) : P(P_SHWHAT) == 2 && !P(P_DRON)) return P(P_SHWHAT) == 1 ? "THE ARP IS OFF" : "DRUMS ARE OFF: PRESS SEQ";
+        if ((p == P_THROW || (p == P_SHWHAT && !P(P_KEPT))) && !P(P_WILD) && mods[D_WILD] < 0.02f) return "TURN WILD UP FIRST";
+    }
     if ((p == P_TCHG || p == P_TLOOP) && P(P_APAT) != ARP_TURING) return "FOR THE TURING PATTERN";
     return 0;
+}
+static void keep(int on)                 /* what is heard now becomes the plain pattern; or the plain one comes back */
+{
+    uint32_t i;
+    const air_ctl_t *c = &ctl[ctl_i];
+    for (i = 0; i < 16u; i++)
+        set.kept[i] = on ? air_keep(c, i) : 0u;
+    set.p[P_KEPT] = 0;
+    for (i = 0; i < 16u; i++)
+        if (set.kept[i])
+            set.p[P_KEPT] = 1;
+    if (on)
+        set.p[P_WILD] = 0;               /* (it sounds as it did: turn WILD up for more) */
+    set_dirty = 1;
 }
 static void turn(uint32_t p, int32_t e)
 {
@@ -964,6 +1042,8 @@ static void turn(uint32_t p, int32_t e)
         set.p[p] = e > 0 ? 2 : 0;        /* (MINI has two: its own height, and CHOIR) */
     if (p == P_BY && ui.page == PG_CTL)
         ui.src = SRC_MAIN;               /* (the row it's about) */
+    if (p == P_KEPT)
+        keep(P(p));
     if (p == P_BY)
         set.own &= (uint8_t)~1u, choir_jobs();
     if (p == P_M0 || p == P_M0 + 1)
@@ -1046,7 +1126,7 @@ static void input(void)
     char t[24];
     static uint32_t arp_t, glo_t;        /* ARP, GLO are down since */
     static uint8_t arp_was, arp_last = ARP_UP, seq_was;
-    static uint32_t seq_t;
+    static uint32_t seq_t, save_t;
     ui.btn = btn;
     if (hit >> B_GLO & 1u)
         glo_t = plat_ms() | 1u;
@@ -1066,6 +1146,21 @@ static void input(void)
         seq_t = 0;
     if (seq_t && seq_was && (int32_t)(plat_ms() - seq_t) >= 600)   /* held: the drums stop, as ARP does */
         seq_t = 0, set.p[P_DRON] = 0, set_dirty = 1, app_say("DRUMS", "OFF");
+    if (save_t && btn >> B_SAVE & 1u && (int32_t)(plat_ms() - save_t) >= 700) {
+        save_t = 0;
+        if (shakeable() && (P(P_WILD) || mods[D_WILD] > 0.02f || P(P_KEPT)))
+            keep(1), app_say("KEPT", "YOUR PATTERN");
+        else
+            app_say("NOTHING SHAKEN", "TO KEEP");
+    } else if (save_t && !(btn >> B_SAVE & 1u)) {
+        save_t = 0;
+        if (testing(0))
+            app_say("BEING TESTED", "NOT SAVED");
+        else if (plat_store_save(OBJ_SET, &set, sizeof set) == 0)
+            set_dirty = 0, app_say("SAVED", "");
+        else
+            app_say("SAVE", "FAILED");
+    }
     for (k = 0; k < NB; k++) {
         if (!(hit >> k & 1u))
             continue;
@@ -1105,6 +1200,9 @@ static void input(void)
             app_say("SOUND", playing ? "ON" : "OFF");
         } else if (k == B_OCTDN || k == B_OCTUP) {
             turn(P_OCT, k == B_OCTUP ? 1 : -1);
+        } else if (k == B_REC && (btn >> B_ARP & 1u || btn >> B_SEQ & 1u)) {     /* ARP or SEQ held, REC tapped: a throw, in any way of playing */
+            arp_t = seq_t = 0;
+            shake_throw();
         } else if (k == B_REC && ui.page == PG_PHONE && set.mode == M_MINI) {
             if (rec.on) {
                 rec.on = 0;
@@ -1133,12 +1231,7 @@ static void input(void)
                 app_say("REACH", "SET");
             }
         } else if (k == B_SAVE) {
-            if (testing(0))
-                app_say("BEING TESTED", "NOT SAVED");
-            else if (plat_store_save(OBJ_SET, &set, sizeof set) == 0)
-                set_dirty = 0, app_say("SAVED", "");
-            else
-                app_say("SAVE", "FAILED");
+            save_t = plat_ms() | 1u;     /* (let go soon: it saves. Held: it keeps what SHAKE made) */
         }
     }
     for (k = 0; k < NE; k++) {
@@ -1698,6 +1791,8 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "key0")) *got = (int)(ctl[ctl_i].held[0] & 0x7Fu);
     else if (!strcmp(what, "bykeys")) *got = by_keys();
     else if (!strcmp(what, "drums")) *got = ctl[ctl_i].drum.on ? (int)ctl[ctl_i].drum.mask : -1;
+    else if (!strcmp(what, "wild")) *got = (int)(ctl[ctl_i].shake.wild * 100.0f + 0.5f);
+    else if (!strcmp(what, "kept")) { for (*got = 0, p = 0; p < 16u; p++) *got += set.kept[p] != 0; }
     else if (!strcmp(what, "busy")) *got = (int)(busy_now * 100.0f + 0.5f);
     else if (!strncmp(what, "hits", 4) && what[4] >= '0' && what[4] < '4') *got = ctl[ctl_i].drum.hits[what[4] - '0'];
     else if (!strcmp(what, "step")) *got = (int)air_drum_step();

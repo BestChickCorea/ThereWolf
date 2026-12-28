@@ -6,14 +6,16 @@ enum { P_VOICE, P_BRIGHT, P_VOWEL, P_DRIVE, P_RANGE, P_KEY, P_OCT, P_SCALE, P_PU
        P_M0, P_RESP = P_M0 + 18, P_MRANGE, P_MLO, P_MHI,
        P_APAT, P_ASPD, P_ACHD, P_AOCT, P_ATMP, P_ALEN, P_ASWG, P_AAIR, P_ALEV, P_ALEAD, P_ARING, P_AACC, P_ARHY, P_PRINT, P_COLOR,
        P_PUNCH, P_CCHD, P_CSPR, P_CHOLD, P_SIZE, P_WHISP, P_BLEND, P_FING, P_PINCH,
-       P_DRON, P_BUSY, P_DLEV, P_DUCK, P_KIT, P_DSEND, P_D0, P_TCHG = P_D0 + 12, P_TLOOP, P_N };    /* from P_D0: each drum's hits, steps and turn */          /* from P_M0: each control's job and how much, SRC_N pairs. MRANGE, MLO, MHI: MINI's own range and ends (x 100) */
+       P_DRON, P_BUSY, P_DLEV, P_DUCK, P_KIT, P_DSEND, P_D0, P_TCHG = P_D0 + 12, P_TLOOP,
+       P_WILD, P_THROW, P_SHWHAT, P_KEPT, P_N };    /* from P_D0: each drum's hits, steps and turn */          /* from P_M0: each control's job and how much, SRC_N pairs. MRANGE, MLO, MHI: MINI's own range and ends (x 100) */
 #define ISMOD(p) ((p) >= P_M0 && (p) < P_RESP)
 enum { SRC_MAIN, SRC_ROLL, SRC_DIST, SRC_TX, SRC_TY, SRC_SHAKE, SRC_OPEN, SRC_SIDE, SRC_KEYS, SRC_N };
-enum { D_NONE, D_VOL, D_BRIGHT, D_VOWEL, D_VIB, D_BEND, D_ECHO, D_SPACE, D_SHIM, D_ASPD, D_ALEN, D_SIZE, D_WHISP, D_BUSY, D_TCHG, D_N };
+enum { D_NONE, D_VOL, D_BRIGHT, D_VOWEL, D_VIB, D_BEND, D_ECHO, D_SPACE, D_SHIM, D_ASPD, D_ALEN, D_SIZE, D_WHISP, D_BUSY, D_TCHG, D_WILD, D_N };
+static const char *const SHWHAT_NAME[] = {"BOTH", "ARPEGGIO", "DRUMS"}, *const KEPT_NAME[] = {"PLAIN", "YOURS"};
 enum { DR_KICK, DR_SNARE, DR_HAT, DR_PERC, DR_N };
 static const char *const DRUM_NAME[DR_N] = {"KICK", "SNARE", "HAT", "TUNED"}, *const KIT_NAME[] = {"DEEP", "TIGHT", "DUST"}, *const DRON_NAME[] = {"OFF", "ON"};
 static const char *const SRC_NAME[SRC_N] = {"TILT/HEIGHT", "ROLL", "PHONE NEAR", "THUMB ACROSS", "THUMB UP", "SHAKE", "HAND OPEN", "HAND SLIDE", "KEYS HAND"};
-static const char *const D_NAME[D_N] = {"NOTHING", "VOLUME", "BRIGHT", "VOWEL", "VIBRATO", "BEND", "ECHO", "SPACE", "SHIMMER", "ARP SPEED", "ARP LENGTH", "SIZE", "WHISPER", "BUSY", "CHANGE"};
+static const char *const D_NAME[D_N] = {"NOTHING", "VOLUME", "BRIGHT", "VOWEL", "VIBRATO", "BEND", "ECHO", "SPACE", "SHIMMER", "ARP SPEED", "ARP LENGTH", "SIZE", "WHISPER", "BUSY", "CHANGE", "WILD"};
 static const char *const VOICE_NAME[V_N] = {"SINE", "VALVE", "STRINGS", "SINGER", "GLASS", "REED"};
 static const char *const RANGE_NAME[] = {"2 ST", "5 ST", "7 ST", "1 OCT", "2 OCT", "3 OCT", "4 OCT"};
 static const uint8_t RANGE_ST[] = {2, 5, 7, 12, 24, 36, 48};
@@ -66,6 +68,7 @@ static const par_t PAR[P_N] = {
     [P_KIT] = {"KIT", KIT_NAME, 0, 2, 0, F_LIST, 1}, [P_DSEND] = {"DRUM SPACE", 0, 0, 100, 10, F_PCT, 5},
 #define DRUM_(d, h, s, t) [P_D0 + 3 * (d)] = {"HITS", 0, 0, 16, h, F_INT, 1}, [P_D0 + 3 * (d) + 1] = {"OUT OF", 0, 2, 16, s, F_INT, 1}, [P_D0 + 3 * (d) + 2] = {"TURN", 0, 0, 15, t, F_INT, 1}
     DRUM_(DR_KICK, 4, 16, 0), DRUM_(DR_SNARE, 2, 16, 4), DRUM_(DR_HAT, 7, 16, 2), DRUM_(DR_PERC, 5, 16, 3),
+    [P_WILD] = {"WILD", 0, 0, 100, 0, F_PCT, 5}, [P_THROW] = {"SHAKE", 0, 1, 99, 1, F_INT, 1}, [P_SHWHAT] = {"SHAKES", SHWHAT_NAME, 0, 2, 0, F_LIST, 1}, [P_KEPT] = {"KEEP", KEPT_NAME, 0, 1, 0, F_LIST, 1},
     [P_TCHG] = {"CHANGE", 0, 0, 100, 25, F_PCT, 5}, [P_TLOOP] = {"LOOP", 0, 2, 16, 8, F_INT, 1},
     [P_SIZE] = {"SIZE", 0, 0, 100, 50, F_PCT, 2}, [P_WHISP] = {"WHISPER", 0, 0, 100, 0, F_PCT, 2}, [P_BLEND] = {"BLEND", 0, 0, 100, 30, F_PCT, 5},
     [P_PUNCH] = {"PUNCH", 0, 0, 100, 50, F_PCT, 5}, [P_CCHD] = {"ONE KEY", CCHD_NAME, 0, 5, 1, F_LIST, 1}, [P_CSPR] = {"SPREAD", CSPR_NAME, 0, 2, 1, F_LIST, 1}, [P_CHOLD] = {"CHORD", CHOLD_NAME, 0, 1, 1, F_LIST, 1},

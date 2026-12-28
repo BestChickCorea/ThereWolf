@@ -1,6 +1,6 @@
 {
   "name": "therewolf-assistant",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "An MCP server for an M-VAVE FM-1 running ThereWolf: tests the whole instrument over USB MIDI, and records and analyses what it senses of a hand or a phone.",
   "license": "MPL-2.0",
   "type": "module",

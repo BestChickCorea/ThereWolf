@@ -1,5 +1,12 @@
 An air theremin for the M-VAVE FM-1. Still very new.
 
+### New in 0.6.0: SHAKE
+
+- **Shake the phone, or wave your hand from side to side,** while the drums or an arpeggio play, and the pattern comes back shaken: rolls, soft extra hits, rests, octaves, long and short notes.
+- **WILD** goes from the plain pattern to wild and always back again. Put it on your wrist.
+- There are 99 shakes, and the same number always sounds the same. **Hold SAVE to keep** one: it becomes the new plain pattern.
+- The notes always fit your scale, the kick always stays, and it keeps time with a MIDI clock. (Holding SAVE used to save; now a tap does.)
+
 ### New in 0.5.0: drums and Turing
 
 - **Drums:** press SEQ. A kick, a snare, a hat and a tuned drum in your key, made from scratch, in three kits. Each has a Euclidean rhythm of its own: so many hits, spread evenly over so many steps.
@@ -92,7 +99,7 @@ In the simulator, 8,028 comparisons of the sound found no lit control that does 
 
 ### Files
 
-- `therewolf-0.5.0.fwsc`: the firmware, for the installer page or M-Flasher.
+- `therewolf-0.6.0.fwsc`: the firmware, for the installer page or M-Flasher.
 - `ThereWolf.Installer.html`: the installer page with the firmware inside. It opens from disk in Chrome or Edge.
 - `licences.zip`, `compiler.txt`, `firmware.json`, `SHA256SUMS`: the licences, what built it, what firmware hubs read, and each file's hash.
 

@@ -79,7 +79,7 @@ static int audit(void)
     for (m = 0; m < M_N; m++) if (!getenv("TW_MODE") || (uint32_t)atoi(getenv("TW_MODE")) == m) for (by = 0; by < 3u; by++) for (arp = 0; arp < 2u; arp++) for (air_ = 0; air_ <= arp; air_++) for (v = 0; v < 2u; v++) {
         defaults();
         set.mode = (uint8_t)m;
-        P(P_BY) = (int16_t)by, P(P_APAT) = (int16_t)(arp ? ARP_UP : 0), P(P_AAIR) = (int16_t)air_, P(P_VOICE) = v ? V_SINGER : V_SINE, P(P_SCALE) = (int16_t)(v ? 3 : 0), P(P_VMODE) = (int16_t)(v ? 2 : 0), P(P_ECHO) = (int16_t)(v ? 30 : 0), P(P_ATMP) = 180, P(P_ALEAD) = 50, P(P_DRON) = (int16_t)v, P(P_DLEV) = 30, P(P_DUCK) = 20, P(P_FING) = (int16_t)(m == M_HAND && v && by != 2u ? 2 : 0);
+        P(P_BY) = (int16_t)by, P(P_APAT) = (int16_t)(arp ? ARP_UP : 0), P(P_AAIR) = (int16_t)air_, P(P_VOICE) = v ? V_SINGER : V_SINE, P(P_SCALE) = (int16_t)(v ? 3 : 0), P(P_VMODE) = (int16_t)(v ? 2 : 0), P(P_ECHO) = (int16_t)(v ? 30 : 0), P(P_ATMP) = 180, P(P_ALEAD) = 50, P(P_DRON) = (int16_t)v, P(P_DLEV) = 30, P(P_DUCK) = 20, P(P_WILD) = (int16_t)(v ? 40 : 0), P(P_FING) = (int16_t)(m == M_HAND && v && by != 2u ? 2 : 0);
         if (arp && v)
             P(P_APAT) = ARP_TURING, P(P_TCHG) = 50, P(P_ASPD) = 5;
         ph.shapes = 1, ph.turn = 8192, pl.here = 1, pl.raw = m == M_MINI ? 3.0f : 40.0f, playing = 1;
@@ -92,7 +92,7 @@ static int audit(void)
             int32_t lo, hi, was;
             float best = 0.0f;
             ui.page = (uint8_t)g;
-            if (g == PG_CTL || g == PG_PHONE || (p = knob(k)) == NONE || p == P_RESP || p == P_DIR || (g == PG_MOUTH && p == P_VOWEL) || (g != PG_NOTES && (p == P_VOICE || p == P_SCALE || p == P_PULL || p == P_KEYS) && g != PG_SOUND && g != PG_HOME))
+            if (g == PG_CTL || g == PG_PHONE || (p = knob(k)) == NONE || p == P_RESP || p == P_DIR || p == P_KEPT || (g == PG_MOUTH && p == P_VOWEL) || (g != PG_NOTES && (p == P_VOICE || p == P_SCALE || p == P_PULL || p == P_KEYS) && g != PG_SOUND && g != PG_HOME))
                 continue;
             par_range(p, &lo, &hi), was = P(p);
             {

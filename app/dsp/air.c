@@ -248,7 +248,7 @@ static void level(float *l, float *r, float punch)
 
 /* ------------------------------------------------------------------------------------- the arpeggio --- */
 static struct { float env, note, amp, by; int32_t left; } an[AIR_ARP];   /* by: how far above the root; left: samples till it lets go */
-static struct { int32_t to, i, last; uint32_t rnd; uint32_t hit; uint8_t on, odd, lost; float now; } arp = {.rnd = 1};
+static struct { int32_t to, i, last, rep, rep_to, rep_every, rep_len; float rep_by, rep_amp; uint32_t rnd; uint32_t hit; uint8_t on, odd, lost; float now; } arp = {.rnd = 1};
 float air_arp_now(void) { return arp.on ? arp.now : 0.0f; }
 /* A clock from outside, as AE FM1's gen_clock follows one (same author, MPL-2.0). 24 ticks to a beat, and they come unevenly: a computer
  * sends them when it gets round to it, and they are read once a block. So nothing is stepped by them. The arpeggio goes at the tempo they
@@ -298,6 +298,45 @@ void air_clock(uint32_t st, uint32_t t24)
     ck.ext = ck.beat > 0.0f;
 }
 int air_euclid(uint32_t i, uint32_t steps, uint32_t hits) { return !steps || i % steps * hits % steps < hits; }
+LOOP float hash01(uint32_t seed, uint32_t a, uint32_t b)
+{
+    uint32_t x = seed * 0x9E3779B1u ^ (a + 1u) * 0x85EBCA77u ^ (b + 1u) * 0xC2B2AE3Du;
+    x ^= x >> 15, x *= 0x2C1B3C6Du, x ^= x >> 12, x *= 0x297A2D39u, x ^= x >> 15;
+    return (float)(x >> 8) * (1.0f / 16777216.0f);
+}
+/* each step changes over at a place of its own as the wildness rises, so the pattern goes from plain to loose to rolling to wild with no jump */
+uint32_t air_keep(const air_ctl_t *c, uint32_t i)
+{
+    const float w = c->shake.wild;
+    if (w > 0.005f && hash01(c->shake.seed, i, 99u) < w * 1.25f)
+        return (c->shake.seed & 0xFFFFu) | (uint32_t)(fm_clampf(w, 0.0f, 1.0f) * 255.0f) << 16;
+    return c->shake.kept[i & 15u];
+}
+air_dice_t air_dice(const air_ctl_t *c, uint32_t i, uint32_t lane)
+{
+    air_dice_t d = {1.0f, 1.0f, 0, 1, 0, 0};
+    uint32_t k, s;
+    float w, r;
+    i &= 15u;
+    if (c->shake.what == (lane ? 1 : 2))
+        return d;
+    k = air_keep(c, i), s = k & 0xFFFFu, w = (float)(k >> 16) * (1.0f / 255.0f);
+    if (w <= 0.0f)
+        return d;
+    lane *= 8u;
+#define DICE(n) hash01(s, i, lane + (n))
+    d.amp = 1.0f - 0.65f * w * DICE(0u);
+    d.len = fm_exp2f((2.0f * DICE(1u) - 1.0f) * 1.4f * w);
+    r = DICE(2u);
+    if (r < (w - 0.15f) * 0.55f)         /* rolls: this step twice, three or four times over */
+        d.reps = (int8_t)(r < (w - 0.55f) * 0.25f ? 4 : r < (w - 0.35f) * 0.35f ? 3 : 2);
+    r = DICE(3u);
+    if (r < (w - 0.30f) * 0.50f)
+        d.oct = DICE(4u) < 0.7f ? 1 : -1;
+    d.rest = i && DICE(5u) < (w - 0.35f) * 0.45f;    /* (the first step always plays: the beat isn't lost) */
+    d.ghost = DICE(6u) < (w - 0.10f) * 0.45f;        /* a drum's soft extra hit */
+    return d;
+}
 static const int8_t CHORD[CH_N][5] = {{0, 2, 4, -1}, {0, 2, 4, 6, -1}, {0, 2, 4, 8, -1}, {0, 3, 4, -1}, {0, 4, 7, -1}, {0, 7, -1}, {0, 1, 2, 3, 4}};
 /* the i-th note up: a chord counted in steps of the scale, then the same an octave higher. As semitones above the root */
 static float arp_by(const air_ctl_t *c, int32_t i, int32_t cn)
@@ -350,17 +389,38 @@ int air_arp_view(const air_ctl_t *c, float *by, int max)
 }
 int air_arp_place(void) { return arp.on ? arp.last : -1; }
 uint32_t air_arp_hits(void) { return arp.hit; }
+static void arp_note(const air_ctl_t *c, float by, float amp, int32_t left, uint32_t *used)
+{
+    int32_t v, k;
+    for (v = -1, k = 0; k < AIR_ARP; k++)            /* the quietest voice this step hasn't taken */
+        if (!(*used >> k & 1u) && (v < 0 || an[k].env < an[v].env))
+            v = k;
+    *used |= 1u << v;
+    an[v].by = by;
+    an[v].note = c->arp.root + by;
+    while (an[v].note > 108.0f)
+        an[v].note -= 12.0f, an[v].by -= 12.0f;
+    while (an[v].note < 24.0f)
+        an[v].note += 12.0f, an[v].by += 12.0f;
+    an[v].amp = amp, an[v].left = left;
+    if (an[v].env < 0.05f)
+        av[v].inc = 440.0f * fm_exp2f((an[v].note - 69.0f) / 12.0f) / AIR_SR;
+    if (!(*used & (*used - 1u)))
+        arp.now = an[v].note;
+}
 static void arp_step(const air_ctl_t *c)
 {
+    const air_dice_t dice = air_dice(c, arp.hit, 0u);
     const int sync = (ck.ext || ck.own) && c->arp.grid;
     int32_t cn;
     const int32_t all = arp_all(c, &cn), i = arp.i, round = arp_round(c->arp.pat, all);
     const float half = sync ? beat_now() / (float)c->arp.grid : c->arp.step_s * AIR_SR, st = half * (arp.odd ? 1.0f - c->arp.swing : 1.0f + c->arp.swing);
     uint32_t used = 0;
     const int hit = air_euclid(arp.hit, (uint32_t)c->arp.steps, (uint32_t)c->arp.hits);   /* (a rest takes no note of the pattern) */
-    int32_t j, k, v, at = i % round, first = at == 0, many = c->arp.pat == ARP_ALL ? (cn > AIR_ARP ? AIR_ARP : cn) : 1;
+    int32_t j, k, at = i % round, first = at == 0, many = c->arp.pat == ARP_ALL ? (cn > AIR_ARP ? AIR_ARP : cn) : 1;
     arp.hit++;
-    if (!hit)
+    arp.rep = 0;
+    if (!hit || dice.rest)               /* (a rest the dice made: the pattern goes on underneath) */
         many = 0;
     switch (c->arp.pat) {
     case ARP_RANDOM:
@@ -388,20 +448,12 @@ static void arp_step(const air_ctl_t *c)
     if (c->arp.pat >= ARP_RANDOM)
         arp.last = at;
     for (j = 0; j < many; j++) {
-        for (v = -1, k = 0; k < AIR_ARP; k++)        /* the quietest voice this step hasn't taken */
-            if (!(used >> k & 1u) && (v < 0 || an[k].env < an[v].env))
-                v = k;
-        used |= 1u << v;
-        an[v].by = arp_by(c, at + j, cn);
-        an[v].note = c->arp.root + an[v].by;
-        while (an[v].note > 108.0f)
-            an[v].note -= 12.0f, an[v].by -= 12.0f;
-        an[v].amp = (first ? 1.0f : 1.0f - 0.75f * c->arp.accent) * (many > 1 ? 0.6f : 1.0f);
-        an[v].left = (int32_t)(st * c->arp.len) + 1;
-        if (an[v].env < 0.05f)
-            av[v].inc = 440.0f * fm_exp2f((an[v].note - 69.0f) / 12.0f) / AIR_SR;
-        if (!j)
-            arp.now = an[v].note;
+        const float amp = (first ? 1.0f : 1.0f - 0.75f * c->arp.accent) * (many > 1 ? 0.6f : 1.0f) * dice.amp, by = arp_by(c, at + j, cn) + 12.0f * (float)dice.oct;
+        const int32_t reps = many > 1 || st < 2600.0f ? 1 : st < 5200.0f && dice.reps > 2 ? 2 : dice.reps;     /* (none so quick that it's a buzz) */
+        const float one = st / (float)reps;
+        arp_note(c, by, amp, (int32_t)(one * fm_minf(c->arp.len * dice.len, reps > 1 ? 0.8f : 4.0f)) + 1, &used);
+        if (reps > 1)
+            arp.rep = reps - 1, arp.rep_every = arp.rep_to = (int32_t)one, arp.rep_len = (int32_t)(one * fm_minf(c->arp.len, 0.8f)) + 1, arp.rep_by = by, arp.rep_amp = amp * 0.85f;
     }
     if (hit)
         arp.i = c->arp.pat == ARP_RANDOM ? at : i + 1 >= round * 64 ? 0 : i + 1;
@@ -441,7 +493,16 @@ static void arp_run(float *l, uint32_t n, const air_ctl_t *c, float v, float lev
         if (arp.on) {
             if (arp.to <= 0)
                 arp_step(c);
+            if (arp.rep > 0 && arp.rep_to <= 0) {    /* a roll: the same note again */
+                uint32_t used = 0;
+                arp_note(c, arp.rep_by, arp.rep_amp, arp.rep_len, &used);
+                arp.rep--, arp.rep_to += arp.rep_every, arp.rep_amp *= 0.85f;
+            }
             seg = arp.to < seg ? arp.to : seg;
+            if (arp.rep > 0 && arp.rep_to < seg)
+                seg = arp.rep_to;
+        } else {
+            arp.rep = 0;
         }
         for (k = 0; k < AIR_ARP; k++)
             if (an[k].left > 0 && an[k].left < seg)
@@ -463,7 +524,7 @@ static void arp_run(float *l, uint32_t n, const air_ctl_t *c, float v, float lev
             tone_set(&t, c, hz, 4u);
             vox_run(&av[k], &t, hz / AIR_SR, an[k].env * an[k].amp * lev * c->arp.level * 0.5f, l + at, (uint32_t)seg);
         }
-        arp.to -= seg;
+        arp.to -= seg, arp.rep_to -= seg;
         at += (uint32_t)seg;
     }
 }

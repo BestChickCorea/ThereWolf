@@ -1,0 +1,1961 @@
+# SHAKE: a shake of the phone, a wave of the hand, ARP or SEQ held and REC; WILD; KEEP with SAVE held; SAVE tapped still saves
+wait 3500
+ble connect
+midi BLE B0 66 00
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 01 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 02 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 03 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 04 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 05 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 06 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 07 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 08 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 09 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 0A 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 0B 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 0C 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 78 0A
+midi BLE E3 0D 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 78 0A
+midi BLE E3 0E 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 78 0A
+midi BLE E3 0F 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 10 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 11 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 12 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 13 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 14 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 15 00
+wait 50
+expect p94 1
+expect wild 0
+tap SEQ
+wait 100
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 16 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 17 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 18 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 19 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 1A 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 1B 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 1C 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 1D 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 1E 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 1F 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 20 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 21 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 22 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 23 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 24 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 25 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 26 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 27 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 78 0A
+midi BLE E3 28 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 78 0A
+midi BLE E3 29 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 78 0A
+midi BLE E3 2A 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 2B 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 2C 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 2D 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 2E 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 2F 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 30 00
+wait 50
+expect p94 2
+expect p93 50
+expect wild 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 74 03
+midi BLE E3 31 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 74 03
+midi BLE E3 32 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 74 03
+midi BLE E3 33 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 74 03
+midi BLE E3 34 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 74 03
+midi BLE E3 35 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 74 03
+midi BLE E3 36 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 74 03
+midi BLE E3 37 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 74 03
+midi BLE E3 38 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 74 03
+midi BLE E3 39 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 74 03
+midi BLE E3 3A 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 74 03
+midi BLE E3 3B 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 74 03
+midi BLE E3 3C 00
+wait 50
+expect p94 2
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 3D 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 3E 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 3F 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 40 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 41 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 42 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 43 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 44 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 45 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 46 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 47 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 48 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 49 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 4A 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 4B 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 4C 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 4D 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 4E 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 78 0A
+midi BLE E3 4F 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 78 0A
+midi BLE E3 50 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 78 0A
+midi BLE E3 51 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 52 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 53 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 54 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 55 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 56 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 57 00
+wait 50
+expect p94 3
+tap SEQ
+wait 50
+tap SEQ
+wait 50
+tap SEQ
+wait 1900
+turn K1 4
+wait 100
+expect wild 70
+tap ARP
+wait 60
+tap SEQ
+wait 50
+tap SEQ
+wait 50
+tap SEQ
+wait 50
+tap SEQ
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 58 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 59 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 5A 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 5B 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 5C 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 5D 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 5E 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 5F 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 60 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 61 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 62 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 63 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 64 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 65 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 66 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 67 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 68 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 69 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 6A 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 6B 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 6C 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 6D 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 6E 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 6F 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 70 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 71 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 72 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 73 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 74 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 75 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 76 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 77 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 78 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 79 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 7A 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 7B 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 7C 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 7D 00
+wait 50
+shot screen-shake.png
+press SAVE
+wait 900
+release SAVE
+wait 100
+expect wild 0
+expect kept >8
+expect p96 1
+expect dirty 1
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 7E 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 7F 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 00 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 01 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 02 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 03 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 04 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 05 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 06 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 07 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 08 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 09 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 0A 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 0B 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 0C 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 0D 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 0E 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 0F 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 10 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 11 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 12 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 13 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 14 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 15 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 16 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 17 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 18 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 19 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 1A 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 1B 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 1C 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 1D 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 1E 00
+wait 50
+midi BLE E0 0D 47
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 1F 00
+wait 50
+shot kept.png
+turn K4 -1
+wait 60
+expect kept 0
+expect p96 0
+tap SAVE
+wait 60
+expect dirty 0
+press ARP
+wait 60
+tap REC
+wait 60
+release ARP
+wait 700
+expect p94 4
+expect p49 1
+midi BLE B0 66 01
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 20 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 21 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 22 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 23 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 24 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 25 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 26 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 27 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 28 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 29 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 2A 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 2B 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 2C 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 2D 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 2E 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 2F 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 30 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 31 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 66 2C
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 32 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 66 2C
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 33 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 66 2C
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 34 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 66 2C
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 35 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 18 53
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 36 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 18 53
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 37 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 18 53
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 38 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 18 53
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 39 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 66 2C
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 3A 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 66 2C
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 3B 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 66 2C
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 3C 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 66 2C
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 3D 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 18 53
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 3E 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 18 53
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 3F 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 18 53
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 40 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 18 53
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 41 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 19 33
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 42 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 19 33
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 43 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 19 33
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 44 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 19 33
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 45 00
+wait 50
+expect p94 5
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 46 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 47 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 48 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 49 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 4A 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 4B 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 4C 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 4D 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 4E 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 4F 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 50 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 51 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 52 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 53 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 54 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 55 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 56 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 57 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 58 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 59 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 5A 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 5B 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 5C 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 5D 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 5E 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 5F 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 60 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 61 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 62 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 7F 3F
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 63 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 14 3C
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 64 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 14 3C
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 65 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 14 3C
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 66 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 6A 43
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 67 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 6A 43
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 68 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 6A 43
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 69 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 14 3C
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 6A 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 14 3C
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 6B 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 14 3C
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 6C 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 6A 43
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 6D 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 6A 43
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 6E 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 6A 43
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 6F 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 14 3C
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 70 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 14 3C
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 71 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 14 3C
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 72 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 6A 43
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 73 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 6A 43
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 74 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 6A 43
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 75 00
+wait 50
+expect p94 5
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 76 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 77 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 78 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 79 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 7A 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 7B 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 7C 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 7D 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 7E 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 7F 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 00 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 01 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 02 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 03 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 04 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 05 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 06 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 07 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 08 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 09 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 0A 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 0B 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 0C 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 0D 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 0E 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 0F 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 10 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 11 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 12 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 13 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 14 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 15 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 16 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 17 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 18 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 19 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 1A 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 1B 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 1C 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 1D 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 1E 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 1F 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 20 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 21 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 22 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 23 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 24 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 4C 59
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 25 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 26 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 27 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 28 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 29 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 2A 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 2B 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 2C 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 2D 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 2E 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 2F 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 30 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 31 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 32 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 33 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 34 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 35 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 36 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 37 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 38 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 39 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 3A 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 3B 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 3C 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 00 60
+midi BLE E2 32 26
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 3D 00
+wait 50
+expect p94 5

@@ -15,7 +15,8 @@ static const char *const PAGE_SAY[PG_N] = {
     "THE SINGER'S MOUTH. YOUR HAND CAN MOVE ALL BUT BLEND: SEE LFO, TWICE.",
     "RAISE FINGERS OVER THE PHONE. A PINCH IS ALL FINGERTIPS TO THE THUMB, NOT A FIST.",
     "HOLD SEQ TO STOP THEM. BUSY GOES WELL ON YOUR HAND: SEE LFO, TWICE.", "KNOB 1 CHOOSES A DRUM. ITS HITS ARE SPREAD EVENLY OVER ITS STEPS.",
-    "THE ARPEGGIO KEEPS THE SAME TIME. A MIDI CLOCK TAKES OVER.", "A TUNE THAT REWRITES ITSELF. CHANGE OFF LOCKS IT. SO DOES A PINCH THAT HOLDS."};
+    "THE ARPEGGIO KEEPS THE SAME TIME. A MIDI CLOCK TAKES OVER.", "A TUNE THAT REWRITES ITSELF. CHANGE OFF LOCKS IT. SO DOES A PINCH THAT HOLDS.",
+    "SHAKE THE PHONE, OR WAVE YOUR HAND, FOR A NEW ONE. HOLD SAVE TO KEEP IT."};
 static const char *const SAY_[P_N] = {
     [P_VOICE] = "WHAT MAKES THE SOUND. ALGORITHM TURNS IT TOO, ON EVERY PAGE.", [P_BRIGHT] = "HOW MANY OVERTONES YOU HEAR: DARK TO BRIGHT.", [P_VOWEL] = "THE SINGER'S MOUTH: A, E, I, O, U.",
     [P_DRIVE] = "PUSHES THE SOUND HARDER, UNTIL IT GROWLS.", [P_RANGE] = "HOW MANY NOTES FIT IN YOUR REACH. LESS IS EASIER TO PLAY.", [P_MRANGE] = "HOW MANY NOTES FIT OVER THE KEYS. LESS IS EASIER TO PLAY.",
@@ -32,6 +33,7 @@ static const char *const SAY_[P_N] = {
     [P_PRINT] = "LARGE SHOWS FEWER THINGS, MUCH BIGGER. HOLDING GLO DOES IT TOO.", [P_COLOR] = "THE COLOR OF THE SCREEN.",
     [P_FING] = "EACH FINGER LETS IN A NOTE OF THE CHORD, OR A DRUM. A FIST LETS IN NONE.", [P_PINCH] = "A QUICK PINCH STAYS, UNTIL THE NEXT. OR KEEP PINCHING, AND OPEN TO LET GO.",
     [P_BUSY] = "FROM A BARE KICK UP TO FULL. AT 50% EACH DRUM PLAYS ITS OWN PATTERN.", [P_DLEV] = "HOW LOUD THE DRUMS ARE.", [P_DUCK] = "HOW FAR EVERYTHING ELSE DIPS UNDER EACH KICK.", [P_KIT] = "HOW THE FOUR DRUMS SOUND.", [P_DSEND] = "HOW MUCH OF THE DRUMS RINGS IN THE SPACE.",
+    [P_WILD] = "FROM PLAIN, TO LOOSE, TO ROLLING, TO WILD. YOU CAN ALWAYS COME BACK.", [P_THROW] = "99 OF THEM. THE SAME NUMBER ALWAYS SOUNDS THE SAME.", [P_SHWHAT] = "WHAT GETS SHAKEN.", [P_KEPT] = "YOURS: WHAT YOU HEAR BECOMES THE PLAIN PATTERN. PLAIN FORGETS IT.",
     [P_TCHG] = "HOW OFTEN A NOTE IS REWRITTEN AS THE LOOP COMES ROUND. OFF REPEATS IT.", [P_TLOOP] = "HOW MANY STEPS BEFORE THE TUNE COMES ROUND.",
     [P_SIZE] = "WHO SINGS: A SMALL CHILD, UP TO A GIANT. THE NOTE STAYS.", [P_WHISP] = "FROM A SUNG NOTE TO NOTHING BUT BREATH.", [P_BLEND] = "IN A CHORD, HOW DIFFERENTLY THE FOUR SINGERS HOLD THEIR MOUTHS.",
     [P_PUNCH] = "50% KEEPS LOUD SOUNDS EVEN. MORE LIFTS QUIET ONES. OFF IS AS PLAYED.", [P_CCHD] = "WHAT ONE KEY SINGS, FROM YOUR SCALE. TWO KEYS OR MORE SING THEMSELVES.",
@@ -51,7 +53,7 @@ static const char *always(uint32_t s)    /* what a movement does by a setting ou
 static const char *where_set(uint32_t s) { return s != SRC_MAIN ? "SEE ENV" : P(P_APAT) && P(P_AAIR) ? "SEE ARP" : "KNOB 4"; }
 static uint32_t dest_p(uint32_t d)
 {
-    static const uint8_t DP[D_N] = {NONE, NONE, P_BRIGHT, P_VOWEL, P_VDEPTH, NONE, P_ECHO, P_SPACE, P_SHIM, P_ASPD, P_ALEN, P_SIZE, P_WHISP, P_BUSY, P_TCHG};
+    static const uint8_t DP[D_N] = {NONE, NONE, P_BRIGHT, P_VOWEL, P_VDEPTH, NONE, P_ECHO, P_SPACE, P_SHIM, P_ASPD, P_ALEN, P_SIZE, P_WHISP, P_BUSY, P_TCHG, P_WILD};
     return DP[d];
 }
 static int moved_by(uint32_t p)          /* the first movement sent to p, or -1 */
@@ -83,7 +85,7 @@ static int shares(uint32_t s)            /* another movement with the same job, 
 static float live(uint32_t p)            /* p as it sounds now, moved: 0..1 of its box's bar, or -1 */
 {
     const air_ctl_t *c = &ctl[ctl_i];
-    return p == P_BRIGHT ? c->bright : p == P_VOWEL ? c->vowel : p == P_ECHO ? c->echo : p == P_SPACE ? c->space : p == P_SHIM ? c->shimmer : p == P_VDEPTH ? c->vib_st * 0.5f : p == P_SIZE ? c->size : p == P_WHISP ? c->whisper : p == P_BUSY ? busy_now : p == P_TCHG ? c->arp.change : p == P_ALEN ? c->arp.len * 0.5f : -1.0f;
+    return p == P_BRIGHT ? c->bright : p == P_VOWEL ? c->vowel : p == P_ECHO ? c->echo : p == P_SPACE ? c->space : p == P_SHIM ? c->shimmer : p == P_VDEPTH ? c->vib_st * 0.5f : p == P_SIZE ? c->size : p == P_WHISP ? c->whisper : p == P_BUSY ? busy_now : p == P_TCHG ? c->arp.change : p == P_WILD ? c->shake.wild : p == P_ALEN ? c->arp.len * 0.5f : -1.0f;
 }
 static void info(uint32_t i, char *t)    /* GLO's two boxes that only tell */
 {
@@ -487,6 +489,25 @@ static void picture(int32_t H)
             note_name(air_arp_now(), t);
         cv_text(8, 48, &FONT_M, t, C_WHITE);
         cv_text(80, 54, &FONT_XS, P(P_APAT) != ARP_TURING ? "KNOB 4: CHOOSE TURING" : ctl[ctl_i].arp.change < 0.02f ? "LOCKED" : ctl[ctl_i].arp.change > 0.8f ? "ALWAYS NEW" : "DRIFTING", c);
+        break;
+    }
+    case PG_SHAKE: {                     /* sixteen steps as the dice have them: how loud, an octave up or down, a gap for a rest, split for a roll */
+        const air_ctl_t *c = &ctl[ctl_i];
+        const uint32_t lane = P(P_SHWHAT) == 2 || !P(P_APAT) ? 3u : 0u, now_ = lane ? air_drum_step() & 15u : (air_arp_hits() - 1u) & 15u;
+        const int live_ = shakeable() && playing;
+        for (i = 0; i < 16; i++) {
+            const air_dice_t d = air_dice(c, (uint32_t)i, lane);
+            const uint16_t col = !live_ ? C_GRAY : now_ == (uint32_t)i ? C_WHITE : air_keep(c, (uint32_t)i) ? C_HI : C_DIM;
+            const int32_t h = (int32_t)(d.amp * 40.0f), b = 58 - d.oct * 12;
+            int32_t k;
+            x = 8 + i * 14;
+            if (d.rest) {
+                cv_rect(x, 60, 11, 3, C_LINE);
+                continue;
+            }
+            for (k = 0; k < d.reps; k++)
+                cv_rect(x + k * 12 / d.reps, b - h + k * 3, 12 / d.reps - 1, h - k * 3, col);
+        }
         break;
     }
     case PG_FING: {                      /* the hand as the phone sees it, and what the pinch holds */

@@ -4,6 +4,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <sys/mman.h>
+#include <sys/wait.h>
+#include <unistd.h>
 #include "air.h"
 static int fails;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL " __VA_ARGS__); printf("\n"); } } while (0)
@@ -64,6 +67,18 @@ int main(void)
       /* DUCK: the rest dips under the kick, with no click; and all of it at once passes no ceiling */
       c = base(); air_hush(); c.voice = V_SINE; c.space = 0; run(&c, 1 << 15); float full = rms(L, 1 << 15); c.drum.on = 1; c.drum.step_s = 0.125f; c.drum.level = 0; c.drum.duck = 1; c.drum.mask = 1; c.drum.steps[0] = 16; c.drum.hits[0] = 4; run(&c, 1 << 16); float lo = 9; for (int i = 22050; i < 60000; i += 512) lo = fminf(lo, rms(L + i, 512)); CHECK(lo < 0.45f * full, "DUCK goes from %f to %f", full, lo); CHECK(jump(L, 1 << 16) < 0.06f, "DUCK clicks: %f", jump(L, 1 << 16));
       c = base(); c.voice = V_STRINGS; c.choir = 1; c.keys = 0.96f; c.bright = c.echo = c.space = 1; for (int k = 0; k < 4; k++) c.held[k] = 0x100u | (uint32_t)(48 + 4 * k), c.drum.steps[k] = 16, c.drum.hits[k] = 16; c.drum.on = 1; c.drum.step_s = 0.06f; c.drum.level = c.drum.send = 1; c.drum.key = 57; c.drum.mask = 15; for (int s = 0; s < 6; s++) { run(&c, 1 << 17); float p = 0; for (int i = 0; i < 1 << 17; i++) p = fmaxf(p, fabsf(L[i])); CHECK(!bad(L, 1 << 17) && p <= 0.8901f, "drums and all: %f", p); } }
+    /* SHAKE: at 0 the plain pattern to the sample, whatever was thrown; the same throw twice the same; more and more of it changed as it rises; kept, it
+     * is what 0 plays; the first step always there; in time: each roll divides its step */
+    { float *P0 = mmap(0, sizeof(float) << 19, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0), *P1 = P0 + (1 << 18), part[6], lvl = 1; int n = 0; fflush(stdout);
+      #define SHK(out, sd, wl, wh) do { c.shake.seed = sd; c.shake.wild = wl; c.shake.what = wh; c.level = lvl; c.drum.on = 1; if (!fork()) { for (int t = 0; t + 256 <= 1 << 18; t += 256) air_render(out + t, R, 256, &c); _exit(0); } wait(0); } while (0)
+      #define APART(a, b) ({ double d_ = 0, e_ = 1e-9; for (int i = 0; i < 1 << 18; i++) d_ += fabs(a[i] - b[i]), e_ += fabs(a[i]); (float)(d_ / e_); })
+      c = base(); c.voice = V_GLASS; c.rise_s = 0; c.punch = 0; c.arp.pat = ARP_UP; c.arp.chord = CH_SEVENTH; c.arp.octs = 2; c.arp.scale = AIR_SCALE[3]; c.arp.key = 9; c.arp.root = 57; c.arp.step_s = 0.125f; c.arp.grid = 4; c.arp.len = 0.5f; c.arp.ring = 0.05f; c.arp.level = 0.5f; c.drum.step_s = 0.125f; c.drum.level = 0; c.drum.key = 57; c.drum.mask = 15; for (int k = 0; k < 4; k++) c.drum.steps[k] = 16, c.drum.hits[k] = 4 + k;
+      c.level = 0; run(&c, 1 << 17); air_hush(); run(&c, 256);
+      SHK(P0, 1, 0, 0); SHK(P1, 77, 0, 0); CHECK(APART(P0, P1) == 0, "WILD at 0 isn't the plain pattern: %f", APART(P0, P1));
+      for (int w = 0; w <= 5; w++) { SHK(P1, 5, w * 0.2f, 0); part[n++] = APART(P0, P1); } for (int i = 1; i < 6; i++) CHECK(part[i] > 0.02f && part[i] > part[i - 1] * 0.7f, "WILD %d changes %f, after %f", i, part[i], part[i - 1]);
+      SHK(P0, 5, 0.7f, 0); SHK(P1, 5, 0.7f, 0); CHECK(APART(P0, P1) == 0, "the same throw sounds different"); uint32_t kp[16]; for (uint32_t i = 0; i < 16; i++) kp[i] = air_keep(&c, i); memcpy(c.shake.kept, kp, sizeof kp); SHK(P1, 9, 0, 0); CHECK(APART(P0, P1) < 1e-3f, "what was kept isn't what 0 plays: %f", APART(P0, P1)); memset(c.shake.kept, 0, sizeof c.shake.kept);
+      SHK(P0, 5, 0, 0); SHK(P1, 5, 1, 2); CHECK(APART(P0, P1) == 0, "DRUMS only moves the arpeggio"); c.drum.level = 0.8f; lvl = 0; SHK(P0, 5, 0, 0); SHK(P1, 5, 1, 0); CHECK(APART(P0, P1) > 0.05f, "the drums aren't shaken");
+      int rests = 0, rolls = 0, octs = 0, ghosts = 0; for (uint32_t sd = 1; sd < 100; sd++) { c.shake.seed = sd; c.shake.wild = 1; CHECK(!air_dice(&c, 0, 0).rest, "throw %u loses the one", sd); for (uint32_t i = 0; i < 16; i++) { air_dice_t d = air_dice(&c, i, 0); rests += d.rest, rolls += d.reps > 1, octs += d.oct != 0, ghosts += air_dice(&c, i, 3).ghost; } } printf("shake at full: %.0f%% rests, %.0f%% rolls, %.0f%% octaves, %.0f%% ghosts\n", rests / 15.84, rolls / 15.84, octs / 15.84, ghosts / 15.84); CHECK(rests > 200 && rests < 700 && rolls > 300 && octs > 200 && ghosts > 300, "the dice: %d %d %d %d", rests, rolls, octs, ghosts); }
     /* TURING: locked, its loop comes round the same; let go, it changes; always notes of the chord */
     { int seq[96], n = 0; c = base(); air_hush(); c.level = 0; run(&c, 1 << 14); c.level = 1; c.rise_s = 0; c.arp.pat = ARP_TURING; c.arp.loop = 7; c.arp.chord = CH_RUN; c.arp.octs = 2; c.arp.scale = AIR_SCALE[3]; c.arp.key = 9; c.arp.root = 57; c.arp.step_s = 0.05f; c.arp.len = 0.5f; c.arp.ring = 0.02f; c.arp.level = 1;
       for (int part = 0; part < 2; part++) { c.arp.change = (float)part; uint32_t h = air_arp_hits(); n = 0; for (int t = 0; t < 40000 && n < 96; t++) { air_render(L, R, 32, &c); if (air_arp_hits() != h) h = air_arp_hits(), seq[n++] = (int)(air_arp_now() + 0.5f); } int same = 0, kinds = 0; for (int i = 14; i + 7 < n; i++) same += seq[i] == seq[i + 7]; for (int i = 14; i < 21; i++) { int f = 1; for (int j = 14; j < i; j++) f &= seq[j] != seq[i]; kinds += f; } for (int i = 0; i < n; i++) CHECK(AIR_SCALE[3] >> ((seq[i] - 9) % 12) & 1, "TURING plays %d", seq[i]);

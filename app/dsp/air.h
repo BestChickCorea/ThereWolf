@@ -30,6 +30,12 @@ typedef struct {
         uint32_t mask;                   /* a bit a drum: let in */
         float level, duck, send, swing, key, step_s;     /* duck: how far the rest dips under the kick; send: into the space; key: the tuned one's note; step_s: a sixteenth */
     } drum;
+    struct {                             /* SHAKE: a throw of dice for each of 16 steps, and how much of it is heard */
+        uint32_t seed;
+        float wild;                      /* 0 the plain pattern .. 1 all of it */
+        int32_t what;                    /* 0 both, 1 the arpeggio, 2 the drums */
+        uint32_t kept[16];               /* what was kept, a step each: its seed | its wildness (0..255) << 16; 0 plain */
+    } shake;
     uint32_t held[AIR_KEYS];             /* a key voice: its MIDI note | 0x100 while held */
 } air_ctl_t;
 void air_init(void);
@@ -44,6 +50,10 @@ float air_clock_bpm(void);               /* the clock's tempo, 0 without one */
 int air_chord(uint32_t scale, int32_t key, float root, int32_t chord, float *by);     /* a chord of the scale on root: semitones above it, up to 5; how many */
 uint32_t air_drum_step(void);            /* the step the drums played last */
 uint32_t air_turing(void);               /* TURING's loop, a bit a step */
+/* what the dice make of step i (0..15) of lane 0, the arpeggio, or 1..4, a drum: at 0 wildness amp 1, len 1, reps 1 and the rest 0 */
+typedef struct { float amp, len; int8_t oct, reps; uint8_t rest, ghost; } air_dice_t;
+air_dice_t air_dice(const air_ctl_t *c, uint32_t i, uint32_t lane);
+uint32_t air_keep(const air_ctl_t *c, uint32_t i);       /* step i as it is heard now, for shake.kept */
 int air_euclid(uint32_t i, uint32_t steps, uint32_t hits);
 int air_arp_view(const air_ctl_t *c, float *by, int max);   /* a round of it, in the order played (random: upwards): semitones above the root; how many */
 int air_arp_place(void);                 /* the note of that round sounding now, -1 none */

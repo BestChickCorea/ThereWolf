@@ -2,7 +2,7 @@
 /* ThereWolf's drums, made from scratch, no samples: a kick, a snare, a hat and a tuned one, each with a rhythm of its own (hits spread evenly over
  * its steps, turned). Part of air.c: they stand on its clock. Steps are sixteenths; each begins on its own sample. */
 static struct { float ph, ph2, f, a, n, lp, lp2, vel; } dv[4];
-static struct { uint32_t next, step, rnd; float duck; uint8_t on; } dr = {.rnd = 7};
+static struct { uint32_t next, step, rnd; float duck; uint8_t on; struct { int32_t n, to, every; float vel; } roll[4]; } dr = {.rnd = 7};
 static float dbuf[256];
 /* how each kit sounds: DEEP, TIGHT, DUST. Hz, and seconds to fall by 60 dB */
 static const struct { float kick, kick_t, bend, snare, snare_t, hat_t, open_t, perc_t, grit; } KIT[3] = {
@@ -66,6 +66,8 @@ static void drums(const air_ctl_t *c, uint32_t n)
     uint32_t at = 0, d, guard = 0;
     if (!c->drum.on) {
         dr.on = 0;
+        for (d = 0; d < 4u; d++)
+            dr.roll[d].n = 0;
     } else if (!dr.on || (int32_t)(dr.next * G - ck.pos) > (int32_t)(3u * G) || (int32_t)(dr.next * G - ck.pos) < -(int32_t)(2u * G)) {
         dr.on = 1, dr.next = ck.pos / G;                         /* they begin, or the clock has jumped: the step it stands on, if it has only just gone */
         if (ck.pos - dr.next * G > G / 5u)
@@ -80,9 +82,18 @@ static void drums(const air_ctl_t *c, uint32_t n)
                 dr.step = dr.next++;
                 for (d = 0; d < 4u; d++) {
                     const uint32_t st = c->drum.steps[d] > 0 ? (uint32_t)c->drum.steps[d] : 1u, k = (dr.step + st * 16u - (uint32_t)c->drum.turn[d]) % st;
-                    if (!(c->drum.mask >> d & 1u) || c->drum.hits[d] <= 0 || !air_euclid(k, st, (uint32_t)c->drum.hits[d]))
+                    const air_dice_t di = air_dice(c, q, d + 1u);
+                    const int hit = c->drum.hits[d] > 0 && air_euclid(k, st, (uint32_t)c->drum.hits[d]);
+                    const float vel = (!(q & 3u) ? 1.0f : !(q & 1u) ? 0.80f : 0.62f) * (d == 0u ? 1.0f : 0.9f) * (0.4f + 0.6f * di.amp);
+                    const int32_t reps = d == 0u ? di.reps > 3 ? 2 : 1 : di.reps;
+                    dr.roll[d].n = 0;
+                    if (!(c->drum.mask >> d & 1u) || c->drum.hits[d] <= 0)
                         continue;
-                    drum_hit(d, (!(q & 3u) ? 1.0f : !(q & 1u) ? 0.80f : 0.62f) * (d == 0u ? 1.0f : 0.9f));
+                    if (hit ? d && di.rest : !(d && di.ghost))         /* (the kick keeps the beat: it is never taken away, and has no ghosts) */
+                        continue;
+                    drum_hit(d, hit ? vel : 0.30f * vel);
+                    if (hit && reps > 1)
+                        dr.roll[d].n = reps - 1, dr.roll[d].every = dr.roll[d].to = (int32_t)(per * (float)G / (float)reps), dr.roll[d].vel = vel * 0.72f;
                     if (d == 2u && (q == 14u || (q == 6u && dr.step & 16u)))
                         dv[2].f = 2.0f;      /* (open) */
                     if (d == 0u)
@@ -92,6 +103,16 @@ static void drums(const air_ctl_t *c, uint32_t n)
             }
             if (to >= 1.0f && to < (float)seg)
                 seg = (uint32_t)to;
+            for (d = 0; d < 4u; d++) {
+                if (dr.roll[d].n > 0 && dr.roll[d].to <= 0) {
+                    drum_hit(d, dr.roll[d].vel);
+                    dr.roll[d].n--, dr.roll[d].to += dr.roll[d].every, dr.roll[d].vel *= 0.9f;
+                }
+                if (dr.roll[d].n > 0 && dr.roll[d].to < (int32_t)seg)
+                    seg = (uint32_t)dr.roll[d].to;
+            }
+            for (d = 0; d < 4u; d++)
+                dr.roll[d].to -= (int32_t)seg;
         }
         drum_run(c, dbuf + at, seg);
         at += seg;
