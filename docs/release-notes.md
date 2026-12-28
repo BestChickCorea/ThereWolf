@@ -3,7 +3,7 @@ An air theremin for the M-VAVE FM-1. Still very new.
 ### New in 0.4.0: CHOIR
 
 - **Hold a chord on the keys, and your hand sings it,** with any of the six voices, in WAND, HAND and MINI. No hand, no sound. One chord melts into the next.
-- One key plays a whole chord from your scale. The chord stays when you let go, and its keys light up. The screen names it.
+- One key plays a whole chord from your scale. **Or play your own:** two keys or more sing just those notes, and with ONE KEY on ITS NOTE every key is only itself. The chord stays when you let go, and its keys light up. The screen names it.
 - Two new sounds to start from: MOON CHOIR and TIDE.
 - **SINGER is a mouth.** In HAND, opening your hand moves its vowel. A new page, MOUTH, has SIZE (a child to a giant), WHISPER, and BLEND, for how differently a choir's four singers hold their mouths. SIZE and WHISPER can go on your hand too.
 - PUNCH, a compressor with one knob: FX, twice.
@@ -14,8 +14,6 @@ An air theremin for the M-VAVE FM-1. Still very new.
 - **No more distortion on loud notes.** SINGER, SLOW HOWL and CLASSIC with a chord held were the worst. A limiter now turns a peak down just before it comes, and the echo no longer cuts off loud sounds. DRIVE still growls when you ask it to.
 - **SINGER is as loud on every note.** Some notes used to ring out ten times stronger than others.
 - The six voices are about as loud as each other, and the ten sounds much closer than they were. Most are a little quieter than in 0.3.0: turn MASTER up.
-
-**Try this:** choose SINGER in HAND, press LFO twice, and send HAND OPEN to VOWEL. Your hand becomes the mouth.
 
 ### From 0.3.0: the arpeggiator
 
@@ -52,7 +50,7 @@ WAND and HAND need https://bestchickcorea.github.io/ThereWolf/phone/ open in Chr
 
 ### What it does
 
-- Six voices: sine, valve, strings, singer, glass and reed, in ten built-in sounds.
+- Six voices: sine, valve, strings, singer, glass and reed, in twelve built-in sounds.
 - 16 scales, and a pull to their notes from none at all to standing right on them. Or glide freely.
 - Echo, a long space and shimmer. Vibrato of your own, or its own when you hold still.
 - Tilt, height, roll, shake, thumb, hand open and hand slide can each shape the sound.
@@ -62,13 +60,13 @@ WAND and HAND need https://bestchickcorea.github.io/ThereWolf/phone/ open in Chr
 
 One FM-1, with an Android phone, on a USB cable:
 
-- 493 checks run over USB, all passed: every button and knob on every page in WAND, HAND and MINI, and a made-up phone and hand sent to every job in the mod matrix.
-- The engine takes 8 to 22 % of the chip with the built-in sounds, and at most 34 % with four keys, a full arpeggio and every effect. The phone's link stayed at 7.5 ms.
-- Played by hand: SINGER, with its vowel on an opening hand. In 0.3.0, all 27 keys, a chord bent by tilting the phone, and a real hand rolled over the camera.
+- 601 checks run over USB, all passed: every button and knob on every page in WAND, HAND and MINI, a made-up phone and hand sent to every job in the mod matrix, and CHOIR in every voice.
+- The engine takes 8 to 24 % of the chip with the built-in sounds, and at most 38 % with four keys, a full arpeggio and every effect. The phone's link stayed at 7.5 ms.
+- Played by hand: CHOIR and MOUTH in HAND. In earlier versions, all 27 keys, a chord bent by tilting the phone, and a real hand rolled over the camera.
 
-This release is build 11 (GLO shows it), the one tested. Its loudness was measured in the simulator, not at the FM-1's output: the ten sounds, low to high and with four keys held, now peak at 0.89 where 0.3.0 went to 2.74 and squashed what was over 1.
+This release is build 12 (GLO shows it), the one tested. Loudness is measured in the simulator, not at the FM-1's output: nothing passes 0.89 of full.
 
-In the simulator, 3,588 comparisons of the sound found no lit control that does nothing, and no dim one that does something. Not tried on an FM-1: a MIDI clock from outside, and MINI on battery since 0.2.2.
+In the simulator, 6,462 comparisons of the sound found no lit control that does nothing, and no dim one that does something. Not tried on an FM-1: a MIDI clock from outside, and MINI on battery since 0.2.2.
 
 ### Known limits
 
