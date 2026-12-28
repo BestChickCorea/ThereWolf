@@ -8,7 +8,7 @@
 #ifndef APP_VERSION
 #define APP_VERSION "0.4.1"
 #endif
-#define TW_BUILD 13                      /* counts the builds of one version handed out for trying: GLO shows it, "0.3.0 (9)" */
+#define TW_BUILD 14                      /* counts the builds of one version handed out for trying: GLO shows it, "0.3.0 (9)" */
 #define TW_STR_(x) #x
 #define TW_STR(x) TW_STR_(x)
 #define TW_SHOWN APP_VERSION " (" TW_STR(TW_BUILD) ")"

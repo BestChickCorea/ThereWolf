@@ -28,7 +28,7 @@ static const char *const SAY_[P_N] = {
     [P_ATMP] = "BEATS A MINUTE. OR HOLD ARP AND TAP PLAY IN TIME.", [P_ALEN] = "SHORT AND DRY, UP TO NOTES THAT RUN TOGETHER.", [P_ASWG] = "LONG, SHORT, LONG, SHORT.", [P_ARHY] = "SOME STEPS REST. 3 OF 8 PLAYS THREE, SPREAD OUT EVENLY.",
     [P_AAIR] = "WITH THE SPEED, A KEY CHOOSES THE CHORD'S NOTE.", [P_ALEV] = "HOW LOUD THE ARPEGGIO IS.", [P_ALEAD] = "HOW MUCH OF THE GLIDING VOICE PLAYS ALONG.", [P_ARING] = "HOW LONG A NOTE RINGS AFTER IT IS LET GO.", [P_AACC] = "HOW MUCH THE FIRST NOTE OF A ROUND STANDS OUT.",
     [P_PRINT] = "LARGE SHOWS FEWER THINGS, MUCH BIGGER. HOLDING GLO DOES IT TOO.", [P_COLOR] = "THE COLOR OF THE SCREEN.",
-    [P_FING] = "EACH FINGER LETS IN A NOTE OF THE CHORD, FROM THE LOWEST. A FIST IS SILENCE.", [P_PINCH] = "PINCH, AND IT GOES ON WITHOUT YOU. PINCH AGAIN TO LET GO.",
+    [P_FING] = "EACH FINGER LETS IN A NOTE OF THE CHORD, FROM THE LOWEST. A FIST IS SILENCE.", [P_PINCH] = "A QUICK PINCH STAYS, UNTIL THE NEXT. OR KEEP PINCHING, AND OPEN TO LET GO.",
     [P_SIZE] = "WHO SINGS: A SMALL CHILD, UP TO A GIANT. THE NOTE STAYS.", [P_WHISP] = "FROM A SUNG NOTE TO NOTHING BUT BREATH.", [P_BLEND] = "IN A CHORD, HOW DIFFERENTLY THE FOUR SINGERS HOLD THEIR MOUTHS.",
     [P_PUNCH] = "50% KEEPS LOUD SOUNDS EVEN. MORE LIFTS QUIET ONES. OFF IS AS PLAYED.", [P_CCHD] = "WHAT ONE KEY SINGS, FROM YOUR SCALE. TWO KEYS OR MORE SING THEMSELVES.",
     [P_CSPR] = "THE CHORD'S NOTES CLOSE TOGETHER, OR FAR APART.", [P_CHOLD] = "IT STAYS: LET GO OF THE KEYS, AND THE CHORD IS KEPT FOR YOUR HAND."};
@@ -502,6 +502,12 @@ static void help(void)                   /* what was just turned, or what the pa
         : ui.page == PG_ARP ? "HOLD A KEY, AND ITS CHORD PLAYS. HOLD ARP TO STOP IT."
         : ui.page == PG_HOME || ui.page == PG_NOTES || ui.page == PG_GLIDE ? "THE KEYS PLAY THE NOTES. YOUR HAND'S JOB: MOD MATRIX (LFO, TWICE)." : PAGE_SAY[ui.page];
     uint16_t c = C_GRAY;
+    const int msg = ui.until && (int32_t)(ui.until - now) > 0, own = msg && (ui.msg[0][0] == 'H' || ui.msg[0][0] == 'F') && !ui.msg[1][0];
+    if ((hs.held || hs.frozen) && (!msg || (!ui.big && own)) && !(ui.t_knob && (int32_t)(now - ui.t_knob) < 2500)) {      /* it can't be missed, on every page, for as long as it lasts */
+        cv_rect(4, 1, 232, 27, C_AMB);
+        mid(6, &FONT_B, hs.held ? while_pinched() ? "HELD.  OPEN TO LET GO" : "HELD.  PINCH TO LET GO" : while_pinched() ? "FROZEN.  OPEN TO MELT IT" : "FROZEN.  PINCH TO MELT IT", C_BLACK);
+        return;
+    }
     if (ui.until && (int32_t)(ui.until - now) > 0 && !ui.big) {      /* a message */
         t[0] = 0;
         cat(t, ui.msg[0]), cat(t, ui.msg[1][0] ? "  " : ""), cat(t, ui.msg[1]);

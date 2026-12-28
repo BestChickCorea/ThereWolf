@@ -408,14 +408,17 @@ static int src_has(uint32_t s)
     return (HAS[set.mode] >> s & 1u) && !(s == SRC_KEYS && by_keys() && !choir());
 }
 /* the hand's shape at work: how many fingers let the chord through, and the pinch. A pinch holds everything as the hand had it, or freezes the
- * sound in the space; the next one lets go. The hand is free in between, or gone */
+ * sound in the space. A quick one stays, until the next lets go. One kept up for a second holds only while it lasts: opening the hand lets go. But a
+ * hand taken away while pinched leaves it held */
 static struct {
-    float x[8], src[8][SRC_N], hx, hsrc[SRC_N], t;       /* a third of a second of where it was: a hand changes as it closes to pinch */
+    float x[8], src[8][SRC_N], hx, hsrc[SRC_N], t, kept;       /* kept: how long this pinch has gone on, seconds; 0 it doesn't count */
+         /* a third of a second of where it was: a hand changes as it closes to pinch */
     uint32_t w, t_said;
     uint8_t n, was, held, frozen;        /* n: fingers up, 4 for an open hand */
 } hs = {.n = 4};
 static int fingers(void) { return P(P_FING) && set.mode == M_HAND; }
-static void let_go(void) { hs.held = hs.frozen = 0; }
+static void let_go(void) { hs.held = hs.frozen = 0, hs.kept = 0.0f; }
+static int while_pinched(void) { return hs.kept > 1.0f; }
 void app_say(const char *a, const char *b);
 static void shapes(float dt)
 {
@@ -434,9 +437,19 @@ static void shapes(float dt)
     }
     if (sh && sh != 7u && !hs.held)
         hs.n = sh == 1u ? 0u : sh >= 5u ? 4u : (uint8_t)(sh - 1u);
+    if (hs.kept > 0.0f && !pl.here)
+        hs.kept = 0.0f;                  /* (taken away: it stays) */
+    else if (hs.kept > 0.0f && sh == 7u)
+        hs.kept += dt;
+    else if (hs.kept > 0.0f && sh) {
+        if (while_pinched())
+            let_go(), app_say(P(P_PINCH) == 1 ? "LET GO" : "MELTING", "");
+        hs.kept = 0.0f;
+    }
     if (sh == 7u && hs.was != 7u && P(P_PINCH)) {
         uint8_t *f = P(P_PINCH) == 1 ? &hs.held : &hs.frozen;
         *f ^= 1u;
+        hs.kept = *f ? 0.001f : 0.0f;
         if (hs.held) {
             k = hs.w >= 6u ? (hs.w - 5u) & 7u : 0u;
             hs.hx = hs.w ? hs.x[k] : pl.x;
@@ -1124,7 +1137,7 @@ static void input(void)
     (void)t;
     s = 1u << PAGE[ui.page].btn;
     plat_glow(1);
-    plat_leds(btn | s | (playing ? 1u << B_PLAY : 0u) | (set.mode != M_WAND ? 1u << B_SEL : 0u) | (set_dirty ? 1u << B_SAVE : 0u) | (ui.teach ? 1u << B_REC : 0u) | (P(P_APAT) ? 1u << B_ARP : 0u), choir() ? keys | chord_keys() : keys);
+    plat_leds(btn | s | (playing && !((hs.held || hs.frozen) && plat_ms() / 300u % 2u) ? 1u << B_PLAY : 0u) | (set.mode != M_WAND ? 1u << B_SEL : 0u) | (set_dirty ? 1u << B_SAVE : 0u) | (ui.teach ? 1u << B_REC : 0u) | (P(P_APAT) ? 1u << B_ARP : 0u), choir() ? keys | chord_keys() : keys);
 }
 static void play(void)                   /* the phone or the keys to the pitch: every 4 ms and more, between the frames too */
 {
@@ -1143,10 +1156,12 @@ static uint32_t link_iv;                 /* the phone's link: 1.25 ms units betw
 static void phone_tell(uint32_t now)     /* what the phone can buzz for: a new note under the wand, two for the key's own; and whether shapes count */
 {
     static uint32_t t_tick, t_told;
-    static int32_t was = -1, told = -1;
-    const int32_t n = (int32_t)(air_note_now() + 0.5f), use = P(P_FING) | P(P_PINCH) << 1;
+    static int32_t was = -1, told = -1, told_h = -1;
+    const int32_t n = (int32_t)(air_note_now() + 0.5f), use = P(P_FING) | P(P_PINCH) << 1, h = (hs.held ? 1 : hs.frozen ? 2 : 0) + ((hs.held || hs.frozen) && while_pinched() ? 2 : 0);
     if (testing(0) || !phone_on())
-        told = -1;
+        told = told_h = -1;
+    else if (h != told_h)
+        told_h = h, to_phone(107u, (uint32_t)h);
     else if (use != told && now - t_told > 300u)
         told = use, t_told = now, to_phone(105u, (uint32_t)use);
     if (set.mode != M_WAND || by_keys() || !P(P_SCALE) || P(P_PULL) < 50 || ctl[ctl_i].level < 0.02f) {
@@ -1229,7 +1244,10 @@ static void draw_large(uint32_t part)    /* large print, one strip a frame */
             }
         } else {
             cv_text(8, 5, &FONT_M, PAGE[ui.page].name, C_WHITE);
-            cv_text(232 - text_w(&FONT_B, MODE_NAME[set.mode]), 10, &FONT_B, MODE_NAME[set.mode], C_GRAY);
+            {
+                const char *m = hs.held ? "HELD" : hs.frozen ? "FROZEN" : MODE_NAME[set.mode];
+                cv_text(232 - text_w(&FONT_B, m), 10, &FONT_B, m, hs.held || hs.frozen ? C_AMB : C_GRAY);
+            }
         }
         cv_blit(0, 0);
         return;
@@ -1322,6 +1340,9 @@ static void draw_large(uint32_t part)    /* large print, one strip a frame */
                 for (i = 0; i < chord_n; i++)
                     if ((x = in_reach(chord[i])) >= 0)
                         cv_rect(x - 3, 10, 6, 40, C_WHITE);
+        } else if (part == 3u && (hs.held || hs.frozen)) {
+            cv_rect(4, 2, 232, 38, C_AMB);
+            mid(8, &FONT_M, hs.held ? "HELD" : "FROZEN", C_BLACK);
         } else if (part == 3u) {
             cv_text(8, 0, &FONT_XS, "SOUND", C_GRAY);
             cv_text(8, 14, &FONT_M, SOUND[set.sound].name, C_HI);

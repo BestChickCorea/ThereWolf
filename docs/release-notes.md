@@ -3,7 +3,7 @@ An air theremin for the M-VAVE FM-1. Still very new.
 ### New in 0.4.1: fingers, pinch and freeze
 
 - **Fingers:** in HAND, with a choir, each finger you raise lets in one more note of the chord. A fist is silence, an open hand is all of it.
-- **Pinch** to hold the sound just as it is, and take your hand away: turn knobs, or change the chord. Pinch again to let go.
+- **Pinch** to hold the sound just as it is, and take your hand away: turn knobs, or change the chord. A quick pinch stays until the next one; or keep pinching, and open your hand to let go. Both screens say so all the while.
 - **Or pinch to freeze it:** the sound hangs in the air, and you play on over it.
 - All three are on a new page, ENV twice, and off until you turn them on.
 - **The phone buzzes** when it sees a shape you're using, and in WAND at each new note of your scale. A button turns it off. Reload the phone's page for all of this.
