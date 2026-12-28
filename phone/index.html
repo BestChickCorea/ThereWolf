@@ -32,6 +32,8 @@ dt{color:#e0c2ae}dd{margin:0}
 #paint{position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:2}
 #cam #paint{transform:none;object-fit:fill}
 #cam.paints #big,#cam.paints #shape{display:none}
+#told{font-size:clamp(30px,10vw,54px);line-height:1.12;font-weight:700;color:#ffcf6b;overflow-wrap:break-word;min-height:1.2em;margin:10px 0}
+#told.long{font-size:clamp(22px,6.4vw,32px);font-weight:600}
 #big{position:absolute;left:14px;top:8px;font-size:44px;font-weight:700;text-shadow:0 0 8px #000,0 0 3px #000;font-variant-numeric:tabular-nums}
 .ends{display:flex;gap:10px}.ends button{padding:14px;font-size:17px;background:none;color:#f8ead0}
 </style>
@@ -50,7 +52,9 @@ h1{font-size:34px!important}</style>
 <div id="cam" hidden><video id="vid" playsinline muted></video><canvas id="ink"></canvas><div id="big" aria-live="off">–</div><div id="shape" aria-live="off"></div><div id="kept" role="status" hidden></div></div>
 <div class="ends" id="ends" hidden><button id="low">Lowest note here</button><button id="high">Highest note here</button></div>
 <div class="ends" id="airPen" hidden><button id="penBtn">Hold to draw in the air</button></div>
-<div class="ends"><button id="buzz" aria-pressed="true">Buzz: on</button></div>
+<div id="told" aria-live="polite" hidden></div>
+<div class="ends"><button id="buzz" aria-pressed="true">Buzz: on</button><button id="read">Read the FM-1: off</button></div>
+<div class="ends" id="allBox" hidden><button id="all">What is on its screen?</button></div>
 <dl><dt id="l1">Tilt</dt><dd id="tilt">–</dd><dt id="l2">Roll</dt><dd id="roll">–</dd><dt>Sent</dt><dd id="rate">–</dd><dt>There and back</dt><dd id="rtt">–</dd></dl>
 <script>
 /* SPDX-License-Identifier: MPL-2.0
@@ -258,6 +262,25 @@ const tick = ms => { if (buzz) navigator.vibrate?.(ms); };
 try { buzz = localStorage.getItem('therewolf-buzz') !== 'off'; } catch (_) { /* private tab */ }
 const buzzSay = () => { $('buzz').textContent = buzz ? 'Buzz: on' : 'Buzz: off'; $('buzz').setAttribute('aria-pressed', String(buzz)); };
 $('buzz').onclick = () => { buzz = !buzz; buzzSay(); tick(30); try { localStorage.setItem('therewolf-buzz', buzz ? 'on' : 'off'); } catch (_) { /* for now only */ } }; buzzSay();
+/* READ THE FM-1: what its screen says, large on this page, and aloud if you like. It sends the words only while this is on */
+let read = 0, words = '';
+const READ = ['off', 'big words', 'big words and voice'];
+const reads = v => { if (fw) ask.push([0xB0, 111, v]); };
+const speech = t => { if (read < 2 || !globalThis.speechSynthesis) return; speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(t.toLowerCase())); };
+function told(a, b) {
+  if (a === 1) { words = ''; return; }
+  if (a) words += String.fromCharCode(a);
+  if (b) words += String.fromCharCode(b);
+  if (a && b) return;
+  const e = $('told'); e.textContent = words; e.classList.toggle('long', words.length > 40); speech(words);
+}
+const readShow = () => { $('read').textContent = 'Read the FM-1: ' + READ[read]; $('told').hidden = $('allBox').hidden = !read; };
+try { read = Math.min(2, Number(localStorage.getItem('therewolf-read')) || 0); } catch (_) { /* private tab */ }
+$('read').onclick = () => {
+  read = (read + 1) % 3; readShow(); reads(read ? 1 : 0); if (read < 2) globalThis.speechSynthesis?.cancel(); else if (!chr) speech('I will read the FM-1 to you, once it is connected.');
+  try { localStorage.setItem('therewolf-read', String(read)); } catch (_) { /* for now only */ }
+};
+$('all').onclick = () => reads(2); readShow();
 const LINES = [[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
 function found(res) {
   const p = res.multiHandLandmarks?.[0], v = $('vid'), ink = $('ink'), g = ink.getContext('2d'), w = v.videoWidth, h = v.videoHeight, t = performance.now();
@@ -397,9 +420,10 @@ function heard(e) {
       const s = d[i] | d[i + 1] << 7, t = sentAt.get(s);
       if (t !== undefined) { rtt = (performance.now() - t) * 10; sentAt.delete(s); $('rtt').textContent = `${(rtt / 10).toFixed(0)} ms`; }
     }
+    if (st === 0xEE && i + 1 < d.length) told(d[i], d[i + 1]);
     if (st === 0xAF && i + 1 < d.length && paint) { paint.set(d[i], d[i + 1]); if (!inkAt) inkAt = setTimeout(() => { inkAt = 0; paint.draw(); }, 60); }
     if (st === 0xBF && i + 1 < d.length) {              // (the FM-1: 103 it is 0.1 or later, 102 its SEL switched)
-      if (d[i] === 103 && !fw) { fw = d[i + 1]; ask.push([0xB0, 102, mode === 'hand' ? 1 : 0]); }
+      if (d[i] === 103 && !fw) { fw = d[i + 1]; ask.push([0xB0, 102, mode === 'hand' ? 1 : 0]); if (read) reads(1); }
       if (d[i] === 102) choose(d[i + 1] ? 'hand' : 'wand');
       if (d[i] === 105) uses = d[i + 1];               /* (105: whether shapes count, 1 fingers, 2 a pinch; 106: a new note, 2 the key's own) */
       if (d[i] === 107) kept(d[i + 1]);
