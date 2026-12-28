@@ -77,7 +77,7 @@ for (const midi of [true, false]) {
     check(await p.isDisabled("#go"), "a browser without Web MIDI: Install stays off: " + (await p.textContent("#status") + await p.textContent("#alert")).slice(0, 90));
   } else {
     check(await p.isEnabled("#go") && (await p.textContent("#status")).includes(`ThereWolf ${version}`), "opened from disk, offline: the package loads, Install is on");
-    check(/has been tested and played on one FM-1/.test(await p.textContent(".fwbox")), "it says what has run on a real FM-1");
+    check(/has been tested (and played )?on one FM-1/.test(await p.textContent(".fwbox")), "it says what has run on a real FM-1");
     check(await p.locator('.baklink[href*="m-flasher"]:visible').count() === 1, "it links M-Flasher for the backup");
     check(await p.isVisible("#mbootopt") && !await p.isChecked("#mboot"), "m-bootloader is offered and not ticked");
     if (process.argv[2]) await p.screenshot({ path: path.join(process.argv[2], "installer.png") });

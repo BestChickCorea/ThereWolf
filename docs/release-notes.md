@@ -89,13 +89,13 @@ WAND and HAND need https://bestchickcorea.github.io/ThereWolf/phone/ open in Chr
 
 One FM-1, with an Android phone, on a USB cable:
 
-- 765 checks run over USB, all passed: every button and knob on every page in WAND, HAND and MINI, a made-up phone and hand sent to every job in the mod matrix, CHOIR in every voice, fingers and pinches, and the drums' tempo.
-- The engine takes 11 to 28 % of the chip with the built-in sounds, and at most 46 % with four keys, a full arpeggio, the drums at their busiest and every effect. The phone's link stayed at 7.5 ms.
-- Played by hand: the drums, CHOIR and MOUTH in HAND, and fingers and pinches over a real phone. How well a phone sees your fingers depends on its camera and the light: on the one tried, every shape was right up to about 60 cm.
+- 842 checks run over USB, all passed: every button and knob on every page in WAND, HAND and MINI, a made-up phone and hand sent to every job in the mod matrix, CHOIR in every voice, fingers and pinches, the drums' tempo, SHAKE, and MIDI OUT: 109 notes reached the computer in both kinds, and none was left on.
+- The engine takes 10 to 27 % of the chip with the built-in sounds, and at most 46 % with four keys, a full arpeggio, the drums at their busiest and every effect. The phone's link, measured with 0.5.0, stayed at 7.5 ms.
+- Played by hand: SHAKE, the drums, CHOIR and MOUTH in HAND, and fingers and pinches over a real phone. How well a phone sees your fingers depends on its camera and the light: on the one tried, every shape was right up to about 60 cm.
 
-This release is build 15 (GLO shows it), the one tested. Loudness is measured in the simulator, not at the FM-1's output: nothing passes 0.89 of full.
+This release is build 17 (GLO shows it), the one tested. Loudness is measured in the simulator, not at the FM-1's output: nothing passes 0.89 of full.
 
-In the simulator, 8,028 comparisons of the sound found no lit control that does nothing, and no dim one that does something. Not tried on an FM-1: a MIDI clock from outside, and MINI on battery since 0.2.2.
+In the simulator, 8,514 comparisons of the sound found no lit control that does nothing, and no dim one that does something. MIDI OUT was followed there through 40 long random sessions, and no note was left on. Not tried yet: MIDI OUT with a music program or an MPE synth, and, on an FM-1, a MIDI clock from outside, and MINI on battery since 0.2.2.
 
 ### Known limits
 
