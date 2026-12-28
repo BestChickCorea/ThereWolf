@@ -38,5 +38,15 @@ for (const [m, name] of [[0, 'Wand'], [1, 'Hand'], [2, 'Mini']]) {
   say.push(`${name}: ${lo.hz.toFixed(0)} to ${hi.hz.toFixed(0)} Hz, ${lo.rms.toFixed(3)} and ${hi.rms.toFixed(3)} loud, let go ${off.rms.toFixed(4)}`);
   assert(lo.rms > .01 && hi.rms > .01 && hi.hz > lo.hz * 1.15 && off.rms < lo.rms / 4, say.at(-1));
 }
+/* CHOIR: MOON CHOIR, one key pressed and let go; silent until the hand comes, and gone after it */
+await p.click('.ways button[data-m="1"]'); await p.waitForTimeout(600); await p.mouse.move(5, 5);
+await p.evaluate(() => { const k = [...document.querySelectorAll('.knob')].find(x => /PRESET/i.test(x.getAttribute('aria-label') ?? '')); window.__k = k; }); for (let i = 0; i < 10; i++) { await p.evaluate(() => __k.dispatchEvent(new WheelEvent('wheel', { deltaY: -1, cancelable: true }))); await p.waitForTimeout(80); }
+await p.keyboard.down('KeyD'); await p.waitForTimeout(150); await p.keyboard.up('KeyD'); await p.waitForTimeout(400); const c0 = await hear(); await go(.7); await p.mouse.down(); await go(.71); await p.waitForTimeout(900); const c1 = await hear(); if (pics) await p.screenshot({ path: `${pics}/emu-Choir.png` });
+/* and its mouth: the hand opened, then nearly closed, sounds different */
+const tone = () => p.evaluate(() => { const a = window.__a, f = new Float32Array(a.frequencyBinCount), hz = a.context.sampleRate / a.fftSize; a.getFloatFrequencyData(f); const sum = (l, h) => { let s = 0; for (let i = Math.round(l / hz); i < h / hz; i++) s += 10 ** (f[i] / 10); return s; }; return 10 * Math.log10(sum(1900, 3200) / sum(600, 1300)); });   /* 'ee' over 'ah', dB */
+await p.mouse.up(); for (let i = 0; i < 2; i++) await p.click('#sideBtn'); assert.match(await p.textContent('#sideBtn'), /open/); const near = async fx => { await p.mouse.move(box.x + box.width * fx, box.y + 24 + .3 * (box.height - 90)); await p.mouse.down(); await p.waitForTimeout(1500); return tone(); }; const shut = await near(.03); await p.mouse.up(); const wide = await near(.5);
+assert(wide > shut + 6, `the hand does not move the vowel: ${shut} and ${wide} dB`); say.push(`its hand from ah to ee: ${shut.toFixed(0)} to ${wide.toFixed(0)} dB`); await p.mouse.up(); await p.waitForTimeout(7000); await p.click('#sideBtn'); const c2 = await hear();
+say.push(`CHOIR: ${c0.rms.toFixed(4)} with no hand, ${c1.rms.toFixed(3)} with, ${c2.rms.toFixed(4)} after`); assert(c0.rms < .003 && c1.rms > .03 && c2.rms < c1.rms / 5, say.at(-1));
+await p.evaluate(() => { for (let i = 0; i < 10; i++) __k.dispatchEvent(new WheelEvent('wheel', { deltaY: 1, cancelable: true })); }); await p.waitForTimeout(300);
 await p.focus('#air'); await p.keyboard.press('Space'); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(300); assert.equal(await p.getAttribute('#holdBtn', 'aria-pressed'), 'true');
 assert.deepEqual(errors, []); console.log('ok the site: ' + say.join('; ')); await b.close();
