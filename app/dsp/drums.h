@@ -9,8 +9,9 @@ static const struct { float kick, kick_t, bend, snare, snare_t, hat_t, open_t, p
     {46.0f, 0.75f, 3.2f, 175.0f, 0.24f, 0.07f, 0.40f, 0.30f, 0.0f}, {55.0f, 0.32f, 4.5f, 205.0f, 0.15f, 0.045f, 0.20f, 0.16f, 0.1f},
     {50.0f, 0.45f, 2.4f, 160.0f, 0.30f, 0.10f, 0.32f, 0.24f, 0.55f}};
 uint32_t air_drum_step(void) { return dr.step; }
-static void drum_hit(uint32_t d, float vel)
+static void drum_hit(uint32_t d, float vel, int open)
 {
+    ev_put(AIR_EV_DRUM, d | (open ? 128u : 0u), 0.0f, vel);
     dv[d].vel = vel, dv[d].a = 1.0f, dv[d].n = 1.0f, dv[d].f = 1.0f;
     if (d != 2u)
         dv[d].ph = dv[d].ph2 = 0.0f;
@@ -91,7 +92,7 @@ static void drums(const air_ctl_t *c, uint32_t n)
                         continue;
                     if (hit ? d && di.rest : !(d && di.ghost))         /* (the kick keeps the beat: it is never taken away, and has no ghosts) */
                         continue;
-                    drum_hit(d, hit ? vel : 0.30f * vel);
+                    drum_hit(d, hit ? vel : 0.30f * vel, d == 2u && (q == 14u || (q == 6u && dr.step & 16u)));
                     if (hit && reps > 1)
                         dr.roll[d].n = reps - 1, dr.roll[d].every = dr.roll[d].to = (int32_t)(per * (float)G / (float)reps), dr.roll[d].vel = vel * 0.72f;
                     if (d == 2u && (q == 14u || (q == 6u && dr.step & 16u)))
@@ -105,7 +106,7 @@ static void drums(const air_ctl_t *c, uint32_t n)
                 seg = (uint32_t)to;
             for (d = 0; d < 4u; d++) {
                 if (dr.roll[d].n > 0 && dr.roll[d].to <= 0) {
-                    drum_hit(d, dr.roll[d].vel);
+                    drum_hit(d, dr.roll[d].vel, 0);
                     dr.roll[d].n--, dr.roll[d].to += dr.roll[d].every, dr.roll[d].vel *= 0.9f;
                 }
                 if (dr.roll[d].n > 0 && dr.roll[d].to < (int32_t)seg)

@@ -7,11 +7,13 @@ enum { P_VOICE, P_BRIGHT, P_VOWEL, P_DRIVE, P_RANGE, P_KEY, P_OCT, P_SCALE, P_PU
        P_APAT, P_ASPD, P_ACHD, P_AOCT, P_ATMP, P_ALEN, P_ASWG, P_AAIR, P_ALEV, P_ALEAD, P_ARING, P_AACC, P_ARHY, P_PRINT, P_COLOR,
        P_PUNCH, P_CCHD, P_CSPR, P_CHOLD, P_SIZE, P_WHISP, P_BLEND, P_FING, P_PINCH,
        P_DRON, P_BUSY, P_DLEV, P_DUCK, P_KIT, P_DSEND, P_D0, P_TCHG = P_D0 + 12, P_TLOOP,
-       P_WILD, P_THROW, P_SHWHAT, P_KEPT, P_N };    /* from P_D0: each drum's hits, steps and turn */          /* from P_M0: each control's job and how much, SRC_N pairs. MRANGE, MLO, MHI: MINI's own range and ends (x 100) */
+       P_WILD, P_THROW, P_SHWHAT, P_KEPT,
+       P_MOUT, P_MCH, P_MOWN, P_MSOLO, P_N };    /* from P_D0: each drum's hits, steps and turn */          /* from P_M0: each control's job and how much, SRC_N pairs. MRANGE, MLO, MHI: MINI's own range and ends (x 100) */
 #define ISMOD(p) ((p) >= P_M0 && (p) < P_RESP)
 enum { SRC_MAIN, SRC_ROLL, SRC_DIST, SRC_TX, SRC_TY, SRC_SHAKE, SRC_OPEN, SRC_SIDE, SRC_KEYS, SRC_N };
 enum { D_NONE, D_VOL, D_BRIGHT, D_VOWEL, D_VIB, D_BEND, D_ECHO, D_SPACE, D_SHIM, D_ASPD, D_ALEN, D_SIZE, D_WHISP, D_BUSY, D_TCHG, D_WILD, D_N };
 static const char *const SHWHAT_NAME[] = {"BOTH", "ARPEGGIO", "DRUMS"}, *const KEPT_NAME[] = {"PLAIN", "YOURS"};
+static const char *const MOUT_NAME[] = {"OFF", "ONE CHANNEL", "MPE"}, *const MOWN_NAME[] = {"ON", "OFF"}, *const MSOLO_NAME[] = {"ALL", "NOTES", "BREATH", "BRIGHT", "VOWEL", "HEIGHT", "ROLL", "HAND OPEN", "HAND SLIDE"};
 enum { DR_KICK, DR_SNARE, DR_HAT, DR_PERC, DR_N };
 static const char *const DRUM_NAME[DR_N] = {"KICK", "SNARE", "HAT", "TUNED"}, *const KIT_NAME[] = {"DEEP", "TIGHT", "DUST"}, *const DRON_NAME[] = {"OFF", "ON"};
 static const char *const SRC_NAME[SRC_N] = {"TILT/HEIGHT", "ROLL", "PHONE NEAR", "THUMB ACROSS", "THUMB UP", "SHAKE", "HAND OPEN", "HAND SLIDE", "KEYS HAND"};
@@ -68,6 +70,7 @@ static const par_t PAR[P_N] = {
     [P_KIT] = {"KIT", KIT_NAME, 0, 2, 0, F_LIST, 1}, [P_DSEND] = {"DRUM SPACE", 0, 0, 100, 10, F_PCT, 5},
 #define DRUM_(d, h, s, t) [P_D0 + 3 * (d)] = {"HITS", 0, 0, 16, h, F_INT, 1}, [P_D0 + 3 * (d) + 1] = {"OUT OF", 0, 2, 16, s, F_INT, 1}, [P_D0 + 3 * (d) + 2] = {"TURN", 0, 0, 15, t, F_INT, 1}
     DRUM_(DR_KICK, 4, 16, 0), DRUM_(DR_SNARE, 2, 16, 4), DRUM_(DR_HAT, 7, 16, 2), DRUM_(DR_PERC, 5, 16, 3),
+    [P_MOUT] = {"MIDI OUT", MOUT_NAME, 0, 2, 0, F_LIST, 1}, [P_MCH] = {"CHANNEL", 0, 1, 16, 1, F_INT, 1}, [P_MOWN] = {"OWN SOUND", MOWN_NAME, 0, 1, 0, F_LIST, 1}, [P_MSOLO] = {"SEND ONLY", MSOLO_NAME, 0, 8, 0, F_LIST, 1},
     [P_WILD] = {"WILD", 0, 0, 100, 0, F_PCT, 5}, [P_THROW] = {"SHAKE", 0, 1, 99, 1, F_INT, 1}, [P_SHWHAT] = {"SHAKES", SHWHAT_NAME, 0, 2, 0, F_LIST, 1}, [P_KEPT] = {"KEEP", KEPT_NAME, 0, 1, 0, F_LIST, 1},
     [P_TCHG] = {"CHANGE", 0, 0, 100, 25, F_PCT, 5}, [P_TLOOP] = {"LOOP", 0, 2, 16, 8, F_INT, 1},
     [P_SIZE] = {"SIZE", 0, 0, 100, 50, F_PCT, 2}, [P_WHISP] = {"WHISPER", 0, 0, 100, 0, F_PCT, 2}, [P_BLEND] = {"BLEND", 0, 0, 100, 30, F_PCT, 5},

@@ -92,7 +92,7 @@ static int audit(void)
             int32_t lo, hi, was;
             float best = 0.0f;
             ui.page = (uint8_t)g;
-            if (g == PG_CTL || g == PG_PHONE || (p = knob(k)) == NONE || p == P_RESP || p == P_DIR || p == P_KEPT || (g == PG_MOUTH && p == P_VOWEL) || (g != PG_NOTES && (p == P_VOICE || p == P_SCALE || p == P_PULL || p == P_KEYS) && g != PG_SOUND && g != PG_HOME))
+            if (g == PG_CTL || g == PG_PHONE || g == PG_MIDI || (p = knob(k)) == NONE || p == P_RESP || p == P_DIR || p == P_KEPT || (g == PG_MOUTH && p == P_VOWEL) || (g != PG_NOTES && (p == P_VOICE || p == P_SCALE || p == P_PULL || p == P_KEYS) && g != PG_SOUND && g != PG_HOME))
                 continue;
             par_range(p, &lo, &hi), was = P(p);
             {

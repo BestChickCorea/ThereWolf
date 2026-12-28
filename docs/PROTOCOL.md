@@ -12,6 +12,13 @@ CC 102 the page's mode (0 WAND, 1 HAND), CC 104 teach (0 the lowest note, 1 the 
 From the FM-1, on channel 16: CC 103 "I am 0.1 or later" (until CC 102 comes), CC 102 its SEL switched. A page that hasn't heard 103 sends HAND dressed as
 WAND, for the measuring build.
 
+# MIDI OUT (from 0.7.0)
+
+Over USB, off until GLO's second page turns it on. Notes: a new one goes on before the last goes off, so a mono synth slides. ONE CHANNEL: every voice on the
+chosen channel, bend 2 semitones. MPE: lower zone of 7; the gliding voice on 2, keys or choir on 3 to 6, the arpeggio on 7 and 8, bend 48, the breath as channel
+pressure. Both set the bend range themselves (RPN 0) when switched on. Drums on 10: 36, 38, 42, 46 (open), 47 (tuned). Controllers, at most 90 a second and only when they
+change, on the chosen channel or on 1: 11 breath, 74 bright, 70 vowel, 16 height or tilt, 17 roll, 18 open or thumb up, 19 slide or thumb across.
+
 # MINI over USB (from 0.2.2)
 
 The measuring build's `01`, `02` and `40` below, with only the antenna's rounds filled in and nothing sent by the other rows (8192). Chosen source SEND, a capture
@@ -22,7 +29,7 @@ marked 126, on the way there. The USB flag is the test's own. Any other source: 
 
 Frames `F0 7D 54 57 <cmd> … F7`, answered by the same with cmd + 40 (hex). `app/remote.inc` has them all; `tools/therewolf-mcp/check.mjs` uses them. `10 1` starts a test: the
 settings are copied. `10 0`, or 5 s of silence, puts them back. In a test: `13` sets a value, `15` holds buttons, `16` turns a knob, `17` holds keys, `18` is a made-up phone's
-pose (the real one is not listened to). SAVE does nothing. Any time: `11` the state, `12` every value, `14` one parameter, `19` the screen, `1C` a movement.
+pose (the real one is not listened to). SAVE does nothing. Any time: `11` the state, `12` every value, `14` one parameter, `19` the screen, `1C` a movement, `1D 1` lets MIDI OUT speak in a test, and counts its messages.
 
 # The measuring build's readings over USB
 

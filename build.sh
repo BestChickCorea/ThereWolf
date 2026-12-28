@@ -23,6 +23,9 @@ app/build/host/therewolf_host app/tests/choir.txt build > build/choir.log || { g
 app/build/host/therewolf_host app/tests/fingers.txt build > build/fingers.log || { grep -v "  ok" build/fingers.log; exit 1; }
 app/build/host/therewolf_host app/tests/drums.txt build > build/drums.log || { grep -v "  ok" build/drums.log; exit 1; }
 app/build/host/therewolf_host app/tests/shake.txt build > build/shake.log || { grep -v "  ok" build/shake.log; exit 1; }
+python3 tests/midi_out.py app/build/host/therewolf_host 40 > build/midi_out.log || { cat build/midi_out.log; exit 1; }
+app/build/host/therewolf_host app/tests/midi_page.txt build > build/midi_page.log || { grep -v "  ok" build/midi_page.log; exit 1; }
+tail -1 build/midi_out.log
 app/build/host/therewolf_host app/tests/audit.txt build > build/audit.log || { grep -v "  ok" build/audit.log; exit 1; }
 node tests/hand_roll.mjs
 TW_KEYS=tests/data/keys_battery_made.txt app/build/host/therewolf_host app/tests/mini_battery.txt build > build/mini.log || { grep -v "  ok" build/mini.log; exit 1; }
@@ -31,10 +34,10 @@ TW_KEYS=build/keys_long.txt app/build/host/therewolf_host app/tests/mini_test.tx
 TW_USB=1 TW_KEYS=tests/data/keys_usb.txt app/build/host/therewolf_host app/tests/mini.txt build > build/mini.log || { grep -v "  ok" build/mini.log; exit 1; }
 echo "ok simulator"
 TW_USB=1 TW_KEYS=tests/data/keys_usb.txt app/build/host/therewolf_host app/tests/screens.txt build > /dev/null   # the guide's pictures
-for s in wand hand mini sound notes glide reach fade vibrato controls fx phone arp arphome arptime arpmix arpair turn large choir punch mouth fingers drums pattern turing shake; do cp build/screen-$s.png docs/img/; done
+for s in wand hand mini sound notes glide reach fade vibrato controls fx phone arp arphome arptime arpmix arpair turn large choir punch mouth fingers drums pattern turing shake midi; do cp build/screen-$s.png docs/img/; done
 node tests/wand_test.mjs
 # (the simulator's live mode comes with companion, which the FM-1's own build leaves out: a copy with it on)
-mkdir -p build/serve && cp -r app/app.c app/app.h app/params.inc app/screen.inc app/remote.inc app/tests app/fm1.toml app/words.tsv app/dsp build/serve/ && sed -i 's/^ble = true.*/&\ncompanion = true/' build/serve/fm1.toml
+mkdir -p build/serve && cp -r app/app.c app/app.h app/params.inc app/screen.inc app/remote.inc app/midi_out.inc app/tests app/fm1.toml app/words.tsv app/dsp build/serve/ && sed -i 's/^ble = true.*/&\ncompanion = true/' build/serve/fm1.toml
 python3 base/tools/build.py build/serve --host > build/serve.log 2>&1 || { tail -20 build/serve.log; exit 1; }
 TW_KEYS=build/keys_long.txt node tests/mini_usb.mjs build/serve/build/host/therewolf_host
 node tests/usb_check.mjs build/serve/build/host/therewolf_host

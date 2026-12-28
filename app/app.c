@@ -733,10 +733,19 @@ static uint32_t midi_when(void) { return (uint32_t)((uint64_t)rendered * 2400000
 #else
 static uint32_t midi_when(void) { return plat_midi_in_t24(); }
 #endif
+static int tst_midi;                     /* (a test over USB may ask to hear MIDI OUT) */
+#ifdef PLAT_WEB
+static int plat_out_tight(void) { return 0; }
+static int plat_out_full(void) { return 0; }
+#else
+static int plat_out_tight(void) { return plat_midi_out_room(TO_USB) < 16u; }     /* (the notes come first) */
+static int plat_out_full(void) { return !plat_midi_out_room(TO_USB); }
+#endif
+#include "midi_out.inc"
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     static float l[APP_BLOCK], r[APP_BLOCK], g;
-    const float to = (float)master_q12 / 4096.0f * 8000000.0f;
+    const float to = mo_own() ? (float)master_q12 / 4096.0f * 8000000.0f : 0.0f;
     uint32_t i, pkt;
     int port;
     while (plat_midi_in(&pkt, &port))
@@ -745,6 +754,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         else if ((pkt >> 8 & 0xFFu) >= 0xF8u)        /* a DAW's or a box's clock, by USB or the TRS socket */
             air_clock(pkt >> 8 & 0xFFu, midi_when());
     air_render(l, r, n, &ctl[ctl_i]);
+    midi_out(n, &ctl[ctl_i]);
 #ifdef PLAT_HOST
     rendered += n;
 #endif
@@ -844,7 +854,7 @@ void app_init(void)
 /* ---------------------------------------------------------------------------------------- words and screens --- */
 #define NONE 255u
 typedef struct { const char *name; uint8_t btn, k[4]; } page_t;
-enum { PG_HOME, PG_SOUND, PG_NOTES, PG_GLIDE, PG_REACH, PG_FADE, PG_VIB, PG_CTL, PG_FX, PG_PHONE, PG_ARP, PG_ATIME, PG_AMIX, PG_AAIR, PG_CHOIR, PG_OUT, PG_MOUTH, PG_FING, PG_DRUM, PG_PAT, PG_DTIME, PG_TUR, PG_SHAKE, PG_N };
+enum { PG_HOME, PG_SOUND, PG_NOTES, PG_GLIDE, PG_REACH, PG_FADE, PG_VIB, PG_CTL, PG_FX, PG_PHONE, PG_ARP, PG_ATIME, PG_AMIX, PG_AAIR, PG_CHOIR, PG_OUT, PG_MOUTH, PG_FING, PG_DRUM, PG_PAT, PG_DTIME, PG_TUR, PG_SHAKE, PG_MIDI, PG_N };
 static const page_t PAGE[PG_N] = {
     {"PLAY", B_HOME, {P_VOICE, P_RANGE, P_SCALE, P_PULL}}, {"SOUND", B_HOME, {P_BRIGHT, P_VOWEL, P_DRIVE, P_KEYS}},
     {"NOTES", B_EDIT, {P_KEY, P_OCT, P_SCALE, P_PULL}}, {"GLIDE", B_EDIT, {P_GLUP, P_GLDN, P_CURVE, P_DIR}}, {"REACH", B_EDIT, {P_RESP, P_BY, NONE, NONE}},
@@ -853,7 +863,7 @@ static const page_t PAGE[PG_N] = {
     {"ARPEGGIO", B_ARP, {P_APAT, P_ASPD, P_ACHD, P_AOCT}}, {"ARP TIME", B_ARP, {P_ATMP, P_ALEN, P_ASWG, P_ARHY}}, {"ARP MIX", B_ARP, {P_ALEV, P_ALEAD, P_ARING, P_AACC}},
     {"ARP AIR", B_ARP, {P_AAIR, NONE, NONE, NONE}}, {"CHOIR", B_HOME, {P_BY, P_CCHD, P_CSPR, P_CHOLD}}, {"PUNCH", B_FX, {P_PUNCH, NONE, NONE, NONE}}, {"MOUTH", B_HOME, {P_VOWEL, P_SIZE, P_WHISP, P_BLEND}},
     {"FINGERS", B_ENV, {P_FING, P_PINCH, NONE, NONE}},
-    {"DRUMS", B_SEQ, {P_BUSY, P_DLEV, P_DUCK, P_KIT}}, {"DRUM PATTERN", B_SEQ, {NONE, P_D0, P_D0 + 1, P_D0 + 2}}, {"DRUM TIME", B_SEQ, {P_ATMP, P_ASWG, P_DSEND, P_FING}}, {"TURING", B_ARP, {P_TCHG, P_TLOOP, P_AOCT, P_APAT}}, {"SHAKE", B_SEQ, {P_WILD, P_THROW, P_SHWHAT, P_KEPT}},
+    {"DRUMS", B_SEQ, {P_BUSY, P_DLEV, P_DUCK, P_KIT}}, {"DRUM PATTERN", B_SEQ, {NONE, P_D0, P_D0 + 1, P_D0 + 2}}, {"DRUM TIME", B_SEQ, {P_ATMP, P_ASWG, P_DSEND, P_FING}}, {"TURING", B_ARP, {P_TCHG, P_TLOOP, P_AOCT, P_APAT}}, {"SHAKE", B_SEQ, {P_WILD, P_THROW, P_SHWHAT, P_KEPT}}, {"MIDI OUT", B_GLO, {P_MOUT, P_MCH, P_MOWN, P_MSOLO}},
 };
 static struct {
     char msg[2][24];
@@ -1008,6 +1018,8 @@ static const char *idle(uint32_t p)
     if (p > P_APAT && p <= P_ARHY && !P(P_APAT)) return "THE ARP IS OFF";
     if (p >= P_BUSY && p < P_TCHG && !P(P_DRON)) return "DRUMS ARE OFF: PRESS SEQ";
     if (p >= P_BUSY && p < P_TCHG && p != P_DLEV && !P(P_DLEV)) return "DRUM LEVEL IS OFF";
+    if ((p == P_MCH || p == P_MOWN || p == P_MSOLO) && !P(P_MOUT)) return "MIDI OUT IS OFF";
+    if (p == P_MCH && P(P_MOUT) == 2) return "MPE USES 1 TO 8";
     if (p >= P_WILD && p <= P_KEPT) {
         if (!shakeable()) return "START ARP OR THE DRUMS FIRST";
         if (P(P_SHWHAT) == 1 ? !P(P_APAT) : P(P_SHWHAT) == 2 && !P(P_DRON)) return P(P_SHWHAT) == 1 ? "THE ARP IS OFF" : "DRUMS ARE OFF: PRESS SEQ";
@@ -1809,6 +1821,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "rec")) *got = rec.full ? (int)rec.n : rec.on ? -1 : 0;
     else if (!strcmp(what, "bpm")) *got = (int)(air_clock_bpm() + 0.5f);
     else if (!strcmp(what, "arp")) *got = (int)(air_arp_now() + 0.5f);
+    else if (!strcmp(what, "noteX")) *got = (int)(ctl[ctl_i].note * 100.0f + 0.5f);
     else if (!strcmp(what, "low")) *got = (int)(end_at(0) * 10.0f + (end_at(0) < 0.0f ? -0.5f : 0.5f));
     else if (!strcmp(what, "high")) *got = (int)(end_at(1) * 10.0f + 0.5f);
     else if (!strcmp(what, "dirty")) *got = set_dirty;

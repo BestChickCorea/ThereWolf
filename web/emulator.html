@@ -107,7 +107,7 @@ footer { margin-top: 28px; color: var(--dim); font-size: 16px; border-top: 1px s
       <p class="sub">The firmware itself, running in your browser: it draws the screen and makes the sound. Your mouse or finger plays the part of the phone. <a href="../manual/">Read the guide</a> or <a href="../install/">install it</a>.</p>
     </div>
     <div class="tools">
-      <button type="button" id="midiBtn">MIDI keyboard</button>
+      <button type="button" id="midiBtn">MIDI</button><label id="midiTo" hidden>MIDI OUT goes to <select id="midiSel"></select></label>
       <button type="button" id="speakBtn" aria-pressed="false" title="Read the screen aloud with the browser's voice">Speak the screen</button>
       <button type="button" id="resetBtn">Factory reset</button>
     </div>
@@ -357,7 +357,7 @@ class Fm1Engine {
     return out;
   }
   render(n, L, R) {
-    const ex = this.ex; ex.web_render(n);
+    const ex = this.ex; ex.web_render(n); let q, o = null; while ((q = ex.tw_midi() >>> 0)) (o ??= []).push(q); if (o) this.post({ type: 'midiout', d: o });
     L.set(new Float32Array(this.mem.buffer, ex.web_out_l(), n));
     if (R) R.set(new Float32Array(this.mem.buffer, ex.web_out_r(), n));
   }
@@ -402,6 +402,7 @@ function savedStore() {
 function onEngine(d) {
   if (d.type === 'error') { msg('The firmware did not start: ' + d.error, true); return; }
   if (d.type === 'ready') { offEl.remove(); while (queue.length) post(queue.shift()); post({ type: 'master', value: masterV }); started(); return; }
+  if (d.type === 'midiout') { midiOut(d.d); return; }
   if (d.type === 'frame') {
     if (d.fb) blit(d.fb);
     lights(d); air.mode(d.mode);
@@ -511,13 +512,23 @@ window.addEventListener('blur', () => { for (let i = 0; i < 14; i++) setBtn(i, f
 { const letter = {}; Object.entries(KEYMAP).forEach(([c, i]) => letter[i] = c === 'Semicolon' ? ';' : c === 'Quote' ? "'" : c === 'BracketLeft' ? '[' : c.slice(3));
   keyEls.forEach((k, i) => { if (letter[i]) { const s = document.createElement('span'); s.className = 'cap'; s.textContent = letter[i]; s.setAttribute('aria-hidden', 'true'); k.appendChild(s); } }); }
 
+/* ---- MIDI OUT, as the FM-1's over USB: to the port chosen beside the MIDI button. (window.__midi: a test listens) ---- */
+let midiPort = null; const midiOn = new Set();
+function midiOut(d) {
+  for (const p of d) { const m = [p >>> 8 & 255, p >>> 16 & 255, p >>> 24 & 255], k = m[0] >> 4; if (k === 9) midiOn.add((m[0] & 15) << 8 | m[1]); if (k === 8) midiOn.delete((m[0] & 15) << 8 | m[1]); if (k === 13) m.pop(); window.__midi?.push(m); try { midiPort?.send(m); } catch (_) { /* unplugged */ } }
+}
+function quiet() { for (const x of midiOn) try { midiPort?.send([0x80 | x >> 8, x & 127, 0]); } catch (_) { /* unplugged */ } }
+addEventListener('pagehide', quiet);
 /* ---- MIDI in, as the FM-1's USB MIDI in ---- */
 $('midiBtn').addEventListener('click', async () => {
   power();
   if (!navigator.requestMIDIAccess) { msg('This browser has no Web MIDI (Chrome, Edge and Firefox do).', true); return; }
   try {
     const acc = await navigator.requestMIDIAccess();
-    const hook = () => { let n = 0; acc.inputs.forEach(inp => { n++; inp.onmidimessage = ev => { const [st, d1 = 0, d2 = 0] = ev.data; if (st >= 0xF0) return; send({ type: 'midi', st, d1, d2 }); }; }); msg(n ? `MIDI in: ${n} input${n > 1 ? 's' : ''} connected.` : 'No MIDI inputs found.'); };
+    const sel = $('midiSel'), hook = () => { let n = 0; const had = sel.value; sel.replaceChildren(new Option('nowhere', '')); acc.outputs.forEach(o => sel.add(new Option(o.name, o.id))); sel.value = had; if (sel.selectedIndex < 0) sel.value = ''; sel.onchange = hook2; hook2(); $('midiTo').hidden = !acc.outputs.size;
+      /* (where it sends to is not listened to: it would hear itself) */
+      const to = acc.outputs.get(sel.value)?.name; acc.inputs.forEach(inp => { if (inp.name === to) { inp.onmidimessage = null; return; } n++; inp.onmidimessage = ev => { const [st, d1 = 0, d2 = 0] = ev.data; if (st >= 0xF0) return; send({ type: 'midi', st, d1, d2 }); }; }); msg(n ? `MIDI in: ${n} input${n > 1 ? 's' : ''} connected.` : 'No MIDI inputs found.'); };
+    const hook2 = () => { quiet(); midiPort = acc.outputs.get(sel.value) ?? null; };
     hook(); acc.onstatechange = hook;
   } catch (e) { msg('MIDI was not allowed: ' + e.message, true); }
 });

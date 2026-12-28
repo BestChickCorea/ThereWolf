@@ -31,7 +31,7 @@ static void test_set(int on)
         ui.page = tst.page, set_dirty = tst.dirty, playing = tst.playing, ui.src = tst.src, ui.teach = 0;
         ph.n = 0, ph.away = 0, ph.thumb = 0;     /* the real phone's next word counts again */
     }
-    tst.btn = tst.keys = 0, tst.pose = 0;
+    tst.btn = tst.keys = 0, tst.pose = 0, tst_midi = 0;
     for (i = 0; i < NE; i++)
         tst.enc[i] = 0;
     tst.on = (uint8_t)on;
@@ -64,7 +64,7 @@ static int from_computer(const uint8_t *q, uint32_t n)   /* q: the command and w
     const air_ctl_t *ct = &ctl[ctl_i];
     uint32_t i;
     int32_t lo, hi;
-    if (c < 0x10u || c > 0x1Cu || (c > 0x12u && c != 0x14u && c != 0x19u && c != 0x1Au && !tst.on && c != 0x1Bu && c != 0x1Cu))
+    if (c < 0x10u || c > 0x1Du || (c > 0x12u && c != 0x14u && c != 0x19u && c != 0x1Au && !tst.on && c != 0x1Bu && c != 0x1Cu))
         return 0;
     begin(c | 0x40u);
     switch (c) {
@@ -102,6 +102,7 @@ static int from_computer(const uint8_t *q, uint32_t n)   /* q: the command and w
             t_box(i);
         ps(advice() ? advice() : "");
         break;
+    case 0x1D: tst_midi = a != 0u, p1(tst_midi), p2(mo_count & 16383u); break;
     case 0x1A: for (i = 0; i < SRC_N; i++) pf(pl.src[i]); break;
     case 0x1B: pf(ct->bright), pf(ct->vowel), pf(ct->echo), pf(ct->space), pf(ct->shimmer), pf(ct->vib_st), pf(ct->bend / 12.0f), pf(ct->keys), pf(ct->arp.len * 0.5f), p2((uint32_t)(ct->arp.step_s * 1000.0f)), p1(P(P_APAT) ? (uint32_t)(air_arp_now() + 0.5f) : 0u), pf(ct->size), pf(ct->whisper), p1(choir() ? chord_n : 0u), p1(hs.n | 8u * hs.held | 16u * hs.frozen), p1(ct->drum.on ? 64u | ct->drum.mask : 0u), p1(air_drum_step() & 127u), pf(busy_now), pf(ct->arp.change), pf(ct->shake.wild), p1(ct->shake.seed & 127u); break;
     default: if (a < SRC_N) p1(a), p1(src_has(a)), ps(src_name(a)), ps(dead(a) ? dead(a) : ""), ps(always(a) ? always(a) : ""); break;

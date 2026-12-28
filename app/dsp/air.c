@@ -51,6 +51,8 @@ float air_pull(float x, uint32_t s, int32_t key, float pull, float *on)
 typedef struct { float p, p2, p3, inc, lv, tgt, lp1, lp2, f1[3], f2[3], t; } vox_t;
 static vox_t vx[AIR_KEYS + 1], av[AIR_ARP];
 static float a_note = 57.0f, vib_ph, k_env[AIR_KEYS], k_note[AIR_KEYS];
+static float wave_now;
+float air_wave_now(void) { return wave_now; }
 float air_note_now(void) { return a_note; }
 
 LOOP float wrap(float p) { return p - (float)(int32_t)p; }
@@ -257,6 +259,21 @@ float air_arp_now(void) { return arp.on ? arp.now : 0.0f; }
 #define T24 24000000.0f
 static struct { uint32_t t[25], nt, ticks, pos, next; int32_t idle; float beat, mine; uint8_t ext, own, fresh; } ck;   /* own: the drums run it, with no clock from outside; mine: frames to its beat */
 LOOP float beat_now(void) { return ck.ext ? ck.beat : ck.mine; }
+static air_ev_t ev[64];
+static uint32_t ev_w, ev_r;
+static void ev_put(uint32_t kind, uint32_t lane, float note, float vel)
+{
+    const float v = fm_clampf(vel, 0.0f, 1.0f) * 126.0f + 1.0f;
+    if (ev_w - ev_r < 64u)
+        ev[ev_w++ & 63u] = (air_ev_t){(uint8_t)kind, (uint8_t)lane, (uint8_t)(fm_clampf(note, 0.0f, 127.0f) + 0.5f), (uint8_t)v};
+}
+int air_event(air_ev_t *e)
+{
+    if (ev_r == ev_w)
+        return 0;
+    *e = ev[ev_r++ & 63u];
+    return 1;
+}
 static uint32_t reg = 0xB2D5u;           /* TURING's loop */
 uint32_t air_turing(void) { return reg; }
 float air_clock_bpm(void) { return ck.ext && ck.beat > 0.0f ? 60.0f * AIR_SR / ck.beat : 0.0f; }
@@ -403,6 +420,7 @@ static void arp_note(const air_ctl_t *c, float by, float amp, int32_t left, uint
     while (an[v].note < 24.0f)
         an[v].note += 12.0f, an[v].by += 12.0f;
     an[v].amp = amp, an[v].left = left;
+    ev_put(AIR_EV_ON, (uint32_t)v, an[v].note, 0.25f + 0.75f * amp);
     if (an[v].env < 0.05f)
         av[v].inc = 440.0f * fm_exp2f((an[v].note - 69.0f) / 12.0f) / AIR_SR;
     if (!(*used & (*used - 1u)))
@@ -511,7 +529,11 @@ static void arp_run(float *l, uint32_t n, const air_ctl_t *c, float v, float lev
             const float dt = (float)seg / AIR_SR;
             float hz;
             const int32_t on = an[k].left > 0 && arp.on;
+            if (an[k].left > 0 && (an[k].left <= seg || !arp.on))
+                ev_put(AIR_EV_OFF, k, 0.0f, 0.0f);
             an[k].left -= an[k].left > 0 ? seg : 0;
+            if (!arp.on)
+                an[k].left = 0;
             an[k].env = on ? step(an[k].env, 1.0f, 0.003f, dt) : step(an[k].env, 0.0f, c->arp.ring * 0.33f, dt);
             if (!on && an[k].env < 0.0005f) {
                 an[k].env = 0.0f;
@@ -578,7 +600,8 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
     a_note = step(a_note, c->note, (c->note > a_note ? c->up_s : c->down_s) * 0.33f, dt);
     lev = step(lev, c->level, (c->level > lev ? c->rise_s : c->fall_s) * 0.33f, dt);
     vib_ph = wrap(vib_ph + c->vib_hz * dt);
-    v = c->bend + c->vib_st * sine(vib_ph);
+    wave_now = c->vib_st * sine(vib_ph);
+    v = c->bend + wave_now;
     hz = fm_clampf(440.0f * fm_exp2f((a_note + v - 69.0f) / 12.0f), 16.0f, 9000.0f);
     tone_set(&t, c, hz, 4u);
     vox_run(&vx[0], &t, hz / AIR_SR, lev * 0.5f * (c->choir ? 0.0f : c->arp.pat ? c->arp.lead : 1.0f), l, n);

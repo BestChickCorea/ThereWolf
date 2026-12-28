@@ -48,6 +48,11 @@ enum { CH_TRIAD, CH_SEVENTH, CH_NINTH, CH_SUS, CH_FIFTHS, CH_OCTAVES, CH_RUN, CH
 void air_clock(uint32_t st, uint32_t t24);   /* MIDI's F8 tick and FA start, and when (24 MHz). The audio interrupt */
 float air_clock_bpm(void);               /* the clock's tempo, 0 without one */
 int air_chord(uint32_t scale, int32_t key, float root, int32_t chord, float *by);     /* a chord of the scale on root: semitones above it, up to 5; how many */
+/* what the engine began or ended, for MIDI OUT. The render's own: read them after air_render */
+enum { AIR_EV_ON, AIR_EV_OFF, AIR_EV_DRUM };
+typedef struct { uint8_t kind, lane, note, vel; } air_ev_t;      /* lane: the arpeggio's voice; or the drum, | 128 an open hat */
+int air_event(air_ev_t *e);              /* the next one; 0 no more */
+float air_wave_now(void);                /* the vibrato now, semitones */
 uint32_t air_drum_step(void);            /* the step the drums played last */
 uint32_t air_turing(void);               /* TURING's loop, a bit a step */
 /* what the dice make of step i (0..15) of lane 0, the arpeggio, or 1..4, a drum: at 0 wildness amp 1, len 1, reps 1 and the rest 0 */

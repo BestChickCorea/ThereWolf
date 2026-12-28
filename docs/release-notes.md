@@ -1,6 +1,13 @@
 An air theremin for the M-VAVE FM-1. Still very new.
 
-### New in 0.6.0: SHAKE
+### New in 0.7.0: MIDI out
+
+- **Play your computer with your hand,** over USB. Choose ThereWolf as the MIDI input in your music software, press GLO twice and turn knob 1.
+- **ONE CHANNEL** works with nearly everything, with slides as pitch bend (2 semitones). **MPE** gives each note its own channel and whole glides (48 semitones).
+- Chords, arpeggios and drums go out as notes, the drums on channel 10. Your movements go out as controllers; SEND ONLY picks one, for MIDI learn.
+- OWN SOUND turns the FM-1's own voice off. It is all off until you turn it on. No clock goes out yet; a clock coming in still leads.
+
+### Also new: SHAKE
 
 - **Shake the phone, or wave your hand from side to side,** while the drums or an arpeggio play, and the pattern comes back shaken: rolls, soft extra hits, rests, octaves, long and short notes.
 - **WILD** goes from the plain pattern to wild and always back again. Put it on your wrist.
@@ -95,11 +102,11 @@ In the simulator, 8,028 comparisons of the sound found no lit control that does 
 - MINI is good on a USB cable. On battery the signal is much weaker: it feels little until you touch the keys, and is not precise.
 - HAND answers a little later than WAND: it waits for the phone's camera, and for the page to find your hand in the picture.
 - Eleven keys in the middle don't play while MINI, or KEYS HAND, is on.
-- No looper or MIDI out yet.
+- No looper yet. MIDI goes out over USB only, without a clock.
 
 ### Files
 
-- `therewolf-0.6.0.fwsc`: the firmware, for the installer page or M-Flasher.
+- `therewolf-0.7.0.fwsc`: the firmware, for the installer page or M-Flasher.
 - `ThereWolf.Installer.html`: the installer page with the firmware inside. It opens from disk in Chrome or Edge.
 - `licences.zip`, `compiler.txt`, `firmware.json`, `SHA256SUMS`: the licences, what built it, what firmware hubs read, and each file's hash.
 

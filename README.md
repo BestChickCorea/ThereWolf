@@ -67,7 +67,9 @@ PLAY in time for the tempo. A MIDI clock, by USB or the TRS socket, sets it by i
 The **MOD MATRIX** can send tilt or height, roll (the phone's or your hand's), how near the phone is, the thumb pad, shaking, how open the hand is, its slide left to right, and the hand on the keys to
 volume, brightness, vowel, vibrato, bend, echo, space, shimmer, or the arpeggio's speed or length.
 
-Not yet: the looper, the sequencer, MIDI out, Claude's helper for more than MINI's readings.
+**MIDI OUT** (GLO twice) plays your computer over USB: notes with pitch bend on one channel, or MPE, with your movements as controllers. The guide lists them.
+
+Not yet: the looper, the sequencer, MIDI over Bluetooth, a clock out.
 
 ## Files
 

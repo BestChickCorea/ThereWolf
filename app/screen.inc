@@ -16,7 +16,8 @@ static const char *const PAGE_SAY[PG_N] = {
     "RAISE FINGERS OVER THE PHONE. A PINCH IS ALL FINGERTIPS TO THE THUMB, NOT A FIST.",
     "HOLD SEQ TO STOP THEM. BUSY GOES WELL ON YOUR HAND: SEE LFO, TWICE.", "KNOB 1 CHOOSES A DRUM. ITS HITS ARE SPREAD EVENLY OVER ITS STEPS.",
     "THE ARPEGGIO KEEPS THE SAME TIME. A MIDI CLOCK TAKES OVER.", "A TUNE THAT REWRITES ITSELF. CHANGE OFF LOCKS IT. SO DOES A PINCH THAT HOLDS.",
-    "SHAKE THE PHONE, OR WAVE YOUR HAND, FOR A NEW ONE. HOLD SAVE TO KEEP IT."};
+    "SHAKE THE PHONE, OR WAVE YOUR HAND, FOR A NEW ONE. HOLD SAVE TO KEEP IT.",
+    "PLAY YOUR COMPUTER, OVER USB. CHOOSE THEREWOLF AS ITS MIDI INPUT."};
 static const char *const SAY_[P_N] = {
     [P_VOICE] = "WHAT MAKES THE SOUND. ALGORITHM TURNS IT TOO, ON EVERY PAGE.", [P_BRIGHT] = "HOW MANY OVERTONES YOU HEAR: DARK TO BRIGHT.", [P_VOWEL] = "THE SINGER'S MOUTH: A, E, I, O, U.",
     [P_DRIVE] = "PUSHES THE SOUND HARDER, UNTIL IT GROWLS.", [P_RANGE] = "HOW MANY NOTES FIT IN YOUR REACH. LESS IS EASIER TO PLAY.", [P_MRANGE] = "HOW MANY NOTES FIT OVER THE KEYS. LESS IS EASIER TO PLAY.",
@@ -33,6 +34,7 @@ static const char *const SAY_[P_N] = {
     [P_PRINT] = "LARGE SHOWS FEWER THINGS, MUCH BIGGER. HOLDING GLO DOES IT TOO.", [P_COLOR] = "THE COLOR OF THE SCREEN.",
     [P_FING] = "EACH FINGER LETS IN A NOTE OF THE CHORD, OR A DRUM. A FIST LETS IN NONE.", [P_PINCH] = "A QUICK PINCH STAYS, UNTIL THE NEXT. OR KEEP PINCHING, AND OPEN TO LET GO.",
     [P_BUSY] = "FROM A BARE KICK UP TO FULL. AT 50% EACH DRUM PLAYS ITS OWN PATTERN.", [P_DLEV] = "HOW LOUD THE DRUMS ARE.", [P_DUCK] = "HOW FAR EVERYTHING ELSE DIPS UNDER EACH KICK.", [P_KIT] = "HOW THE FOUR DRUMS SOUND.", [P_DSEND] = "HOW MUCH OF THE DRUMS RINGS IN THE SPACE.",
+    [P_MOUT] = "ONE CHANNEL WORKS WITH ANYTHING. MPE LETS EACH NOTE SLIDE BY ITSELF.", [P_MCH] = "THE MIDI CHANNEL. THE DRUMS ARE ALWAYS ON 10.", [P_MOWN] = "OFF: THE FM-1 IS SILENT, AND ONLY YOUR COMPUTER SOUNDS.", [P_MSOLO] = "FOR MIDI LEARN: SEND ONE MOVEMENT, SO YOUR SOFTWARE KNOWS WHICH.",
     [P_WILD] = "FROM PLAIN, TO LOOSE, TO ROLLING, TO WILD. YOU CAN ALWAYS COME BACK.", [P_THROW] = "99 OF THEM. THE SAME NUMBER ALWAYS SOUNDS THE SAME.", [P_SHWHAT] = "WHAT GETS SHAKEN.", [P_KEPT] = "YOURS: WHAT YOU HEAR BECOMES THE PLAIN PATTERN. PLAIN FORGETS IT.",
     [P_TCHG] = "HOW OFTEN A NOTE IS REWRITTEN AS THE LOOP COMES ROUND. OFF REPEATS IT.", [P_TLOOP] = "HOW MANY STEPS BEFORE THE TUNE COMES ROUND.",
     [P_SIZE] = "WHO SINGS: A SMALL CHILD, UP TO A GIANT. THE NOTE STAYS.", [P_WHISP] = "FROM A SUNG NOTE TO NOTHING BUT BREATH.", [P_BLEND] = "IN A CHORD, HOW DIFFERENTLY THE FOUR SINGERS HOLD THEIR MOUTHS.",
@@ -491,6 +493,27 @@ static void picture(int32_t H)
         cv_text(80, 54, &FONT_XS, P(P_APAT) != ARP_TURING ? "KNOB 4: CHOOSE TURING" : ctl[ctl_i].arp.change < 0.02f ? "LOCKED" : ctl[ctl_i].arp.change > 0.8f ? "ALWAYS NEW" : "DRIFTING", c);
         break;
     }
+    case PG_MIDI: {                      /* what goes out now: the notes on, and the movements */
+        static const char *const N_[6] = {"BREATH 11", "BRIGHT 74", "VOWEL 70", "HEIGHT 16", "ROLL 17", "OPEN 18"};
+        static const uint8_t C_[6] = {11, 74, 70, 16, 17, 18};
+        const uint16_t c = P(P_MOUT) ? C_HI : C_GRAY;
+        for (t[0] = 0, i = 0; i < MO_ALL; i++)
+            if (mo.on[i] && text_w(&FONT_B, t) < 190) {
+                char u[8];
+                note_name((float)(mo.on[i] - 1), u);
+                cat(t, t[0] ? "  " : ""), cat(t, u);
+            }
+        cv_text(8, 0, &FONT_B, P(P_MOUT) ? t[0] ? t : "READY" : "OFF: TURN KNOB 1", P(P_MOUT) ? C_WHITE : C_GRAY);
+        for (i = 0; i < 6; i++) {
+            const uint8_t v = mo.cc[C_[i]];
+            x = 8 + i % 2 * 116, y = 24 + i / 2 * 17;
+            cv_text(x, y, &FONT_T, set.mode == M_WAND && i == 3 ? "TILT 16" : set.mode == M_WAND && i == 5 ? "THUMB 18" : N_[i], C_GRAY);
+            cv_rect(x + 58, y + 5, 48, 5, C_LINE);
+            if (P(P_MOUT) && v != 255u)
+                cv_rect(x + 58, y + 5, v * 48 / 127, 5, c);
+        }
+        break;
+    }
     case PG_SHAKE: {                     /* sixteen steps as the dice have them: how loud, an octave up or down, a gap for a rest, split for a roll */
         const air_ctl_t *c = &ctl[ctl_i];
         const uint32_t lane = P(P_SHWHAT) == 2 || !P(P_APAT) ? 3u : 0u, now_ = lane ? air_drum_step() & 15u : (air_arp_hits() - 1u) & 15u;
@@ -684,7 +707,7 @@ static void draw_page(uint32_t part)     /* one strip a frame */
             num((int32_t)(pl.raw + (pl.raw < 0.0f ? -0.5f : 0.5f)), t), cat(t, set.mode ? " CM" : " DEG");
         cv_text(choir() ? 96 : 72, 18, &FONT_T, t, C_GRAY);
         t[0] = 0;
-        cat(t, !playing ? "SOUND OFF: PRESS PLAY" : pl.field && set.mode != M_MINI ? "11 KEYS REST" : hs.held ? "HELD" : hs.frozen ? "FROZEN" : P(P_APAT) ? "ARP ON" : set_dirty ? "NOT SAVED" : "");
+        cat(t, !playing ? "SOUND OFF: PRESS PLAY" : pl.field && set.mode != M_MINI ? "11 KEYS REST" : hs.held ? "HELD" : hs.frozen ? "FROZEN" : !mo_own() ? "OWN SOUND OFF" : P(P_APAT) ? "ARP ON" : set_dirty ? "NOT SAVED" : "");
         cv_text(choir() ? 136 : 120, 18, &FONT_T, t, !playing ? C_AMB : C_GRAY);
         t[0] = 0;
         cat(t, "CPU "), num((int32_t)plat_cpu_pct(), t), cat(t, "%");
