@@ -1333,6 +1333,9 @@ midi BLE E3 03 02
 wait 50
 shot screen-arpair.png
 tap ARP
+expect page 21
+wait 60
+tap ARP
 expect page 10
 press ARP
 midi BLE E0 2A 45

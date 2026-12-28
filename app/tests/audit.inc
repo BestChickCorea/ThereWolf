@@ -79,7 +79,9 @@ static int audit(void)
     for (m = 0; m < M_N; m++) if (!getenv("TW_MODE") || (uint32_t)atoi(getenv("TW_MODE")) == m) for (by = 0; by < 3u; by++) for (arp = 0; arp < 2u; arp++) for (air_ = 0; air_ <= arp; air_++) for (v = 0; v < 2u; v++) {
         defaults();
         set.mode = (uint8_t)m;
-        P(P_BY) = (int16_t)by, P(P_APAT) = (int16_t)(arp ? ARP_UP : 0), P(P_AAIR) = (int16_t)air_, P(P_VOICE) = v ? V_SINGER : V_SINE, P(P_SCALE) = (int16_t)(v ? 3 : 0), P(P_VMODE) = (int16_t)(v ? 2 : 0), P(P_ECHO) = (int16_t)(v ? 30 : 0), P(P_ATMP) = 180, P(P_ALEAD) = 50;
+        P(P_BY) = (int16_t)by, P(P_APAT) = (int16_t)(arp ? ARP_UP : 0), P(P_AAIR) = (int16_t)air_, P(P_VOICE) = v ? V_SINGER : V_SINE, P(P_SCALE) = (int16_t)(v ? 3 : 0), P(P_VMODE) = (int16_t)(v ? 2 : 0), P(P_ECHO) = (int16_t)(v ? 30 : 0), P(P_ATMP) = 180, P(P_ALEAD) = 50, P(P_DRON) = (int16_t)v, P(P_DLEV) = 30, P(P_DUCK) = 20, P(P_FING) = (int16_t)(m == M_HAND && v && by != 2u ? 2 : 0);
+        if (arp && v)
+            P(P_APAT) = ARP_TURING, P(P_TCHG) = 50, P(P_ASPD) = 5;
         ph.shapes = 1, ph.turn = 8192, pl.here = 1, pl.raw = m == M_MINI ? 3.0f : 40.0f, playing = 1;
         for (s = 0; s < SRC_N; s++)
             pl.src[s] = 0.7f;

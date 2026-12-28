@@ -132,8 +132,10 @@ footer { margin-top: 28px; color: var(--dim); font-size: 16px; border-top: 1px s
       <li><b>Sideways</b> is a roll of the phone in Wand, and of your hand in Hand, where a button makes it a slide, or opens and closes the hand (so does the mouse wheel). Give it a job in the mod matrix (press <b>LFO</b> twice).</li>
       <li>Turn <b>PRESETS</b> for the other sounds.</li></ul></section>
     <section><h2>Then try</h2><ul>
-      <li><b>CHOIR</b>: turn PRESETS to the end, for MOON CHOIR or TIDE. Press one key, then raise your hand in the air: it sings a whole chord.</li>
+      <li><b>CHOIR</b>: turn PRESETS to MOON CHOIR or TIDE. Press one key, then raise your hand in the air: it sings a whole chord.</li>
       <li>In Hand, set <b>Sideways</b> to open and close, and the choir’s vowel follows.</li>
+      <li><b>SEQ</b>: starts the drums. KNOB 1 goes from a bare kick to very busy. Press again for each drum’s own pattern, and hold SEQ to stop.</li>
+      <li><b>SLEEPWALK</b>, the last of the PRESETS, is a tune that rewrites itself.</li>
       <li><b>FINGERS</b>: press ENV twice and turn KNOB 1. Then Fist, 1 to 4 and Open let in the choir’s notes. KNOB 2 gives <b>Pinch</b> a job: hold, or freeze.</li>
       <li><b>EDIT</b>: turn KNOB 3 for a scale, then KNOB 4 to pull the notes towards it.</li>
       <li><b>ARP</b>: starts an arpeggio on your hand’s note. KNOB 1 is its pattern. Hold ARP to stop it.</li>
@@ -163,7 +165,7 @@ const KEYPFX = 'therewolf.emu.';
 /* ---- the panel. Indices are the firmware's (fm1-base plat.h): buttons B_FX .. B_OCTUP, encoders EN_SELECT .. EN_K4 ---- */
 const BTN = ['FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY/STOP', 'REC', 'OCT−', 'OCT+'];
 /* what ThereWolf does with each (small, under the FM-1's own label) */
-const BTN_DOES = ['space', 'mode', 'fades', 'vibrato', 'notes', 'phone', 'play', 'keep', 'arp', 'later', 'on/off', 'teach', '', ''];
+const BTN_DOES = ['space', 'mode', 'fades', 'vibrato', 'notes', 'phone', 'play', 'keep', 'arp', 'drums', 'on/off', 'teach', '', ''];
 const BTN_SAY = ['FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY STOP', 'REC', 'octave down', 'octave up'];
 const EN = { SELECT: 0, ALGO: 1, PRESET: 2, K1: 3, K2: 4, K3: 5, K4: 6 };
 const dev = $('dev');

@@ -1,8 +1,15 @@
 An air theremin for the M-VAVE FM-1. Still very new.
 
-### New in 0.4.1: fingers, pinch and freeze
+### New in 0.5.0: drums and Turing
 
-- **Fingers:** in HAND, with a choir, each finger you raise lets in one more note of the chord. A fist is silence, an open hand is all of it.
+- **Drums:** press SEQ. A kick, a snare, a hat and a tuned drum in your key, made from scratch, in three kits. Each has a Euclidean rhythm of its own: so many hits, spread evenly over so many steps.
+- **BUSY** takes all four from a bare kick to very full, and goes well on your hand. DUCK dips everything else under the kick.
+- **Turing:** an arpeggio pattern that slowly rewrites itself, in your scale. Your hand moves the whole tune, and can set how fast it changes. The sound SLEEPWALK starts with it.
+- Drums, arpeggio and Turing keep one time: their own, or a MIDI clock's.
+
+### And your fingers: pinch and freeze
+
+- **Fingers:** in HAND, with a choir, each finger you raise lets in one more note of the chord. A fist is silence, an open hand is all of it. **Or let in the drums,** one finger at a time.
 - **Pinch** to hold the sound just as it is, and take your hand away: turn knobs, or change the chord. A quick pinch stays until the next one; or keep pinching, and open your hand to let go. Both screens say so all the while.
 - **Or pinch to freeze it:** the sound hangs in the air, and you play on over it.
 - All three are on a new page, ENV twice, and off until you turn them on.
@@ -58,7 +65,7 @@ WAND and HAND need https://bestchickcorea.github.io/ThereWolf/phone/ open in Chr
 
 ### What it does
 
-- Six voices: sine, valve, strings, singer, glass and reed, in twelve built-in sounds.
+- Six voices: sine, valve, strings, singer, glass and reed, in thirteen built-in sounds.
 - 16 scales, and a pull to their notes from none at all to standing right on them. Or glide freely.
 - Echo, a long space and shimmer. Vibrato of your own, or its own when you hold still.
 - Tilt, height, roll, shake, thumb, hand open and hand slide can each shape the sound.
@@ -81,11 +88,11 @@ In the simulator, 6,462 comparisons of the sound found no lit control that does 
 - MINI is good on a USB cable. On battery the signal is much weaker: it feels little until you touch the keys, and is not precise.
 - HAND answers a little later than WAND: it waits for the phone's camera, and for the page to find your hand in the picture.
 - Eleven keys in the middle don't play while MINI, or KEYS HAND, is on.
-- No looper, sequencer or MIDI out yet.
+- No looper or MIDI out yet.
 
 ### Files
 
-- `therewolf-0.4.1.fwsc`: the firmware, for the installer page or M-Flasher.
+- `therewolf-0.5.0.fwsc`: the firmware, for the installer page or M-Flasher.
 - `ThereWolf.Installer.html`: the installer page with the firmware inside. It opens from disk in Chrome or Edge.
 - `licences.zip`, `compiler.txt`, `firmware.json`, `SHA256SUMS`: the licences, what built it, what firmware hubs read, and each file's hash.
 

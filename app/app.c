@@ -416,7 +416,16 @@ static struct {
     uint32_t w, t_said;
     uint8_t n, was, held, frozen;        /* n: fingers up, 4 for an open hand */
 } hs = {.n = 4};
-static int fingers(void) { return P(P_FING) && set.mode == M_HAND; }
+static int fingers(void) { return P(P_FING) == 1 && set.mode == M_HAND; }
+/* BUSY, for all four at once: at half each plays the hits it is given; down, they thin out to a bare kick; up, they fill in, the hat most */
+static int32_t drum_hits(uint32_t d, float busy)
+{
+    static const float FILL[DR_N] = {0.15f, 0.2f, 0.9f, 0.5f};
+    const float h = (float)P(P_D0 + 3u * d), st = (float)P(P_D0 + 3u * d + 1u), e = 2.0f * busy - 1.0f, room_ = st > h ? st - h : 0.0f;
+    const int32_t v = (int32_t)((e < 0.0f ? h * (1.0f + (d ? 1.0f : 0.75f) * e) : h + e * FILL[d] * room_) + 0.5f);
+    return !d && h > 0.0f && v < 1 ? 1 : v > (int32_t)st ? (int32_t)st : v;
+}
+static float busy_now;
 static void let_go(void) { hs.held = hs.frozen = 0, hs.kept = 0.0f; }
 static int while_pinched(void) { return hs.kept > 1.0f; }
 void app_say(const char *a, const char *b);
@@ -540,7 +549,7 @@ static float mods[D_N];
 static int two_way(uint32_t s) { return s == SRC_ROLL || s == SRC_SIDE; }
 static int room(uint32_t d)              /* the control a job moves, where that is a level of 0 to 100%; or -1 */
 {
-    return d == D_BRIGHT ? P_BRIGHT : d == D_VOWEL ? P_VOWEL : d == D_ECHO ? P_ECHO : d == D_SPACE ? P_SPACE : d == D_SHIM ? P_SHIM : d == D_SIZE ? P_SIZE : d == D_WHISP ? P_WHISP : -1;
+    return d == D_BRIGHT ? P_BRIGHT : d == D_VOWEL ? P_VOWEL : d == D_ECHO ? P_ECHO : d == D_SPACE ? P_SPACE : d == D_SHIM ? P_SHIM : d == D_SIZE ? P_SIZE : d == D_WHISP ? P_WHISP : d == D_BUSY ? P_BUSY : d == D_TCHG ? P_TCHG : -1;
 }
 static int same_forced(uint32_t s)
 {
@@ -548,6 +557,7 @@ static int same_forced(uint32_t s)
     return d == D_VIB || (room(d) >= 0 && P(P_M0 + 2 * s + 1) > 0 && !P((uint32_t)room(d)));
 }
 static int same_way(uint32_t s) { return (set.same >> (s == SRC_SIDE) & 1u) || same_forced(s); }
+#define DEST(p, d) fm_clampf(PF(p) + mods[d], 0.0f, 1.0f)
 static void notes(float dt)
 {
     const int32_t low = 12 * (P(P_OCT) + 1) + P(P_KEY);
@@ -595,6 +605,15 @@ static void notes(float dt)
     gate = set.mode == M_MINI ? fm_clampf((pl.raw - (on_usb() ? 0.45f : 0.4f)) * 2.3f, 0.0f, 1.0f) : s == 0u ? 1.0f : s == 2u ? pl.src[SRC_KEYS] : set.mode == M_WAND ? (float)ph.thumb : fingers() && choir() ? 1.0f : fm_clampf((pl.src[SRC_OPEN] - 0.15f) * 3.0f, 0.0f, 1.0f);
     vib = P(P_VMODE) == 1 ? 1.0f : P(P_VMODE) == 2 ? fm_clampf((pl.still - (float)P(P_VWAIT) * 0.001f) / 0.5f, 0.0f, 1.0f) : 0.0f;
     c->note = n;
+    {   /* the drums: on their own clock, or the one from outside, and the arpeggio's with them */
+        const int32_t r = choir() && chord_n ? chord_root : P(P_KEY) + 57;
+        busy_now = DEST(P_BUSY, D_BUSY);
+        for (s = 0; s < DR_N; s++)
+            c->drum.hits[s] = drum_hits(s, busy_now), c->drum.steps[s] = P(P_D0 + 3u * s + 1u), c->drum.turn[s] = P(P_D0 + 3u * s + 2u);
+        c->drum.on = playing && P(P_DRON), c->drum.kit = P(P_KIT), c->drum.mask = P(P_FING) == 2 && set.mode == M_HAND ? (1u << hs.n) - 1u : 15u;
+        c->drum.level = PF(P_DLEV) * PF(P_DLEV) * 1.3f, c->drum.duck = PF(P_DUCK), c->drum.send = PF(P_DSEND);
+        c->drum.swing = PF(P_ASWG) * 0.34f, c->drum.key = (float)(57 + (r + 120 - 57) % 12), c->drum.step_s = 15.0f / (float)P(P_ATMP);
+    }
     c->choir = choir(), c->punch = PF(P_PUNCH);
     if (choir())
         chord_find(scale);
@@ -609,7 +628,6 @@ static void notes(float dt)
     c->vib_st = vib * PF(P_VDEPTH) + fm_clampf(mods[D_VIB], 0.0f, 1.0f) * 1.0f;
     c->vib_hz = (float)P(P_VRATE) * 0.1f;
     c->bend = fm_clampf(mods[D_BEND], -1.0f, 1.0f) * 12.0f;
-#define DEST(p, d) fm_clampf(PF(p) + mods[d], 0.0f, 1.0f)
     c->bright = DEST(P_BRIGHT, D_BRIGHT), c->vowel = DEST(P_VOWEL, D_VOWEL), c->drive = PF(P_DRIVE);
     c->size = DEST(P_SIZE, D_SIZE), c->whisper = DEST(P_WHISP, D_WHISP), c->blend = PF(P_BLEND);
     c->echo = DEST(P_ECHO, D_ECHO), c->space = DEST(P_SPACE, D_SPACE), c->shimmer = DEST(P_SHIM, D_SHIM);
@@ -637,6 +655,7 @@ static void notes(float dt)
         c->arp.hits = ARHY[P(P_ARHY)][0], c->arp.steps = ARHY[P(P_ARHY)][1];
         c->arp.swing = PF(P_ASWG) * 0.34f, c->arp.len = fm_clampf(PF(P_ALEN) + mods[D_ALEN], 0.05f, 2.0f);
         c->arp.ring = (float)P(P_ARING) * 0.001f, c->arp.level = PF(P_ALEV) * 1.1f, c->arp.lead = PF(P_ALEAD), c->arp.accent = PF(P_AACC);
+        c->arp.change = hs.held ? 0.0f : DEST(P_TCHG, D_TCHG), c->arp.loop = P(P_TLOOP);      /* (a pinch locks it) */
     }
     for (s = 0; s < AIR_KEYS; s++) {
         const uint32_t k = k_slot[s];
@@ -706,16 +725,16 @@ static void sound_load(uint32_t s)
         set.p[P_BY] = 0;
     set.own = 0;
     let_go();
-    for (i = 0; i < 20u && SOUND[s].set[i][0] >= 0; i++)
+    for (i = 0; i < SETS && SOUND[s].set[i][0] >= 0; i++)
         if (SOUND[s].set[i][0] == P_BY && P(P_BY) != 2)
             set.own = 1;
     for (p = 0; p < P_N; p++) {
         for (i = 0; i < sizeof MINE && MINE[i] != p; i++)
             ;
-        if (i == sizeof MINE)
+        if (i == sizeof MINE && !(p >= P_DRON && p < P_TCHG))      /* (the drums are yours: a sound leaves them) */
             set.p[p] = par_def(p);
     }
-    for (i = 0; i < 20u && SOUND[s].set[i][0] >= 0; i++)
+    for (i = 0; i < SETS && SOUND[s].set[i][0] >= 0; i++)
         set.p[SOUND[s].set[i][0]] = SOUND[s].set[i][1];
     set.sound = (uint8_t)s;
     choir_jobs();
@@ -766,7 +785,7 @@ void app_init(void)
 /* ---------------------------------------------------------------------------------------- words and screens --- */
 #define NONE 255u
 typedef struct { const char *name; uint8_t btn, k[4]; } page_t;
-enum { PG_HOME, PG_SOUND, PG_NOTES, PG_GLIDE, PG_REACH, PG_FADE, PG_VIB, PG_CTL, PG_FX, PG_PHONE, PG_ARP, PG_ATIME, PG_AMIX, PG_AAIR, PG_CHOIR, PG_OUT, PG_MOUTH, PG_FING, PG_N };
+enum { PG_HOME, PG_SOUND, PG_NOTES, PG_GLIDE, PG_REACH, PG_FADE, PG_VIB, PG_CTL, PG_FX, PG_PHONE, PG_ARP, PG_ATIME, PG_AMIX, PG_AAIR, PG_CHOIR, PG_OUT, PG_MOUTH, PG_FING, PG_DRUM, PG_PAT, PG_DTIME, PG_TUR, PG_N };
 static const page_t PAGE[PG_N] = {
     {"PLAY", B_HOME, {P_VOICE, P_RANGE, P_SCALE, P_PULL}}, {"SOUND", B_HOME, {P_BRIGHT, P_VOWEL, P_DRIVE, P_KEYS}},
     {"NOTES", B_EDIT, {P_KEY, P_OCT, P_SCALE, P_PULL}}, {"GLIDE", B_EDIT, {P_GLUP, P_GLDN, P_CURVE, P_DIR}}, {"REACH", B_EDIT, {P_RESP, P_BY, NONE, NONE}},
@@ -775,10 +794,12 @@ static const page_t PAGE[PG_N] = {
     {"ARPEGGIO", B_ARP, {P_APAT, P_ASPD, P_ACHD, P_AOCT}}, {"ARP TIME", B_ARP, {P_ATMP, P_ALEN, P_ASWG, P_ARHY}}, {"ARP MIX", B_ARP, {P_ALEV, P_ALEAD, P_ARING, P_AACC}},
     {"ARP AIR", B_ARP, {P_AAIR, NONE, NONE, NONE}}, {"CHOIR", B_HOME, {P_BY, P_CCHD, P_CSPR, P_CHOLD}}, {"PUNCH", B_FX, {P_PUNCH, NONE, NONE, NONE}}, {"MOUTH", B_HOME, {P_VOWEL, P_SIZE, P_WHISP, P_BLEND}},
     {"FINGERS", B_ENV, {P_FING, P_PINCH, NONE, NONE}},
+    {"DRUMS", B_SEQ, {P_BUSY, P_DLEV, P_DUCK, P_KIT}}, {"DRUM PATTERN", B_SEQ, {NONE, P_D0, P_D0 + 1, P_D0 + 2}}, {"DRUM TIME", B_SEQ, {P_ATMP, P_ASWG, P_DSEND, P_FING}}, {"TURING", B_ARP, {P_TCHG, P_TLOOP, P_AOCT, P_APAT}},
 };
 static struct {
     char msg[2][24];
     uint32_t until, btn, keys;
+    uint8_t drum;                        /* PATTERN's own choice */
     uint8_t page, src, teach, big;       /* src: CONTROLS' own choice; teach: 1 asks for the low end, 2 the high */
     uint8_t big_p;                       /* the control just turned, shown large */
     uint32_t t_knob;                     /* when, | 1; and which, for the page's boxes and its line of help */
@@ -836,6 +857,8 @@ static uint32_t knob(uint32_t k)         /* what knob k does on this page: a par
         ui.src = SRC_MAIN;
     if (ui.page == PG_CTL)
         return k == 1u ? P_M0 + 2u * ui.src : k == 2u ? P_M0 + 2u * ui.src + 1u : k == 3u && !two_way(ui.src) ? P_BY : NONE;
+    if (ui.page == PG_PAT)
+        return k ? P_D0 + 3u * ui.drum + k - 1u : NONE;
     if (p == P_VOLW && set.mode != M_WAND)
         return set.mode == M_HAND ? P_VOLH : NONE;
     return p == P_RANGE ? RANGE_P : p;
@@ -890,10 +913,13 @@ static void pval(uint32_t p, char *t)
 /* a control turned: large, for a moment, wherever it is; and why it can't be heard now, if it can't */
 static const char *idle(uint32_t p)
 {
+    if (p == P_KEY && P(P_DRON) && P(P_DLEV) && P(P_BUSY) && P(P_D0 + 3 * DR_PERC))
+        return 0;                        /* (it tunes the fourth drum, whoever plays the notes) */
     if (p == P_FING || p == P_PINCH) {
         if (set.mode != M_HAND) return "FOR HAND ONLY";
         if (pl.here && !ph.shapes) return "RELOAD THE PHONE'S PAGE";
-        if (p == P_FING && !choir()) return "FINGERS PLAY A CHOIR: HOME";
+        if (p == P_FING && P(p) == 2 && !P(P_DRON)) return "DRUMS ARE OFF: PRESS SEQ";
+        if (p == P_FING && P(p) < 2 && !choir() && !P(P_DRON)) return "FOR A CHOIR, OR DRUMS";
     }
     if (p == P_VOLH && P(p) == 1 && fingers() && choir()) return "YOUR FINGERS DO THAT";
     if ((p == P_CCHD || p == P_CSPR || p == P_CHOLD) && !choir()) return "KNOB 1: CHOOSE CHOIR";
@@ -919,7 +945,11 @@ static const char *idle(uint32_t p)
     if (p == P_VWAIT && P(P_VMODE) != 2) return "FOR WHEN STILL ONLY";
     if (p == P_ETIME && !P(P_ECHO)) return "ECHO IS OFF";
     if (p == P_ATMP && air_clock_bpm() > 0.0f) return "A CLOCK SETS IT NOW";
+    if ((p == P_ATMP || p == P_ASWG) && P(P_DRON)) return 0;
     if (p > P_APAT && p <= P_ARHY && !P(P_APAT)) return "THE ARP IS OFF";
+    if (p >= P_BUSY && p < P_TCHG && !P(P_DRON)) return "DRUMS ARE OFF: PRESS SEQ";
+    if (p >= P_BUSY && p < P_TCHG && p != P_DLEV && !P(P_DLEV)) return "DRUM LEVEL IS OFF";
+    if ((p == P_TCHG || p == P_TLOOP) && P(P_APAT) != ARP_TURING) return "FOR THE TURING PATTERN";
     return 0;
 }
 static void turn(uint32_t p, int32_t e)
@@ -1015,7 +1045,8 @@ static void input(void)
     int32_t e;
     char t[24];
     static uint32_t arp_t, glo_t;        /* ARP, GLO are down since */
-    static uint8_t arp_was, arp_last = ARP_UP;
+    static uint8_t arp_was, arp_last = ARP_UP, seq_was;
+    static uint32_t seq_t;
     ui.btn = btn;
     if (hit >> B_GLO & 1u)
         glo_t = plat_ms() | 1u;
@@ -1029,6 +1060,12 @@ static void input(void)
         arp_t = 0;
     if (arp_t && arp_was && (int32_t)(plat_ms() - arp_t) >= 600)   /* held: off, from any page. (A tap when it's off starts it) */
         arp_t = 0, arp_last = (uint8_t)P(P_APAT), set.p[P_APAT] = 0, set_dirty = 1, app_say("ARPEGGIO", "OFF");
+    if (hit >> B_SEQ & 1u)
+        seq_t = plat_ms() | 1u, seq_was = P(P_DRON) != 0;
+    if (!(btn >> B_SEQ & 1u))
+        seq_t = 0;
+    if (seq_t && seq_was && (int32_t)(plat_ms() - seq_t) >= 600)   /* held: the drums stop, as ARP does */
+        seq_t = 0, set.p[P_DRON] = 0, set_dirty = 1, app_say("DRUMS", "OFF");
     for (k = 0; k < NB; k++) {
         if (!(hit >> k & 1u))
             continue;
@@ -1043,6 +1080,12 @@ static void input(void)
                 page_set(PG_ARP);
                 set.p[P_APAT] = arp_last ? arp_last : ARP_UP, set_dirty = 1;
                 app_say("ARPEGGIO", "ON");
+                continue;
+            }
+            if (k == B_SEQ && !seq_was) {
+                page_set(PG_DRUM);
+                set.p[P_DRON] = 1, set_dirty = 1;
+                app_say("DRUMS", "ON");
                 continue;
             }
             page_set(PAGE[ui.page].btn == k ? q : s);
@@ -1096,8 +1139,6 @@ static void input(void)
                 set_dirty = 0, app_say("SAVED", "");
             else
                 app_say("SAVE", "FAILED");
-        } else {
-            app_say("SEQUENCER", "COMES LATER");
         }
     }
     for (k = 0; k < NE; k++) {
@@ -1115,6 +1156,11 @@ static void input(void)
             ui.t_knob = plat_ms() | 1u, ui.knob_p = NONE;
             if (ann_on())
                 ann_say(src_name(ui.src), 0, ANN_NOW);
+        } else if (ui.page == PG_PAT && k == EN_K1) {
+            ui.drum = (uint8_t)clamp((int32_t)ui.drum + (e > 0 ? 1 : -1), 0, DR_N - 1);
+            ui.t_knob = plat_ms() | 1u, ui.knob_p = NONE;
+            if (ann_on())
+                ann_say(DRUM_NAME[ui.drum], 0, ANN_NOW);
         } else if (ui.page == PG_CTL && k == EN_K4 && two_way(ui.src)) {
             const uint8_t b = (uint8_t)(1u << (ui.src == SRC_SIDE));
             set.same = (uint8_t)(e > 0 ? set.same | b : set.same & ~b), set_dirty = 1;
@@ -1137,7 +1183,7 @@ static void input(void)
     (void)t;
     s = 1u << PAGE[ui.page].btn;
     plat_glow(1);
-    plat_leds(btn | s | (playing && !((hs.held || hs.frozen) && plat_ms() / 300u % 2u) ? 1u << B_PLAY : 0u) | (set.mode != M_WAND ? 1u << B_SEL : 0u) | (set_dirty ? 1u << B_SAVE : 0u) | (ui.teach ? 1u << B_REC : 0u) | (P(P_APAT) ? 1u << B_ARP : 0u), choir() ? keys | chord_keys() : keys);
+    plat_leds(btn | s | (playing && !((hs.held || hs.frozen) && plat_ms() / 300u % 2u) ? 1u << B_PLAY : 0u) | (set.mode != M_WAND ? 1u << B_SEL : 0u) | (set_dirty ? 1u << B_SAVE : 0u) | (ui.teach ? 1u << B_REC : 0u) | (P(P_APAT) ? 1u << B_ARP : 0u) | (P(P_DRON) ? 1u << B_SEQ : 0u), choir() ? keys | chord_keys() : keys);
 }
 static void play(void)                   /* the phone or the keys to the pitch: every 4 ms and more, between the frames too */
 {
@@ -1157,7 +1203,7 @@ static void phone_tell(uint32_t now)     /* what the phone can buzz for: a new n
 {
     static uint32_t t_tick, t_told;
     static int32_t was = -1, told = -1, told_h = -1;
-    const int32_t n = (int32_t)(air_note_now() + 0.5f), use = P(P_FING) | P(P_PINCH) << 1, h = (hs.held ? 1 : hs.frozen ? 2 : 0) + ((hs.held || hs.frozen) && while_pinched() ? 2 : 0);
+    const int32_t n = (int32_t)(air_note_now() + 0.5f), use = (P(P_FING) ? 1 : 0) | (P(P_PINCH) ? 2 : 0), h = (hs.held ? 1 : hs.frozen ? 2 : 0) + ((hs.held || hs.frozen) && while_pinched() ? 2 : 0);
     if (testing(0) || !phone_on())
         told = told_h = -1;
     else if (h != told_h)
@@ -1396,6 +1442,8 @@ static void draw_large(uint32_t part)    /* large print, one strip a frame */
         else
             info(i, t);
         row(0, NAME[i], t, 0);
+    } else if (ui.page == PG_PAT && !i) {
+        row(0, "DRUM", DRUM_NAME[ui.drum], !P(P_DRON));
     } else if ((p = knob(i)) != NONE) {
         pval(p, t);
         row(0, pname(p), t, idle(p) != 0);
@@ -1649,6 +1697,10 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "side")) *got = (int)(pl.src[SRC_SIDE] * 100.0f);
     else if (!strcmp(what, "key0")) *got = (int)(ctl[ctl_i].held[0] & 0x7Fu);
     else if (!strcmp(what, "bykeys")) *got = by_keys();
+    else if (!strcmp(what, "drums")) *got = ctl[ctl_i].drum.on ? (int)ctl[ctl_i].drum.mask : -1;
+    else if (!strcmp(what, "busy")) *got = (int)(busy_now * 100.0f + 0.5f);
+    else if (!strncmp(what, "hits", 4) && what[4] >= '0' && what[4] < '4') *got = ctl[ctl_i].drum.hits[what[4] - '0'];
+    else if (!strcmp(what, "step")) *got = (int)air_drum_step();
     else if (!strcmp(what, "fingers")) *got = hs.n;
     else if (!strcmp(what, "held")) *got = hs.held;
     else if (!strcmp(what, "frozen")) *got = ctl[ctl_i].freeze;

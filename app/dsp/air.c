@@ -201,6 +201,7 @@ static AIR_POOL float dl[4][DN], ap[2][1024], sh[4096];
 static uint32_t dw;
 static float dlp[4], shp, r_mix, s_mix;
 static float fz, fz_in;                  /* the freeze: how frozen, and what still flows in */
+static float dk_;                        /* how far all dips under the kick now */
 static uint32_t fz_t;                    /* frames since it began */
 static const uint32_t DL[4] = {2129, 2647, 3203, 3881}, AP[2] = {347, 911};
 LOOP int16_t s16(float x) { x = fm_clampf(x, -1.0f, 1.0f) * 32000.0f; return (int16_t)(int32_t)x; }
@@ -254,7 +255,10 @@ float air_arp_now(void) { return arp.on ? arp.now : 0.0f; }
  * average to over a beat, and each tick only pulls its place an eighth of the way to where it should be. Places: 2^20ths of a beat */
 #define BEAT20 (1u << 20)
 #define T24 24000000.0f
-static struct { uint32_t t[25], nt, ticks, pos, next; int32_t idle; float beat; uint8_t ext, fresh; } ck;
+static struct { uint32_t t[25], nt, ticks, pos, next; int32_t idle; float beat, mine; uint8_t ext, own, fresh; } ck;   /* own: the drums run it, with no clock from outside; mine: frames to its beat */
+LOOP float beat_now(void) { return ck.ext ? ck.beat : ck.mine; }
+static uint32_t reg = 0xB2D5u;           /* TURING's loop */
+uint32_t air_turing(void) { return reg; }
 float air_clock_bpm(void) { return ck.ext && ck.beat > 0.0f ? 60.0f * AIR_SR / ck.beat : 0.0f; }
 void air_clock(uint32_t st, uint32_t t24)
 {
@@ -285,6 +289,8 @@ void air_clock(uint32_t st, uint32_t t24)
     ck.ticks++;
     at = ck.ticks / 24u * BEAT20 + ck.ticks % 24u * BEAT20 / 24u;
     off = (int32_t)(at - ck.pos);
+    if (ck.own && !ck.ext && ck.beat <= 0.0f)
+        return;                          /* (ours goes on until theirs is known) */
     if (!ck.ext || off > (int32_t)(BEAT20 / 4u) || off < -(int32_t)(BEAT20 / 4u))
         ck.pos = at, arp.lost = 1;       /* (the next step is found again) */
     else
@@ -346,10 +352,10 @@ int air_arp_place(void) { return arp.on ? arp.last : -1; }
 uint32_t air_arp_hits(void) { return arp.hit; }
 static void arp_step(const air_ctl_t *c)
 {
-    const int sync = ck.ext && c->arp.grid;
+    const int sync = (ck.ext || ck.own) && c->arp.grid;
     int32_t cn;
     const int32_t all = arp_all(c, &cn), i = arp.i, round = arp_round(c->arp.pat, all);
-    const float half = sync ? ck.beat / (float)c->arp.grid : c->arp.step_s * AIR_SR, st = half * (arp.odd ? 1.0f - c->arp.swing : 1.0f + c->arp.swing);
+    const float half = sync ? beat_now() / (float)c->arp.grid : c->arp.step_s * AIR_SR, st = half * (arp.odd ? 1.0f - c->arp.swing : 1.0f + c->arp.swing);
     uint32_t used = 0;
     const int hit = air_euclid(arp.hit, (uint32_t)c->arp.steps, (uint32_t)c->arp.hits);   /* (a rest takes no note of the pattern) */
     int32_t j, k, v, at = i % round, first = at == 0, many = c->arp.pat == ARP_ALL ? (cn > AIR_ARP ? AIR_ARP : cn) : 1;
@@ -363,6 +369,19 @@ static void arp_step(const air_ctl_t *c)
         at = all > 1 && k == arp.i ? (k + 1) % all : k;   /* (never the same twice) */
         first = 1;
         break;
+    case ARP_TURING: {                   /* a loop of bits; as each comes round it may turn over. Eight of them choose the note */
+        const uint32_t len = (uint32_t)(c->arp.loop < 2 ? 2 : c->arp.loop > 16 ? 16 : c->arp.loop);
+        uint32_t bit = reg >> (len - 1u) & 1u, b, q = 0;
+        arp.rnd = arp.rnd * 1664525u + 1013904223u;
+        if ((float)(arp.rnd >> 16) < c->arp.change * c->arp.change * 32768.0f)
+            bit ^= 1u;                   /* (all the way up: half the time, so nothing is left of what it was) */
+        reg = (reg << 1 | bit) & 0xFFFFu;
+        for (b = 0; b < 8u; b++)
+            q |= (reg >> (b % len) & 1u) << b;
+        at = (int32_t)(q * (uint32_t)all >> 8);
+        first = arp.hit % len == 1u;
+        break;
+    }
     case ARP_ALL: at = cn * (i % c->arp.octs); break;
     default: arp.last = at, at = arp_at(c->arp.pat, at, all, round); break;
     }
@@ -387,7 +406,7 @@ static void arp_step(const air_ctl_t *c)
     if (hit)
         arp.i = c->arp.pat == ARP_RANDOM ? at : i + 1 >= round * 64 ? 0 : i + 1;
     if (sync)                            /* (arp_run turns the place into samples, each block) */
-        ck.next += (uint32_t)(st / ck.beat * (float)BEAT20 + 0.5f), arp.to = 1 + (int32_t)st;
+        ck.next += (uint32_t)(st / beat_now() * (float)BEAT20 + 0.5f), arp.to = 1 + (int32_t)st;
     else
         arp.to += (int32_t)st < 200 ? 200 : (int32_t)st;
     arp.odd ^= 1u;
@@ -404,7 +423,7 @@ static void arp_run(float *l, uint32_t n, const air_ctl_t *c, float v, float lev
         arp.on = 1, arp.to = 0, arp.i = 0, arp.odd = 0, arp.hit = 0, arp.lost = 1;   /* a hand comes in: the first note at once */
     if (ck.ext && (ck.idle += (int32_t)n) > (int32_t)(AIR_SR * 0.5f))
         ck.ext = 0, ck.nt = 0, ck.beat = 0.0f;       /* the clock is gone: on by itself, from here */
-    if (ck.ext && c->arp.grid && arp.on) {           /* with a clock: on its grid. This step if it has only just gone, else the next */
+    if ((ck.ext || ck.own) && c->arp.grid && arp.on) {           /* with a clock: on its grid. This step if it has only just gone, else the next */
         const uint32_t g = BEAT20 / (uint32_t)c->arp.grid;
         if (arp.lost) {
             ck.next = ck.pos / g * g;
@@ -413,7 +432,7 @@ static void arp_run(float *l, uint32_t n, const air_ctl_t *c, float v, float lev
             arp.odd = (uint8_t)(ck.next / g & 1u), arp.lost = 0;
             arp.hit = ck.next / g;       /* (the rhythm stands on the clock's own bars) */
         }
-        arp.to = (int32_t)((float)(int32_t)(ck.next - ck.pos) * ck.beat * (1.0f / (float)BEAT20));
+        arp.to = (int32_t)((float)(int32_t)(ck.next - ck.pos) * beat_now() * (1.0f / (float)BEAT20));
         if (arp.to < 0)
             arp.to = 0;
     }
@@ -447,10 +466,9 @@ static void arp_run(float *l, uint32_t n, const air_ctl_t *c, float v, float lev
         arp.to -= seg;
         at += (uint32_t)seg;
     }
-    if (ck.ext)
-        ck.pos += (uint32_t)((float)n * (float)BEAT20 / ck.beat + 0.5f);
 }
 
+#include "drums.h"
 void air_init(void) { a_note = 57.0f; }
 void air_hush(void)
 {
@@ -462,6 +480,9 @@ void air_hush(void)
     for (i = 0; i < AIR_ARP; i++)
         an[i].env = av[i].lv = 0.0f, an[i].left = 0;
     arp.on = 0;
+    for (i = 0; i < 4u; i++)
+        dv[i].a = dv[i].n = 0.0f;
+    dr.on = 0, dr.duck = dk_ = 0.0f;
     for (i = 0; i < EN; i++)
         ebuf[i] = 0;
     for (k = 0; k < 4u; k++)
@@ -484,6 +505,12 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
     uint32_t i, k;
     for (i = 0; i < n; i++)
         l[i] = 0.0f;
+    ck.mine = fm_clampf(c->drum.step_s, 0.02f, 1.0f) * 4.0f * AIR_SR;
+    if (c->drum.on && !ck.own && !ck.ext)
+        ck.pos = 0, arp.lost = 1;        /* the drums begin: on the one */
+    if (!c->drum.on && ck.own && !ck.ext && arp.on)
+        arp.to = arp.to < 1 ? 1 : arp.to;
+    ck.own = c->drum.on != 0;
     /* the air voice. A silent one starts at its note: it doesn't slide in from the last */
     if (lev < 0.003f && c->level > 0.0f)
         a_note = c->note;
@@ -512,6 +539,9 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
         tone_set(&t, c, hz, k);
         vox_run(&vx[k + 1u], &t, hz / AIR_SR, k_env[k] * c->keys * (c->choir ? 0.34f * lev * (c->arp.pat ? c->arp.lead : 1.0f) : 0.32f), l, n);
     }
+    drums(c, n);
+    if (ck.ext || ck.own)
+        ck.pos += (uint32_t)((float)n * (float)BEAT20 / beat_now() + 0.5f);
     {   /* drive, echo, space */
         const float dg = 1.0f + 7.0f * c->drive * c->drive, dk = 1.0f / (1.0f + 1.6f * c->drive);
         const float e1 = c->echo, tt = fm_clampf(c->echo_s, 0.04f, 0.70f) * AIR_SR, fb = 0.25f + 0.45f * c->echo;
@@ -521,7 +551,7 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
         const float fz_to = c->freeze ? fz_t < 11000u ? 0.55f : 1.0f : 0.0f, fi_to = c->freeze ? fz_t < 14000u ? 0.50f : 0.0f : 0.0f;
         fz_t = c->freeze ? fz_t + (fz_t < 1000000u ? n : 0u) : 0u;
         for (i = 0; i < n; i++) {
-            float x = l[i], a, b, eL, eR, w, d[4], in, s1, s2, f;
+            float x = l[i], a, b, eL, eR, w, d[4], in, s1, s2, f, dip;
             uint32_t j;
             if (c->drive > 0.001f)
                 x = soft(x * dg) * dk;
@@ -537,7 +567,7 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
             elp += 0.35f * (eR - elp);
             ebuf[ew & (EN - 1u)] = s16(0.5f * (x * e_in + elp * fb));
             ew++;
-            in = x + 0.5f * (eL + eR);
+            in = x + 0.5f * (eL + eR) + dbuf[i] * c->drum.send * 1.4f;
             /* the space: two allpasses, four crossed lines; the shimmer is their sound an octave up, fed back in */
             w = shp;
             shp += 1.0f;
@@ -571,8 +601,9 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
             sh[dw & 4095u] = 0.5f * (d[0] + d[2]);
             dw++;
             w = 0.9f - 0.36f * fz;           /* (frozen, a little under what is played over it) */
-            l[i] = 0.82f * (x + 0.8f * eL + w * (d[0] + d[2]));
-            r[i] = 0.82f * (x + 0.8f * eR + w * (d[1] + d[3]));
+            dk_ += (c->drum.duck * dr.duck - dk_) * 0.012f, dip = 1.0f - 0.8f * dk_;     /* (the rest dips under the kick, without a click) */
+            l[i] = 0.82f * dip * (x + 0.8f * eL + w * (d[0] + d[2])) + dbuf[i];
+            r[i] = 0.82f * dip * (x + 0.8f * eR + w * (d[1] + d[3])) + dbuf[i];
         }
     }
     for (i = 0; i + STEP <= n; i += STEP)

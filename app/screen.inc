@@ -13,7 +13,9 @@ static const char *const PAGE_SAY[PG_N] = {
     "HOLD ARP AND TAP PLAY FOR THE TEMPO. A MIDI CLOCK TAKES OVER.", "HOW LOUD THE ARPEGGIO IS, AND HOW ITS NOTES DIE AWAY.",
     "YOUR HAND CAN PICK THE CHORD'S NOTE, OR THE SPEED.", "HOLD A CHORD ON THE KEYS, AND YOUR HAND SINGS IT.", "LOUD SOUNDS ARE HELD BACK; TURNED UP, QUIET ONES COME FORWARD.",
     "THE SINGER'S MOUTH. YOUR HAND CAN MOVE ALL BUT BLEND: SEE LFO, TWICE.",
-    "RAISE FINGERS OVER THE PHONE. A PINCH IS ALL FINGERTIPS TO THE THUMB, NOT A FIST."};
+    "RAISE FINGERS OVER THE PHONE. A PINCH IS ALL FINGERTIPS TO THE THUMB, NOT A FIST.",
+    "HOLD SEQ TO STOP THEM. BUSY GOES WELL ON YOUR HAND: SEE LFO, TWICE.", "KNOB 1 CHOOSES A DRUM. ITS HITS ARE SPREAD EVENLY OVER ITS STEPS.",
+    "THE ARPEGGIO KEEPS THE SAME TIME. A MIDI CLOCK TAKES OVER.", "A TUNE THAT REWRITES ITSELF. CHANGE OFF LOCKS IT. SO DOES A PINCH THAT HOLDS."};
 static const char *const SAY_[P_N] = {
     [P_VOICE] = "WHAT MAKES THE SOUND. ALGORITHM TURNS IT TOO, ON EVERY PAGE.", [P_BRIGHT] = "HOW MANY OVERTONES YOU HEAR: DARK TO BRIGHT.", [P_VOWEL] = "THE SINGER'S MOUTH: A, E, I, O, U.",
     [P_DRIVE] = "PUSHES THE SOUND HARDER, UNTIL IT GROWLS.", [P_RANGE] = "HOW MANY NOTES FIT IN YOUR REACH. LESS IS EASIER TO PLAY.", [P_MRANGE] = "HOW MANY NOTES FIT OVER THE KEYS. LESS IS EASIER TO PLAY.",
@@ -28,7 +30,9 @@ static const char *const SAY_[P_N] = {
     [P_ATMP] = "BEATS A MINUTE. OR HOLD ARP AND TAP PLAY IN TIME.", [P_ALEN] = "SHORT AND DRY, UP TO NOTES THAT RUN TOGETHER.", [P_ASWG] = "LONG, SHORT, LONG, SHORT.", [P_ARHY] = "SOME STEPS REST. 3 OF 8 PLAYS THREE, SPREAD OUT EVENLY.",
     [P_AAIR] = "WITH THE SPEED, A KEY CHOOSES THE CHORD'S NOTE.", [P_ALEV] = "HOW LOUD THE ARPEGGIO IS.", [P_ALEAD] = "HOW MUCH OF THE GLIDING VOICE PLAYS ALONG.", [P_ARING] = "HOW LONG A NOTE RINGS AFTER IT IS LET GO.", [P_AACC] = "HOW MUCH THE FIRST NOTE OF A ROUND STANDS OUT.",
     [P_PRINT] = "LARGE SHOWS FEWER THINGS, MUCH BIGGER. HOLDING GLO DOES IT TOO.", [P_COLOR] = "THE COLOR OF THE SCREEN.",
-    [P_FING] = "EACH FINGER LETS IN A NOTE OF THE CHORD, FROM THE LOWEST. A FIST IS SILENCE.", [P_PINCH] = "A QUICK PINCH STAYS, UNTIL THE NEXT. OR KEEP PINCHING, AND OPEN TO LET GO.",
+    [P_FING] = "EACH FINGER LETS IN A NOTE OF THE CHORD, OR A DRUM. A FIST LETS IN NONE.", [P_PINCH] = "A QUICK PINCH STAYS, UNTIL THE NEXT. OR KEEP PINCHING, AND OPEN TO LET GO.",
+    [P_BUSY] = "FROM A BARE KICK UP TO FULL. AT 50% EACH DRUM PLAYS ITS OWN PATTERN.", [P_DLEV] = "HOW LOUD THE DRUMS ARE.", [P_DUCK] = "HOW FAR EVERYTHING ELSE DIPS UNDER EACH KICK.", [P_KIT] = "HOW THE FOUR DRUMS SOUND.", [P_DSEND] = "HOW MUCH OF THE DRUMS RINGS IN THE SPACE.",
+    [P_TCHG] = "HOW OFTEN A NOTE IS REWRITTEN AS THE LOOP COMES ROUND. OFF REPEATS IT.", [P_TLOOP] = "HOW MANY STEPS BEFORE THE TUNE COMES ROUND.",
     [P_SIZE] = "WHO SINGS: A SMALL CHILD, UP TO A GIANT. THE NOTE STAYS.", [P_WHISP] = "FROM A SUNG NOTE TO NOTHING BUT BREATH.", [P_BLEND] = "IN A CHORD, HOW DIFFERENTLY THE FOUR SINGERS HOLD THEIR MOUTHS.",
     [P_PUNCH] = "50% KEEPS LOUD SOUNDS EVEN. MORE LIFTS QUIET ONES. OFF IS AS PLAYED.", [P_CCHD] = "WHAT ONE KEY SINGS, FROM YOUR SCALE. TWO KEYS OR MORE SING THEMSELVES.",
     [P_CSPR] = "THE CHORD'S NOTES CLOSE TOGETHER, OR FAR APART.", [P_CHOLD] = "IT STAYS: LET GO OF THE KEYS, AND THE CHORD IS KEPT FOR YOUR HAND."};
@@ -36,7 +40,7 @@ static const char *const SRC_SAY[SRC_N] = {"", "TURN YOUR WRIST, LEFT OR RIGHT."
     "SHAKE THE PHONE.", "OPEN YOUR HAND, OR CLOSE IT.", "SLIDE YOUR HAND, LEFT TO RIGHT.", "YOUR OTHER HAND, RESTING ON THE FM-1'S KEYS."};
 static const char *short_name(uint32_t p)
 {
-    return p == P_PULL ? "PULL" : p == P_GLDN ? "GLIDE DN" : p == P_DIR ? "WHICH WAY" : p == P_KEYS ? "KEYS" : pname(p);
+    return p == P_PULL ? "PULL" : p == P_GLDN ? "GLIDE DN" : p == P_DIR ? "WHICH WAY" : p == P_KEYS ? "KEYS" : p == P_DLEV ? "LEVEL" : p == P_DSEND ? "SPACE" : pname(p);
 }
 /* which control a matrix job moves, so its box can show it */
 static const char *always(uint32_t s)    /* what a movement does by a setting outside its row */
@@ -47,7 +51,7 @@ static const char *always(uint32_t s)    /* what a movement does by a setting ou
 static const char *where_set(uint32_t s) { return s != SRC_MAIN ? "SEE ENV" : P(P_APAT) && P(P_AAIR) ? "SEE ARP" : "KNOB 4"; }
 static uint32_t dest_p(uint32_t d)
 {
-    static const uint8_t DP[D_N] = {NONE, NONE, P_BRIGHT, P_VOWEL, P_VDEPTH, NONE, P_ECHO, P_SPACE, P_SHIM, P_ASPD, P_ALEN, P_SIZE, P_WHISP};
+    static const uint8_t DP[D_N] = {NONE, NONE, P_BRIGHT, P_VOWEL, P_VDEPTH, NONE, P_ECHO, P_SPACE, P_SHIM, P_ASPD, P_ALEN, P_SIZE, P_WHISP, P_BUSY, P_TCHG};
     return DP[d];
 }
 static int moved_by(uint32_t p)          /* the first movement sent to p, or -1 */
@@ -79,7 +83,7 @@ static int shares(uint32_t s)            /* another movement with the same job, 
 static float live(uint32_t p)            /* p as it sounds now, moved: 0..1 of its box's bar, or -1 */
 {
     const air_ctl_t *c = &ctl[ctl_i];
-    return p == P_BRIGHT ? c->bright : p == P_VOWEL ? c->vowel : p == P_ECHO ? c->echo : p == P_SPACE ? c->space : p == P_SHIM ? c->shimmer : p == P_VDEPTH ? c->vib_st * 0.5f : p == P_SIZE ? c->size : p == P_WHISP ? c->whisper : p == P_ALEN ? c->arp.len * 0.5f : -1.0f;
+    return p == P_BRIGHT ? c->bright : p == P_VOWEL ? c->vowel : p == P_ECHO ? c->echo : p == P_SPACE ? c->space : p == P_SHIM ? c->shimmer : p == P_VDEPTH ? c->vib_st * 0.5f : p == P_SIZE ? c->size : p == P_WHISP ? c->whisper : p == P_BUSY ? busy_now : p == P_TCHG ? c->arp.change : p == P_ALEN ? c->arp.len * 0.5f : -1.0f;
 }
 static void info(uint32_t i, char *t)    /* GLO's two boxes that only tell */
 {
@@ -456,6 +460,35 @@ static void picture(int32_t H)
         cv_text(136, 50, &FONT_XS, c->whisper < 0.05f ? "SINGING" : c->whisper < 0.8f ? "BREATHY" : "WHISPERING", col);
         break;
     }
+    case PG_DRUM: case PG_PAT: case PG_DTIME: {      /* the four rhythms, a row each: its steps, its hits, where it is now */
+        const air_ctl_t *c = &ctl[ctl_i];
+        const uint32_t now_ = air_drum_step();
+        uint32_t d, k;
+        for (d = 0; d < DR_N; d++) {
+            const uint32_t st = (uint32_t)P(P_D0 + 3u * d + 1u), in = c->drum.mask >> d & 1u, me = ui.page != PG_PAT || ui.drum == d;
+            const int32_t w = 188 / (int32_t)st;
+            y = 1 + (int32_t)d * 18;
+            cv_text(6, y + 2, &FONT_T, DRUM_NAME[d], me ? C_WHITE : C_GRAY);
+            for (k = 0; k < st; k++) {
+                const int hit = drum_hits(d, busy_now) > 0 && air_euclid((k + st * 16u - (uint32_t)P(P_D0 + 3u * d + 2u)) % st, st, (uint32_t)drum_hits(d, busy_now)), at = c->drum.on && now_ % st == k;
+                cv_rect(48 + (int32_t)k * w, y + (hit ? 0 : 5), w - 2, hit ? 15 : 5, !c->drum.on || !in ? hit ? C_GRAY : C_LINE : at ? C_WHITE : hit ? me ? C_HI : C_AMB : C_LINE);
+            }
+        }
+        break;
+    }
+    case PG_TUR: {                       /* the loop, a box a step, the newest first; and what it plays now */
+        const uint32_t st = (uint32_t)P(P_TLOOP), r = air_turing();
+        const int32_t w = 224 / (int32_t)st;
+        const uint16_t c = P(P_APAT) == ARP_TURING ? C_HI : C_GRAY;
+        for (i = 0; i < (int32_t)st; i++)
+            cv_rect(8 + i * w, r >> i & 1u ? 8 : 26, w - 3, r >> i & 1u ? 28 : 10, i ? c : P(P_APAT) == ARP_TURING ? C_WHITE : C_GRAY);
+        t[0] = 0;
+        if (air_arp_now() > 0.0f && P(P_APAT) == ARP_TURING)
+            note_name(air_arp_now(), t);
+        cv_text(8, 48, &FONT_M, t, C_WHITE);
+        cv_text(80, 54, &FONT_XS, P(P_APAT) != ARP_TURING ? "KNOB 4: CHOOSE TURING" : ctl[ctl_i].arp.change < 0.02f ? "LOCKED" : ctl[ctl_i].arp.change > 0.8f ? "ALWAYS NEW" : "DRIFTING", c);
+        break;
+    }
     case PG_FING: {                      /* the hand as the phone sees it, and what the pinch holds */
         static const char *const SHAPE[8] = {"", "FIST", "1 FINGER", "2 FINGERS", "3 FINGERS", "4 FINGERS", "OPEN", "PINCH"};
         const uint32_t sh = set.mode == M_HAND && pl.here ? ph.shape : 0u, up = sh >= 2u && sh <= 5u ? sh - 1u : sh == 6u ? 4u : 0u;
@@ -563,7 +596,7 @@ static void draw_page(uint32_t part)     /* one strip a frame */
         }
         cv_text(6, 18, &FONT_XS, PAGE[ui.page].name, C_HI);
         t[0] = 0;
-        cat(t, PAGE[ui.page].btn == B_HOME ? "HOME" : PAGE[ui.page].btn == B_EDIT ? "EDIT" : PAGE[ui.page].btn == B_ENV ? "ENV" : PAGE[ui.page].btn == B_LFO ? "LFO" : PAGE[ui.page].btn == B_FX ? "FX" : PAGE[ui.page].btn == B_GLO ? "GLO" : "ARP");
+        cat(t, PAGE[ui.page].btn == B_HOME ? "HOME" : PAGE[ui.page].btn == B_EDIT ? "EDIT" : PAGE[ui.page].btn == B_ENV ? "ENV" : PAGE[ui.page].btn == B_LFO ? "LFO" : PAGE[ui.page].btn == B_FX ? "FX" : PAGE[ui.page].btn == B_GLO ? "GLO" : PAGE[ui.page].btn == B_SEQ ? "SEQ" : "ARP");
         for (i = k = n = 0; i < PG_N; i++)
             if (PAGE[i].btn == PAGE[ui.page].btn)
                 n++, k = i <= ui.page ? n : k;
@@ -598,6 +631,8 @@ static void draw_page(uint32_t part)     /* one strip a frame */
                 cell(x, 56, 50, "FROM", src_name(ui.src), 0, 0, 0, lit && ui.knob_p == NONE, 0, -1.0f, 0);
             } else if (ui.page == PG_CTL && i == 3u && two_way(ui.src)) {
                 cell(x, 56, 50, "LEFT DOES", same_way(ui.src) ? "THE SAME" : "OPPOSITE", 0, 0, 0, 0, same_forced(ui.src), -1.0f, 0);
+            } else if (ui.page == PG_PAT && i == 0u) {
+                cell(x, 56, 50, "DRUM", DRUM_NAME[ui.drum], 0, 0, 0, lit && ui.knob_p == NONE, !P(P_DRON), -1.0f, 0);
             } else if (ui.page == PG_PHONE && i == 3u) {
                 info(3, t), cell(x, 56, 50, "ENGINE", t, (int32_t)plat_cpu_pct(), 0, 100, 0, 0, -1.0f, 0);
             } else if ((p = knob(i)) == NONE) {

@@ -22,8 +22,14 @@ typedef struct {
         int32_t pat, chord, octs, key;
         int32_t steps, hits, grid;       /* the rhythm: hits spread over steps (0: every step). grid: steps a beat, to keep with a clock; 0 leaves it */
         uint32_t scale;                  /* 0 free, 0xFFF chromatic: then the chord is a major one, and moves with the air between the notes */
-        float root, step_s, swing, len, ring, level, lead, accent;   /* lead: how much of the gliding voice stays */
+        float root, step_s, swing, len, ring, level, lead, accent, change;   /* change: how often TURING rewrites a step, 0..1; loop: its length */
+        int32_t loop;                    /* lead: how much of the gliding voice stays */
     } arp;
+    struct {                             /* the drums, on sixteenths: kick, snare, hat, tuned */
+        int32_t on, kit, hits[4], steps[4], turn[4];
+        uint32_t mask;                   /* a bit a drum: let in */
+        float level, duck, send, swing, key, step_s;     /* duck: how far the rest dips under the kick; send: into the space; key: the tuned one's note; step_s: a sixteenth */
+    } drum;
     uint32_t held[AIR_KEYS];             /* a key voice: its MIDI note | 0x100 while held */
 } air_ctl_t;
 void air_init(void);
@@ -31,11 +37,13 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c);   /* n: a m
 float air_hold_now(void);                /* what the hold does now: a gain */
 float air_held_back(void);               /* the limiter's lowest gain since the last call: 1, it had nothing to do */
 void air_hush(void);
-enum { ARP_OFF, ARP_UP, ARP_DOWN, ARP_UPDOWN, ARP_PICK, ARP_RANDOM, ARP_ALL, ARP_N };
+enum { ARP_OFF, ARP_UP, ARP_DOWN, ARP_UPDOWN, ARP_PICK, ARP_RANDOM, ARP_ALL, ARP_TURING, ARP_N };
 enum { CH_TRIAD, CH_SEVENTH, CH_NINTH, CH_SUS, CH_FIFTHS, CH_OCTAVES, CH_RUN, CH_N };
 void air_clock(uint32_t st, uint32_t t24);   /* MIDI's F8 tick and FA start, and when (24 MHz). The audio interrupt */
 float air_clock_bpm(void);               /* the clock's tempo, 0 without one */
 int air_chord(uint32_t scale, int32_t key, float root, int32_t chord, float *by);     /* a chord of the scale on root: semitones above it, up to 5; how many */
+uint32_t air_drum_step(void);            /* the step the drums played last */
+uint32_t air_turing(void);               /* TURING's loop, a bit a step */
 int air_euclid(uint32_t i, uint32_t steps, uint32_t hits);
 int air_arp_view(const air_ctl_t *c, float *by, int max);   /* a round of it, in the order played (random: upwards): semitones above the root; how many */
 int air_arp_place(void);                 /* the note of that round sounding now, -1 none */
