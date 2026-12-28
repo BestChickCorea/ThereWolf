@@ -45,6 +45,7 @@ h1 { font-size: 52px; margin: 0; }
 .tools button[aria-pressed="true"] { border-color: var(--go); background: var(--go); color: var(--on-go); }
 #stage { position: relative; width: 100%; }
 /* ---- the device, drawn after the FM-1's own layout ---- */
+#dev, #dev *, #air, #paint { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 #dev { position: relative; transform-origin: 0 0; border-radius: 30px; user-select: none; -webkit-user-select: none; touch-action: none;
   background: linear-gradient(175deg, var(--body), var(--body2)); box-shadow: 0 1px 0 #ffffff80 inset, 0 -2px 0 #00000014 inset, 0 22px 44px #0000003a, 0 3px 8px #00000030; }
 .brand { position: absolute; left: 440px; top: 302px; width: 120px; text-align: center; color: var(--print); font: 800 15px/1 system-ui, sans-serif; letter-spacing: .06em; }
@@ -327,6 +328,10 @@ const capEls = WHITE.map((k, w) => el('div', 'cap2', keyX(k), (N ? [728, 946][w 
 
 function fit() { const w = $('stage').clientWidth; scale = Math.min(1, w / DW); dev.style.transform = `scale(${scale})`; $('stage').style.height = (DH * scale) + 'px'; }
 window.addEventListener('resize', fit); fit();
+/* a long press on a phone opens no menu, selects nothing and doesn't cut the press off: on every part you can hold */
+const HOLDS = '#dev, #air, #paint', PRESSED = '.key, .btn, .knob';
+document.addEventListener('contextmenu', e => { if (e.target.closest?.(HOLDS)) e.preventDefault(); });
+document.addEventListener('touchstart', e => { if (e.cancelable && e.target.closest?.(PRESSED)) e.preventDefault(); }, { passive: false });
 
 /* ---- the firmware, on the audio thread: fm1-base's emulator protocol (web/emu/worklet.js), kept small ---- */
 const ENGINE = `

@@ -14,6 +14,7 @@ h1{font-size:22px;margin:0}
 #say{min-height:3em;margin:0}
 button{font:600 20px/1 system-ui,sans-serif;padding:18px;border-radius:20px 4px 20px 4px;border:2px solid #d9a441;background:#d9a441;color:#3a0d1e;width:100%}
 button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+#pad,#paint,#cam,#penBtn{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #pad{flex:1;min-height:160px;border:2px solid #8a4a60;border-radius:18px;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;font-size:20px;color:#e0c2ae;text-align:center}
 #pad.on{background:#6d1a36;color:#fff}
 dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:0;font-variant-numeric:tabular-nums}
@@ -374,6 +375,8 @@ $('m-wand').onclick = () => choose('wand'); $('m-hand').onclick = () => choose('
 const teach = which => { if (!cm || performance.now() - seen > 500) return say('Hold your hand over the phone first.'); if (fw) { ask.push([0xB0, 104, which === 'high' ? 1 : 0]); return say(which === 'high' ? 'The highest note is here now.' : 'The lowest note is here now.'); } ends[which] = cm; if (Math.abs(ends.low - ends.high) < 3) ends[which === 'low' ? 'high' : 'low'] = which === 'low' ? cm + 25 : Math.max(6, cm - 25); try { localStorage.setItem('therewolf-ends-3', JSON.stringify(ends)); } catch (_) { /* kept for now only */ } say(`Lowest note at ${ends.low.toFixed(0)} cm, highest at ${ends.high.toFixed(0)} cm.`); };
 $('low').onclick = () => teach('low'); $('high').onclick = () => teach('high');
 
+/* a long press on what you hold opens no menu */
+for (const i of ['pad', 'paint', 'cam', 'penBtn']) $(i).addEventListener('contextmenu', e => e.preventDefault());
 const u14 = v => Math.max(0, Math.min(16383, Math.round(v)));
 const bend = (ch, v) => [0xE0 | ch, v & 127, v >> 7];
 /* messages -> one Bluetooth MIDI packet: a header, then a timestamp before each */
