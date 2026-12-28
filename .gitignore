@@ -2,7 +2,8 @@
 /base/
 app/build/
 app/web/
-measurements/
+measurements/*
+!measurements/ThereWolf raw data.zip
 node_modules/
 __pycache__/
 .DS_Store

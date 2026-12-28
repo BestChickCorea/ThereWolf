@@ -96,9 +96,9 @@ Share is left / (left + middle), each less its hum at rest.
 | SEL held down | 178 | 151 | 0.70 | 0.96 |
 
 - **A pressed key doesn't end the reading.** The row's level falls by 100 and more, but the hum goes on, and is stronger than touching. Only the jump itself has to be waited out: it looks like hum for a moment.
-- **SEL can't be seen** while PA8 listens: no level moves. Only the hand that reaches for it is felt, faintly: 0.35 to 0.45 over rest for both rows together, where a finger just above the keys gives 0.7 and more. FX is on the same row and was not tried.
+- **SEL can't be seen** while PA8 listens: no level moves. Only the hand that reaches for it is felt, faintly: 0.35 to 0.45 over rest for both rows together, where a finger just above the keys gives 0.7 and more. FX is on the same row and wasn't recorded.
 
-**What ThereWolf makes of it** (SLIDE, 0.8.3 build 23; `sense_slide` in `app/app.c`): the place is the share, the nearness left + middle. When a faint hand lasts 0.45 s, the rows become keys for 50 ms to look for SEL and FX, then settle for about 0.6 s. Played back in the simulator, both recordings work. On the FM-1 the player says it feels good (*seen*, 28 December 2026, build 23); how well holding SEL or FX works there was not reported. MINI's hover still listens with PA7 alone: with both rows, SEL and FX would have to be held there too.
+**What ThereWolf makes of it** (SLIDE, 0.8.3 build 23; `sense_slide` in `app/app.c`): the place is the share, the nearness left + middle. When a faint hand lasts 0.45 s, the rows become keys for 50 ms to look for SEL and FX, then settle for about 0.6 s. Played back in the simulator, both recordings work. On the FM-1 the player says it feels good (*seen*, 28 December 2026, build 23) and SEL and FX work from it. It runs only on USB: on battery it is switched off, and nobody has measured the two rows there. MINI's hover still listens with PA7 alone: with both rows, SEL and FX would have to be held there too.
 
 How it is read: PA7 in frame 1 of three, PA8 1.1 ms later in frame 2, columns 1 to 10 (column 0 is the volume knob's turn). The LEDs are dark in both. The code is `field` 3. Readings: `measurements/two rows on usb 1`.
 
@@ -113,9 +113,11 @@ What nearly went wrong: the hand arrived about 4 s after each step's words began
 
 ## Where the readings are
 
-The two recordings SLIDE is tested with are in the source: `tests/data/rows_slide.txt` and `rows_press.txt`, a line a round, PA7's sum then PA8's. The rest is on the maker's computer and not on GitHub: ask in an issue.
+The two recordings SLIDE is tested with are in the source: `tests/data/rows_slide.txt` and `rows_press.txt`, a line a round, PA7's sum then PA8's.
 
-There, in `measurements/`, a folder a session: `frames.jsonl`, `steps.jsonl`, `kept.json` or `readings.json` (every reading), `session.json` (firmware, date, notes) and `report.md`. Read the notes: some takes are marked to be left out. **The reports' own verdicts can be too kind:** "could play a melody" in `keys on usb 1` is wrong, and its note says why.
+Everything is in one file, [`measurements/ThereWolf raw data.zip`](../measurements/ThereWolf%20raw%20data.zip): the original files, and the readings as spreadsheets (CSV) with a READ ME.
+
+In its `sessions/`, a folder a session (the tools here write theirs to `measurements/`): `frames.jsonl`, `steps.jsonl`, `kept.json` or `readings.json` (every reading), `session.json` (firmware, date, notes) and `report.md`. Read the notes: some takes are marked to be left out. **The reports' own verdicts can be too kind:** "could play a melody" in `keys on usb 1` is wrong, and its note says why.
 
 | Folder | What | Firmware |
 |---|---|---|
@@ -124,6 +126,7 @@ There, in `measurements/`, a folder a session: `frames.jsonl`, `steps.jsonl`, `k
 | `room on usb 1` | Wi-Fi beacons | 0.0.2 |
 | `wand 1` | Tilt and Bluetooth strength | 0.0.2 |
 | `camera hand 1` | Hand height by camera | 0.0.2 |
+| `nothing near on usb 1` | PA7 with nobody near, 10 s | 0.3.0 |
 | `drone on usb 1` | PA7 hearing its own switching | 0.8.2 |
 | `press on usb 1` | PA7: resting, holding, tapping, sliding | 0.8.2 |
 | `slide keys on usb 1` | SLIDE, by pressed keys | 0.8.3 (21) |
