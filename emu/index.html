@@ -148,9 +148,11 @@ footer { margin-top: 28px; color: var(--dim); font-size: 16px; border-top: 1px s
     <section><h2>First howl</h2><ul>
       <li>Click the screen to turn the FM-1 on.</li>
       <li>Press in <b>the air</b> below it and move up and down. Let go and it fades.</li>
-      <li><b>Sideways</b> is a roll of the phone in Wand, and of your hand in Hand, where a button makes it a slide instead. Give it a job in the mod matrix (press <b>LFO</b> twice).</li>
+      <li><b>Sideways</b> is a roll of the phone in Wand, and of your hand in Hand, where a button makes it a slide, or opens and closes the hand (so does the mouse wheel). Give it a job in the mod matrix (press <b>LFO</b> twice).</li>
       <li>Turn <b>PRESETS</b> for the other sounds.</li></ul></section>
     <section><h2>Then try</h2><ul>
+      <li><b>CHOIR</b>: turn PRESETS to the end, for MOON CHOIR or TIDE. Press one key, then raise your hand in the air: it sings a whole chord.</li>
+      <li>In Hand, set <b>Sideways</b> to open and close, and the choir’s vowel follows.</li>
       <li><b>EDIT</b>: turn KNOB 3 for a scale, then KNOB 4 to pull the notes towards it.</li>
       <li><b>ARP</b>: starts an arpeggio on your hand’s note. KNOB 1 is its pattern. Hold ARP to stop it.</li>
       <li><b>FX</b>: turn up space, then shimmer.</li>
@@ -548,7 +550,7 @@ $('foot').append(' ' + BUILD);
 const air = (() => {
   const box = $('air'), thing = $('thing'), say = $('airText');
   const TELL = ['Press here and move up for higher, down for lower.', 'Press here: your hand over the phone. Up is higher.', 'Press here: your hand over the FM-1’s keys, up to 5 cm. Up is higher.'];
-  let x = .5, y = .5, down = false, hold = false, m = 0, told = -1, n = 0, powered = false, want = -1, t0 = 0, busy = 0, slide = false;
+  let x = .5, y = .5, down = false, hold = false, m = 0, told = -1, n = 0, powered = false, want = -1, t0 = 0, busy = 0, slide = false, side = 0, open = 1;                   /* side: what sideways is in HAND: 0 roll, 1 slide, 2 opening it */
   $('rings').innerHTML = Array.from({ length: 9 }, (_, i) => `<circle cx="500" cy="330" r="${60 + i * 58}" fill="none" stroke="#d9a441" stroke-width="${i % 3 ? 1.2 : 3}" opacity=".55"/>`).join('');
   const PHONE = '<rect x="-84" y="-17" width="168" height="34" rx="12" fill="#3a0d1e" stroke="#d9a441" stroke-width="4"/><path d="M-60 0H46" stroke="#f8ead0" stroke-width="4" stroke-linecap="round"/><circle cx="64" cy="0" r="6" fill="#f8ead0"/>';
   const HAND = '<path fill="#f8ead0" d="M-92 6C-60 -14 -30 -20 4 -20C44 -20 84 -14 98 -6C104 0 98 8 90 8L40 6C66 10 84 14 82 22C80 28 70 28 40 22C10 22 -20 24 -40 22C-60 22 -80 18 -92 16Z"/>';
@@ -556,10 +558,10 @@ const air = (() => {
   const val = () => m === 0 ? y * 115 - 50 : m === 1 ? 14 + y * 66 : y * 70;
   const on = () => down || hold;
   function draw() {
-    const v = val(), lit = on(); $('sideBtn').hidden = m !== 1;
+    const v = val(), lit = on(); $('sideBtn').hidden = m !== 1; if (side === 2) open = x;
     box.classList.toggle('on', down);
     thing.innerHTML = m === 0 ? `<g transform="translate(${300 + x * 400} 165) rotate(${-v})" opacity="${lit ? 1 : .55}">${PHONE}</g>`
-      : `<g transform="translate(500 286) ">${m === 1 ? PHONE : KEYS}</g><g transform="translate(${m === 1 && !slide ? 500 : 350 + x * 300} ${232 - y * 190}) rotate(${m === 1 && !slide ? (x - .5) * 130 : 0})" opacity="${lit ? 1 : .55}">${HAND}</g>`;
+      : `<g transform="translate(500 286) ">${m === 1 ? PHONE : KEYS}</g><g transform="translate(${m === 1 && !slide ? 500 : 350 + x * 300} ${232 - y * 190}) rotate(${m === 1 && !side ? (x - .5) * 130 : 0}) scale(${m === 1 ? .45 + .55 * open : 1} ${m === 1 ? 1.7 - .7 * open : 1})" opacity="${lit ? 1 : .55}">${HAND}</g>`;
     const t = m === 0 ? `Tilt ${Math.round(v)}°` : m === 1 ? `${Math.round(v)} cm` : v < 3 ? 'Touching' : `${(v / 10).toFixed(1)} cm`;
     say.textContent = lit ? t : 'Press and hold here'; box.setAttribute('aria-valuenow', Math.round(y * 100)); box.setAttribute('aria-valuetext', lit ? t : t + ', let go');
   }
@@ -572,7 +574,7 @@ const air = (() => {
     if (told !== m) { p.push(pkt(0xB0, 102, m)); told = m; }
     p.push(pkt(0xB0, 64, on() ? 0 : 127), pkt(on() ? 0x90 : 0x80, 60, on() ? 127 : 0), bend(5, x * 16383), bend(6, y * 16383));
     if (m === 0) p.push(bend(0, (v + 90) / 180 * 16383), bend(1, ((x - .5) * 120 + 180) / 360 * 16383), bend(2, 0));
-    else p.push(bend(7, 8192), bend(8, slide ? 8192 : 8192 + (x - .5) * 12000), bend(0, v * 100), bend(1, 16383), bend(2, slide ? x * 16383 : 8192));
+    else p.push(bend(7, 8192), bend(8, side ? 8192 : 8192 + (x - .5) * 12000), bend(0, v * 100), bend(1, open * 16383), bend(2, slide ? x * 16383 : 8192));
     p.push(bend(3, n = (n + 1) & 16383)); send({ type: 'phone', p });
   }
   setInterval(tick, 16);
@@ -582,7 +584,8 @@ const air = (() => {
   ['pointerup', 'pointercancel'].forEach(t => box.addEventListener(t, () => { down = false; draw(); }));
   const keep = v => { hold = v; $('holdBtn').setAttribute('aria-pressed', v); draw(); };
   $('holdBtn').addEventListener('click', () => { power(); keep(!hold); });
-  $('sideBtn').addEventListener('click', () => { slide = !slide; $('sideBtn').textContent = slide ? 'Sideways: slide' : 'Sideways: roll'; power(); draw(); });
+  $('sideBtn').addEventListener('click', () => { side = (side + 1) % 3; slide = side === 1; if (side !== 2) open = 1; $('sideBtn').textContent = ['Sideways: roll', 'Sideways: slide', 'Sideways: open and close'][side]; power(); draw(); });
+  box.addEventListener('wheel', e => { if (m !== 1 || side === 2) return; e.preventDefault(); open = Math.max(0, Math.min(1, open + (e.deltaY < 0 ? .08 : -.08))); draw(); }, { passive: false });
   box.addEventListener('keydown', e => {
     const d = { ArrowUp: [0, .02], ArrowDown: [0, -.02], ArrowRight: [.03, 0], ArrowLeft: [-.03, 0], PageUp: [0, .1], PageDown: [0, -.1] }[e.key];
     if (d) { power(); x = Math.max(0, Math.min(1, x + d[0])); y = Math.max(0, Math.min(1, y + d[1])); draw(); }
