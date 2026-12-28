@@ -123,11 +123,12 @@ One FM-1, with an Android phone, on a USB cable:
 
 - 959 checks run over USB, all passed: every button and knob on every page in WAND, HAND and MINI, a made-up phone and hand sent to every job in the mod matrix, CHOIR in every voice, two sounds at once, PAINT, fingers and pinches, the drums, SHAKE, and MIDI OUT: 67 notes reached the computer.
 - The engine takes 11 to 27 % of the chip with the built-in sounds, and at most 78 % (SWARM) with four keys, a full arpeggio, the drums at their busiest and every effect.
+- MIDI with a music program, Caustic 3: MIDI OUT plays it, set to ONE CHANNEL or to MPE, and its clock sets ThereWolf's tempo.
 - SLIDE played by hand. It was built from readings of that FM-1: what each row of keys feels of a finger, in `docs/MEASUREMENTS.md`, which is new and open to yours.
 
 This release is build 23 (GLO shows it), the one tested. In the simulator, 8,559 comparisons of the sound found no lit control that does nothing, and no dim one that does something.
 
-Not tried yet: MIDI OUT with a music program or an MPE synth, and, on an FM-1, a MIDI clock from outside, holding SEL or FX to use them in SLIDE, and MINI on battery since 0.2.2.
+Not tried yet: MIDI OUT with a synth made for MPE, and, on an FM-1, holding SEL or FX to use them in SLIDE, and MINI's hover on battery since 0.2.2.
 
 ### Known limits
 
