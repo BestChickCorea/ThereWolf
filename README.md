@@ -5,7 +5,7 @@
 
 An air theremin for the M-VAVE FM-1, played with an **Android phone**: hold it as a **WAND**, or lay it down and play over it with a bare **HAND**.
 Or with no phone at all: **MINI**, a hand close over the FM-1's own keys.
-0.9.0 has been played on one FM-1, by its maker (see the release notes, which also say what has not been tried).
+0.9.0 has been played on one FM-1, by its maker (see the release notes, which also say what has not been tried). 0.10.0 has been installed on it, but what is new in it has only been tested on a computer.
 
 <p><img src="docs/img/screen-wand.png" width="180" alt="The FM-1's screen in WAND: the note as it sounds, over a ribbon of notes">
 <img src="docs/img/screen-hand.png" width="180" alt="The FM-1's screen in HAND">
@@ -52,8 +52,8 @@ Buttons with pages; press again for the next. The four boxes on the screen are k
 
 | | |
 | --- | --- |
-| HOME | PLAY: range, scale, pull, who plays the notes. SOUND: brightness and the voice's own controls. TWO SOUNDS. CHOIR. PAINT |
-| EDIT | GLIDE: up, down, curve, which way. REACH: RESPONSE (SMOOTH, QUICK, FASTEST), STEADY HAND |
+| HOME | PLAY: range, scale, pull, who plays the notes. SOUND: brightness and the voice's own controls. TWO SOUNDS. CHOIR. PAINT. TRACK |
+| EDIT | GLIDE: up, down, curve, which way. REACH: RESPONSE (SMOOTH, QUICK, FASTEST), STEADY HAND. STRUM. SONG. SONG CHORDS |
 | ENV | FADE: what makes the sound (always, the thumb pad or an open hand, the other hand on the keys), fade in and out, the keys' level. FINGERS |
 | LFO | VIBRATO. MOD MATRIX: K1 picks a movement, K2 what it changes, K3 how much, in that control's own numbers. WOBBLE |
 | FX | ECHO + SPACE. DRIVE + PUNCH |
@@ -65,6 +65,11 @@ Buttons with pages; press again for the next. The four boxes on the screen are k
 
 **Hold ARP** for an arpeggio on your hand's note, from the notes of your scale. With no scale the whole chord slides with your hand. Hold ARP again to stop it. Hold ARP and tap
 PLAY in time for the tempo. A MIDI clock, by USB or the TRS socket, sets it by itself.
+
+**TRACKS**: turn PRESETS past HARP RUN for eight pieces that write themselves, each with its sound, chords, bass, drums, a tune, and jobs for your movements. You play over them.
+Roll, or the fingers you hold up, let the layers in; a pinch freezes; a shake writes it anew. TRACK (HOME, six times) puts any of them under any sound.
+
+**STRUM** (EDIT, three times) gives the phone strings for your thumb, or a hand strings in the air. **SONG** holds up to eight chords for them, the choir, the arpeggio or a track: 17 ready ones, and four of yours.
 
 **PULL TO NOTES** needs a scale: 0% glides freely, 50% leans towards the notes, 100% stands on them. **KEYS HELD** as the scale uses the keys you hold.
 **KEYS HAND** lets the other hand play: rested on the keys it is strong, lifted it fades. Eleven keys in the middle don't play while it is used.

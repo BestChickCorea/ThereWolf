@@ -1,0 +1,67 @@
+# TRACK: a piece begins at its opening, its layers come in, knob 2 goes to another part, a throw writes it anew, PLAY stops it and begins it again, and the next sound has your drums and tempo back
+wait 3500
+turn PRESET 1
+wait 100
+expect p126 0
+expect p53 120
+turn PRESET 23
+wait 1500
+expect sound 24
+expect p126 2
+expect p53 126
+expect p73 1
+expect part 1
+expect layer0 1
+expect layer3 0
+expect drums 0
+expect place 1
+wait 2400
+expect place 2
+tap HOME
+wait 40
+tap HOME
+wait 40
+tap HOME
+wait 40
+tap HOME
+wait 40
+tap HOME
+wait 40
+expect page 27
+shot track.png
+turn K2 3
+wait 4200
+expect part 4
+expect layer2 1
+expect layer3 1
+expect layer6 1
+expect drums 15
+shot track_full.png
+turn K2 -3
+wait 4200
+expect part 1
+expect layer3 0
+expect p94 1
+press ARP
+wait 50
+tap REC
+wait 50
+release ARP
+wait 2300
+expect p94 2
+expect p93 0
+expect part 1
+tap PLAY
+wait 200
+expect part 0
+expect drums -1
+tap PLAY
+wait 300
+expect part 1
+expect round 0
+turn PRESET -23
+wait 50
+expect sound 1
+expect p126 0
+expect p73 0
+expect p53 120

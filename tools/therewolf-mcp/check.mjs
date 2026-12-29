@@ -3,12 +3,12 @@
 // comes of each read back. The FM-1 keeps a copy of everything set and puts it back.
 import { frame } from './protocol.mjs';
 const B = { FX: 0, SEL: 1, ENV: 2, LFO: 3, EDIT: 4, GLO: 5, HOME: 6, SAVE: 7, ARP: 8, SEQ: 9, PLAY: 10, REC: 11, DOWN: 12, UP: 13 }, E = { SELECT: 0, ALGORITHM: 1, PRESETS: 2, K1: 3 };
-const PAGES = ['PLAY', 'SOUND', 'TWO SOUNDS', 'CHOIR', 'PAINT', 'GLIDE', 'REACH', 'FADE', 'FINGERS', 'VIBRATO', 'MOD MATRIX', 'WOBBLE', 'ECHO + SPACE', 'DRIVE + PUNCH', 'ARPEGGIO', 'ARP FEEL', 'ARP MIX', 'TURING', 'DRUMS', 'DRUM PATTERN', 'SHAKE', 'TIME', 'PHONE + SCREEN', 'MIDI OUT'];
-const OF = { HOME: [0, 1, 2, 3, 4], EDIT: [5, 6], ENV: [7, 8], LFO: [9, 10, 11], FX: [12, 13], ARP: [14, 15, 16, 17, 21], SEQ: [18, 19, 20, 21], GLO: [22, 23] };   // (the pages of each button, in turn; TIME is of two)
+const PAGES = ['PLAY', 'SOUND', 'TWO SOUNDS', 'CHOIR', 'PAINT', 'GLIDE', 'REACH', 'FADE', 'FINGERS', 'VIBRATO', 'MOD MATRIX', 'WOBBLE', 'ECHO + SPACE', 'DRIVE + PUNCH', 'ARPEGGIO', 'ARP FEEL', 'ARP MIX', 'TURING', 'DRUMS', 'DRUM PATTERN', 'SHAKE', 'TIME', 'PHONE + SCREEN', 'MIDI OUT', 'STRUM', 'SONG', 'SONG CHORDS', 'TRACK'];
+const OF = { HOME: [0, 1, 2, 3, 4, 27], EDIT: [5, 6, 24, 25, 26], ENV: [7, 8], LFO: [9, 10, 11], FX: [12, 13], ARP: [14, 15, 16, 17, 21], SEQ: [18, 19, 20, 21], GLO: [22, 23] };   // (the pages of each button, in turn; TIME is of two)
 const [CTL, MODE] = [10, ['WAND', 'HAND', 'MINI']];
-const P = { VOICE: 0, BRIGHT: 1, VOWEL: 2, RANGE: 4, KEY: 5, OCT: 6, SCALE: 7, PULL: 8, BY: 13, VMODE: 14, VOLW: 18, VOLH: 19, FALL: 21, ECHO: 22, SPACE: 24, SHIM: 25, M0: 27, APAT: 49, ASPD: 50, AOCT: 52, ATMP: 53, ALEV: 57, PRINT: 62, COLOR: 63, PUNCH: 64, CCHD: 65, CSPR: 66, CHOLD: 67, SIZE: 68, WHISP: 69, BLEND: 70, FING: 71, PINCH: 72, DRON: 73, BUSY: 74, DLEV: 75, D0: 79, TCHG: 91, TLOOP: 92, WILD: 93, THROW: 94, SHWHAT: 95, KEPT: 96, MOUT: 97, MCH: 98, MOWN: 99, MSOLO: 100, PLACE: 101, SH0: 102, WTO: 107, WDEP: 108, WTIME: 109, V2: 110, V2TO: 111, V2LV: 112, V2BR: 113, STEADY: 114, MOTION: 115, HOLD: 116 };
-const SRC = ['MAIN', 'ROLL', 'PHONE NEAR', 'THUMB ACROSS', 'THUMB UP', 'SHAKE', 'HAND OPEN', 'HAND SLIDE', 'KEYS HAND'], JOB = ['NOTHING', 'VOLUME', 'BRIGHT', 'VOWEL', 'VIBRATO', 'BEND', 'ECHO', 'SPACE', 'SHIMMER', 'ARP SPEED', 'ARP LENGTH', 'SIZE', 'WHISPER', 'BUSY', 'CHANGE', 'WILD'];
-const VOICES = ['SINE', 'VALVE', 'STRINGS', 'SINGER', 'GLASS', 'REED', 'PAINTED', 'BELLS', 'PLUCK', 'ANALOG', 'WAVES', 'FM', 'ORGAN', 'SCANNED', 'SWARM', 'WIND'], SOUNDS_ = 22;
+const P = { VOICE: 0, BRIGHT: 1, VOWEL: 2, RANGE: 4, KEY: 5, OCT: 6, SCALE: 7, PULL: 8, BY: 13, VMODE: 14, VOLW: 18, VOLH: 19, FALL: 21, ECHO: 22, SPACE: 24, SHIM: 25, M0: 27, APAT: 49, ASPD: 50, AOCT: 52, ATMP: 53, ALEV: 57, PRINT: 62, COLOR: 63, PUNCH: 64, CCHD: 65, CSPR: 66, CHOLD: 67, SIZE: 68, WHISP: 69, BLEND: 70, FING: 71, PINCH: 72, DRON: 73, BUSY: 74, DLEV: 75, D0: 79, TCHG: 91, TLOOP: 92, WILD: 93, THROW: 94, SHWHAT: 95, KEPT: 96, MOUT: 97, MCH: 98, MOWN: 99, MSOLO: 100, PLACE: 101, SH0: 102, WTO: 107, WDEP: 108, WTIME: 109, V2: 110, V2TO: 111, V2LV: 112, V2BR: 113, STEADY: 114, MOTION: 115, HOLD: 116, STRUM: 118, SONG: 119, SNXT: 120, SORD: 121, CPL: 122, CRT: 123, CKD: 124, CLN: 125, TRACK: 126 };
+const SRC = ['MAIN', 'ROLL', 'PHONE NEAR', 'THUMB ACROSS', 'THUMB UP', 'SHAKE', 'HAND OPEN', 'HAND SLIDE', 'KEYS HAND'], JOB = ['NOTHING', 'VOLUME', 'BRIGHT', 'VOWEL', 'VIBRATO', 'BEND', 'ECHO', 'SPACE', 'SHIMMER', 'ARP SPEED', 'ARP LENGTH', 'SIZE', 'WHISPER', 'BUSY', 'CHANGE', 'WILD', 'ENERGY'];
+const VOICES = ['SINE', 'VALVE', 'STRINGS', 'SINGER', 'GLASS', 'REED', 'PAINTED', 'BELLS', 'PLUCK', 'ANALOG', 'WAVES', 'FM', 'ORGAN', 'SCANNED', 'SWARM', 'WIND'], SOUNDS_ = 31;
 const lo14 = v => { v = Math.max(0, Math.min(16383, Math.round(v))); return [v & 127, v >> 7]; };
 
 export class Tester {
@@ -33,7 +33,7 @@ export class Tester {
   async keys(...k) { const m = k.reduce((a, x) => a | 1 << x, 0); await this.ask(0x17, ...lo14(m & 16383), ...lo14(m >> 14)); await this.l.wait(40); }
   pose(p) { this.at = { ...this.at, ...p }; const q = this.at, d = q.mode === 1 ? [q.cm * 100, q.open * 16383, (q.slide + 1) * 8191.5, 8192 + q.turn / 90 * 8191] : [(q.tilt + 90) / 180 * 16383, (q.roll + 180) / 360 * 16383, q.shake * 100, 8192]; this.l.send(frame(0x18, ...d.flatMap(lo14), ...lo14(q.tx * 16383), ...lo14(q.ty * 16383), (q.away ? 1 : 0) | (q.thumb ? 2 : 0) | (q.shape ?? 0) << 2)); }
   async hold(p, ms = 500) { this.at = { ...this.at, ...p }; for (let k = 0; k < ms; k += 40) { this.pose({}); await this.l.wait(40); } }
-  async live() { const d = await this.ask(0x1B), f = i => (d[i] - 64) / 63; return { bright: f(0), vowel: f(1), echo: f(2), space: f(3), shimmer: f(4), vib: f(5), bend: f(6) * 12, keys: f(7), len: f(8) * 2, step: d[9] | d[10] << 7, arp: d[11], size: (d[12] - 64) / 63, whisper: (d[13] - 64) / 63, chord: d[14], fingers: d[15] & 7, held: !!(d[15] & 8), frozen: !!(d[15] & 16), drums: d[16] ? d[16] & 15 : -1, drumStep: d[17], busy: (d[18] - 64) / 63, change: (d[19] - 64) / 63, wild: (d[20] - 64) / 63, thrown: d[21] }; }
+  async live() { const d = await this.ask(0x1B), f = i => (d[i] - 64) / 63; return { bright: f(0), vowel: f(1), echo: f(2), space: f(3), shimmer: f(4), vib: f(5), bend: f(6) * 12, keys: f(7), len: f(8) * 2, step: d[9] | d[10] << 7, arp: d[11], size: (d[12] - 64) / 63, whisper: (d[13] - 64) / 63, chord: d[14], fingers: d[15] & 7, held: !!(d[15] & 8), frozen: !!(d[15] & 16), drums: d[16] ? d[16] & 15 : -1, drumStep: d[17], busy: (d[18] - 64) / 63, change: (d[19] - 64) / 63, wild: (d[20] - 64) / 63, thrown: d[21], place: d[22], plucked: d[23], strings: d[24], lowest: d[25], part: d[26], energy: d[27], layers: d[28], round: d[29] }; }
   async moves() { const d = await this.ask(0x1A); return d.map(v => (v - 64) / 63); }
   async boxes() { const d = await this.ask(0x19); const page = d[0]; let i = 1, s = ''; for (; d[i]; i++) s += String.fromCharCode(d[i]); i++; const out = []; for (let k = 0; k < 4; k++) { const p = d[i++], t = []; for (let j = 0; j < 3; j++) { let u = ''; for (; d[i]; i++) u += String.fromCharCode(d[i]); i++; t.push(u); } out.push({ p, name: t[0], value: t[1], why: t[2] }); } return { page, name: s, boxes: out }; }
   async mode(m) { for (let k = 0; k < 3 && (await this.state()).mode !== m; k++) await this.tap(B.SEL); if ((await this.state()).mode !== m) throw new Error('SEL did not reach ' + MODE[m]); this.at = { mode: m, tilt: 0, roll: 0, shake: 0, tx: 0.5, ty: 0.5, thumb: 0, away: 0, cm: 46, open: 1, slide: 0, turn: 0, shape: 0 }; }
@@ -46,13 +46,13 @@ export async function checkEverything(link, say = () => {}) {
   try {
     st0 = await t.state(); before = await t.dump();
     const on = await t.ask(0x10, 1); if (!on[0]) throw new Error('it would not start a test');
-    const SOUNDS = st0.build >= 26 ? SOUNDS_ : 21;                /* (FACE CHOIR came with 0.9.0's 26) */
+    const SOUNDS = st0.build >= 30 ? SOUNDS_ : st0.build >= 26 ? 22 : 21, PAGES_ = st0.build >= 30 ? PAGES.length : 24, JOBS = st0.build >= 30 ? JOB.length : 16;      /* (FACE CHOIR came with 0.9.0's 26, STRUM, HARP RUN and the eight tracks with 0.10.0's 30) */
     info.push(`ThereWolf ${link.version}, build ${st0.build}. ${MODE[st0.mode]}, ${st0.phone ? `phone linked, every ${st0.link} ms` : 'no phone linked'}, engine ${st0.cpu}% as it was.`);
     if (!st0.playing) await t.tap(B.PLAY);
     await t.set(P.APAT, 0);
     await part('Buttons and pages', async () => {
       await t.set(P.HOLD, 1); await t.set(P.APAT, 0); await t.set(P.DRON, 0);
-      for (const [name, ps] of Object.entries(OF)) { const b = B[name]; await t.tap(b); for (let k = 0; k < 7 && (await t.state()).page !== ps[0]; k++) await t.tap(b); for (let k = 0; k < ps.length + 1; k++) { const s = await t.state(), w = ps[k % ps.length]; ok(s.page === w, `${name} press ${k + 1}: page ${PAGES[s.page]}, not ${PAGES[w]}`); await t.tap(b); } }
+      for (const [name, all] of Object.entries(OF)) { const ps = all.filter(x => x < PAGES_), b = B[name]; await t.tap(b); for (let k = 0; k < 7 && (await t.state()).page !== ps[0]; k++) await t.tap(b); for (let k = 0; k < ps.length + 1; k++) { const s = await t.state(), w = ps[k % ps.length]; ok(s.page === w, `${name} press ${k + 1}: page ${PAGES[s.page]}, not ${PAGES[w]}`); await t.tap(b); } }
       { const p0 = (await t.dump())[P.PRINT], g = (await t.state()).page; await t.press(B.GLO); await link.wait(700); await t.press(); ok((await t.dump())[P.PRINT] === p0 && (await t.state()).page === g, 'holding GLO for a look in large print changes the page or the setting'); }
       const o = (await t.dump())[P.OCT]; await t.tap(B.UP); await t.tap(B.DOWN); ok((await t.dump())[P.OCT] === o, 'OCT+ then OCT- does not come back');
       await t.tap(B.PLAY); ok(!(await t.state()).playing, 'PLAY does not stop'); await t.tap(B.PLAY); ok((await t.state()).playing, 'PLAY does not start');
@@ -67,20 +67,20 @@ export async function checkEverything(link, say = () => {}) {
     });
     for (const m of [0, 1, 2]) await part(`Every knob on every page, ${MODE[m]}`, async () => {
       await t.mode(m); await t.set(P.BY, 0);
-      for (let pg = 0; pg < PAGES.length; pg++) {
-        if (pg === 14) await t.set(P.APAT, 1); if (pg === 18) await t.set(P.DRON, 1); if (pg === 20) await t.set(P.WILD, 60);
+      for (let pg = 0; pg < PAGES_; pg++) {
+        if (pg === 14) await t.set(P.APAT, 1); if (pg === 18) await t.set(P.DRON, 1); if (pg === 20) await t.set(P.WILD, 60); if (pg === 25) await t.set(P.SONG, 5);
         const btn = B[Object.keys(OF).find(k => OF[k].includes(pg))];
         for (let k = 0; k < 6 && (await t.state()).page !== pg; k++) await t.tap(btn);
         const s = await t.boxes(); if (!ok(s.page === pg, `${PAGES[pg]} can't be reached`)) continue;
         for (let k = 0; k < 4; k++) {
           const b = s.boxes[k]; if (b.p === 127) continue;
           const q = await t.param(b.p), a = await t.dump(); await t.turn(E.K1 + k, a[b.p] >= q.hi ? -1 : 1);
-          const z = await t.dump(), ch = z.flatMap((v, i) => (v !== a[i] ? [i] : [])).filter(i => i !== b.p && !(b.p === P.KEPT && i === P.WILD) && !(b.p === P.PLACE && i === P.VOWEL) /* (with PAINTED on, MORPH goes to the tone you choose) */ && !(b.p === P.BY && (i === P.M0 || i === P.M0 + 1)) && !(b.p >= P.M0 && b.p < P.M0 + 18 && i === b.p + 1));
+          const z = await t.dump(), ch = z.flatMap((v, i) => (v !== a[i] ? [i] : [])).filter(i => i !== b.p && !(b.p === P.KEPT && i === P.WILD) && !(b.p === P.PLACE && i === P.VOWEL) /* (with PAINTED on, MORPH goes to the tone you choose) */ && !(b.p === P.BY && (i === P.M0 || i === P.M0 + 1)) && !(b.p >= P.M0 && b.p < P.M0 + 18 && i === b.p + 1) && !([P.SONG, P.CPL].includes(b.p) && i >= P.CRT && i <= P.CLN) /* (they show the chord chosen) */ && !([P.CRT, P.CKD, P.CLN].includes(b.p) && i === P.SONG) /* (a ready song becomes yours) */ && !(b.p === P.KEY && i === P.CRT));
           ok(z[b.p] !== a[b.p], `${MODE[m]} ${PAGES[pg]}: KNOB ${k + 1} doesn't turn ${b.name}`); ok(!ch.length, `${MODE[m]} ${PAGES[pg]}: KNOB ${k + 1} (${b.name}) also changes ${ch.join(', ')}`);
           await t.set(b.p, a[b.p]); if (b.p === P.BY) { await t.set(P.M0, a[P.M0]); await t.set(P.M0 + 1, a[P.M0 + 1]); } if (b.p >= P.M0 && b.p < P.M0 + 18) await t.set(b.p + 1, a[b.p + 1]);
         }
       }
-      await t.set(P.APAT, 0); await t.set(P.DRON, 0); await t.set(P.WILD, 0);
+      await t.set(P.APAT, 0); await t.set(P.DRON, 0); await t.set(P.WILD, 0); if (st0.build >= 30) { await t.set(P.SONG, 0); await t.set(P.STRUM, 0); await t.set(P.TRACK, 0); }
     });
     for (const m of [0, 1]) await part(`${MODE[m]} moves the notes`, async () => {
       await t.mode(m); for (const [i, v] of [[P.BY, 0], [P.APAT, 0], [P.SCALE, 0], [P.VOLW, 0], [P.VOLH, 0]]) await t.set(i, v); for (let s = 0; s < 9; s++) await t.set(P.M0 + 2 * s + 1, 0);
@@ -140,6 +140,7 @@ export async function checkEverything(link, say = () => {}) {
     await part('Shake, wave and keep', async () => {
       await t.mode(0); for (const [i, v] of [[P.APAT, 0], [P.BY, 0], [P.DRON, 1], [P.DLEV, 50], [P.WILD, 0], [P.THROW, 7], [P.SHWHAT, 0], [P.KEPT, 0]]) await t.set(i, v); for (let s = 0; s < 9; s++) await t.set(P.M0 + 2 * s + 1, 0);
       await t.hold({ shake: 0 }, 1200); await t.hold({ shake: 14 }, 160); await t.hold({ shake: 0 }, 400); let q = await t.live(); ok(q.thrown === 8 && Math.abs(q.wild - 0.5) < 0.03, `shaking the phone: throw ${q.thrown}, wild ${q.wild.toFixed(2)}`); await t.hold({ shake: 5 }, 700); ok((await t.live()).thrown === 8, 'moving the phone gently counts as a shake');
+      if (st0.build >= 31) { await t.set(P.SHWHAT, 3); await t.hold({ shake: 0 }, 1200); await t.hold({ shake: 20 }, 160); await t.hold({ shake: 0 }, 1200); ok((await t.live()).thrown === 8, 'SHAKES is NOTHING, and a shake still throws'); await t.set(P.SHWHAT, 0); await t.set(P.APAT, 0); await t.set(P.STRUM, 3); await t.mode(1); for (const x of [-0.35, 0.35, -0.35, 0.35, 0]) await t.hold({ slide: x }, 160); ok((await t.live()).thrown === 8, 'strumming in the air throws the dice'); await t.set(P.STRUM, 0); await t.hold({ slide: 0 }, 1300); }
       await t.mode(1); await t.hold({ slide: 0 }, 900); for (const x of [-0.35, 0.35, -0.35, 0.35, 0]) await t.hold({ slide: x }, 160); await link.wait(100); q = await t.live(); ok(q.thrown === 9, `waving the hand: throw ${q.thrown}, not 9`); await t.hold({ slide: 0 }, 1300);
       await t.press(B.SEQ); await t.press(B.SEQ, B.REC); await t.press(B.SEQ); await t.press(); await link.wait(100); q = await t.live(); ok(q.thrown === 10 && q.drums >= 0, `SEQ held and REC: throw ${q.thrown}`);
       await t.set(P.DRON, 0); await t.set(P.WILD, 0);
@@ -165,7 +166,36 @@ export async function checkEverything(link, say = () => {}) {
     });
     if (st0.build >= 29) await part('The page of controls', async () => {     /* what web/controls.js asks: the choices by name, and no change while it is tested */
       const names = (await t.ask(0x1F, 7)).slice(2).filter(x => !x).length, jobs = (await t.ask(0x1F, 6, P.M0)).slice(3).filter(x => !x).length, was = (await t.dump())[P.ECHO], r = await t.ask(0x1F, 0, P.ECHO, ...lo14(8192 + (was > 50 ? 10 : 90)));
-      ok(names === SOUNDS, `${names} sounds by name`); ok(jobs === JOB.length, `${jobs} jobs by name`); ok(!r[1] && (await t.dump())[P.ECHO] === was, 'a page changed it during the test');
+      ok(names === SOUNDS, `${names} sounds by name`); ok(jobs === JOBS, `${jobs} jobs by name`); ok(!r[1] && (await t.dump())[P.ECHO] === was, 'a page changed it during the test');
+    });
+    if (st0.build >= 30) await part('Strum and songs', async () => {
+      const str = async (a, z) => { await t.ask(0x1E, 123, 0, ...Array.from({ length: z - a }, (_, i) => [124, a + i]).flat()); await t.hold({}, 240); return t.live(); }, was = await t.dump();
+      await t.mode(0); for (const [i, v] of [[P.APAT, 0], [P.BY, 0], [P.DRON, 0], [P.KEY, 0], [P.OCT, 3], [P.VOICE, 8], [P.STRUM, 4], [P.SONG, 5], [P.SNXT, 1], [P.SORD, 0]]) await t.set(i, v);
+      for (let s = 0; s < 9; s++) await t.set(P.M0 + 2 * s + 1, 0);
+      await t.hold({ away: 0, tilt: 10 }, 300); let q = await t.live(); ok(q.strings === 10 && q.place === 1 && q.lowest % 12 === 0, `ten strings and FOUR CHORDS: ${q.strings} strings, chord ${q.place}, the lowest ${q.lowest}`);
+      const n0 = q.plucked, roots = []; for (let k = 0; k < 5; k++) { q = await str(0, 10); roots.push(q.lowest % 12); } ok(roots.join() === '0,7,9,5,0', `a strum a chord: its roots were ${roots}`); ok((q.plucked - n0 & 127) === 50, `${q.plucked - n0 & 127} of 50 strings were heard`);
+      await t.ask(0x1E, 123, 3); await t.hold({}, 100); ok((await t.live()).place === 3, 'the phone does not choose a chord'); await t.keys(2); await t.hold({}, 100); await t.keys(); ok((await t.live()).place === 2, 'the second white key does not choose the second chord');
+      let m = 0; const names = []; for (let s = 1; s < 22; s++) { await t.set(P.SONG, s); await t.hold({}, 60); q = await str(0, 5); names.push(q.lowest); m = Math.max(m, (await t.state()).cpu); ok(q.strings === 10 && q.lowest > 20 && q.lowest < 80, `song ${s}: its lowest string is ${q.lowest}`); }
+      await t.set(P.SONG, 6); await t.set(P.CPL, 2); await t.set(P.CKD, 9); let d = await t.dump(); ok(d[P.SONG] >= 1 && d[P.SONG] <= 4 && d[P.CKD] === 9 || d[P.SONG] === 6, `changing a ready song: it is song ${d[P.SONG]}`);      /* (6: all four of yours are full, and stay as they are) */
+      await t.set(P.SONG, 5); await t.set(P.ATMP, 240); await t.set(P.SNXT, 2); await t.hold({}, 2600); const p = []; for (let k = 0; k < 24; k++) { await t.hold({}, 80); p.push((await t.live()).place); } ok(new Set(p).size >= 3, `by the beat it went through ${[...new Set(p)]}`);
+      await t.set(P.STRUM, 0); await t.set(P.SNXT, 0); await t.set(P.BY, 2); await t.hold({}, 300); ok((await t.live()).chord >= 3, `the choir has ${(await t.live()).chord} notes of the song`); await t.set(P.BY, 0); await t.set(P.APAT, 1); await t.hold({}, 700); ok([0, 4, 7].includes((await t.live()).arp % 12), 'the arpeggio is not in the song\'s chord'); await t.set(P.APAT, 0);
+      info.push(`      engine with every song strummed: ${m}% at the most`); await t.set(P.SONG, 0); for (const i of [P.KEY, P.OCT, P.ATMP]) await t.set(i, was[i]);
+    });
+    if (st0.build >= 30) await part('Tracks', async () => {        /* each begins at its opening, goes on with nobody there, follows the hand's energy and a throw */
+      const N = ['MOONLIT LAKE', 'PACK HUNT', 'NIGHT TRAIN', 'GLASS RAIN', 'DEEP DEN', 'FACE DANCE', 'SNOWED IN', 'HOWL AT DAWN'], was = await t.dump(), c = []; await t.set(P.STRUM, 0); await t.set(P.SONG, 0);
+      for (let s = 0; s < 9; s++) await t.set(P.M0 + 2 * s + 1, 0); for (const [i, v] of [[P.BY, 0], [P.VOICE, 0], [P.APAT, 1], [P.DRON, 1], [P.ATMP, 240], [P.FING, 0], [P.WILD, 0], [P.SNXT, 2], [P.SORD, 0]]) await t.set(i, v);
+      await t.mode(0); await t.hold({ away: 1, roll: 0 }, 700);
+      for (let k = 1; k < 9; k++) {
+        await t.set(P.TRACK, k); await t.set(P.M0 + 2, 0); await t.set(P.M0 + 3, 0); await t.hold({}, 400); let q = await t.live(); ok(q.part === 1 && q.layers & 1, `${N[k - 1]}: part ${q.part}, layers ${q.layers} at its beginning`);
+        await t.set(P.M0 + 2, 16); await t.set(P.M0 + 3, 100); await t.hold({ away: 0, roll: 90 }, 1500); q = await t.live(); let m = 0; ok(q.energy > 90 && (q.layers & 11) === 11, `${N[k - 1]}: all energy gives ${q.energy}, layers ${q.layers}`);
+        for (let j = 0; j < 5; j++) { await t.hold({}, 200); m = Math.max(m, (await t.state()).cpu); } c.push(m); ok(m < 90, `${N[k - 1]} takes ${m}%`);
+        await t.hold({ roll: -90 }, 1500); q = await t.live(); ok(q.energy < 10 && !(q.layers & 8), `${N[k - 1]}: no energy leaves ${q.energy}, layers ${q.layers}`); await t.hold({ away: 1, roll: 0 }, 200);
+      }
+      const p0 = (await t.live()).place, seen = new Set([p0]); for (let k = 0; k < 20; k++) { await t.hold({}, 100); seen.add((await t.live()).place); } ok(seen.size >= 2, `its chords stand still at ${[...seen]}`);
+      await t.mode(1); await t.set(P.FING, 3); const e = []; for (const sh of [1, 3, 6]) { await t.hold({ away: 0, shape: sh }, 1500); e.push((await t.live()).energy); } ok(e[1] > e[0] + 15 && e[2] > e[1] + 15, `a fist, two fingers and an open hand give an energy of ${e}`); await t.set(P.FING, 0);
+      await t.mode(0); await t.hold({ away: 0, shake: 0, shape: 0 }, 1300); const th = (await t.dump())[P.THROW]; await t.hold({ shake: 14 }, 160); await t.hold({ shake: 0 }, 1300); { const q = await t.live(), z = await t.dump(); ok(z[P.THROW] === th % 99 + 1 && q.part >= 1 && z[P.WILD] === 0, `a shake: throw ${z[P.THROW]} after ${th}, part ${q.part}, wild ${z[P.WILD]}`); }
+      await t.set(P.TRACK, 0); await t.hold({}, 300); ok((await t.live()).part === 0, 'TRACK off does not end it'); info.push(`      engine with every layer in: ${N.map((x, i) => `${x} ${c[i]}%`).join(', ')}`);
+      for (const [i, v] of [[P.APAT, 0], [P.DRON, 0], [P.SNXT, 0], [P.M0 + 2, 0], [P.M0 + 3, 0]]) await t.set(i, v); await t.set(P.ATMP, was[P.ATMP]); await t.hold({ away: 0 }, 200);
     });
     await part('MIDI OUT', async () => {
       const heard = () => { const on = new Set(); let odd = 0, starts = 0; for (const [s, a, v] of t.midi) { const k = s >> 4, id = (s & 15) << 8 | a; if (k === 9 && v) { odd += on.has(id); on.add(id); starts++; } else if (k === 8 || k === 9) odd += !on.delete(id); } return { on: on.size, odd, starts, ch: [...on].map(x => (x >> 8) + 1).join(' ') }; }, count = async on => { const d = await t.ask(0x1D, on); return d[1] | d[2] << 7; };
@@ -188,6 +218,7 @@ export async function checkEverything(link, say = () => {}) {
       const c = []; for (let k = 0; k < SOUNDS; k++) { const s = await t.state(); ok(s.sound === k, `PRESETS: at ${s.sound}, not ${k}`); await t.hold({ tilt: 10 }, 700); const z = await t.state(); ok(z.level > 0.9 || k > 6 && k < 10 || [10, 11, 18, 19, 21].includes(k) && z.level < 0.05 || k === 12 || k === 15, `sound ${k + 1} is silent`); c.push(z.cpu); await t.turn(E.PRESETS, 1); } await t.set(P.BY, 0); info.push(`      engine per sound: ${c.join(', ')}%`);
     });
     await part('The hardest work', async () => {
+      if (st0.build >= 30) await t.set(P.TRACK, 0);
       await t.mode(1); const c = [];
       for (let v = 0; v < VOICES.length; v++) { for (const [i, x] of [[P.BY, 0], [P.VOICE, v], [P.BRIGHT, 80], [3, 50], [P.ECHO, 80], [P.SPACE, 90], [P.SHIM, 80], [P.APAT, 6], [P.ASPD, 5], [P.AOCT, 3], [P.ATMP, 240], [P.ALEV, 100], [58, 100], [59, 3000], [P.DRON, 1], [P.BUSY, 100], [P.DLEV, 100], [P.WILD, 100]]) await t.set(i, x); await t.keys(0, 5, 9, 14); await t.hold({ cm: 60, open: 1 }, 1400); let m = 0; for (let k = 0; k < 4; k++) { await t.keys(0, 5, 9, 14); await t.hold({}, 300); m = Math.max(m, (await t.state()).cpu); } c.push(m); ok(m < 90, `${VOICES[v]} with everything on takes ${m}% of the FM-1`); }
       { for (const [i, x] of [[P.VOICE, 2], [P.V2, 14], [P.V2TO, 0], [P.V2LV, 100], [P.CCHD, 2], [P.BY, 2]]) await t.set(i, x); let m = 0; await t.keys(0, 5, 9, 14); for (let k = 0; k < 6; k++) { await t.keys(0, 5, 9, 14); await t.hold({}, 300); m = Math.max(m, (await t.state()).cpu); } ok(m < 90, `a choir of STRINGS and SWARM with everything on takes ${m}%`); info.push(`      a choir of STRINGS and SWARM together, with all of that: ${m}%`); await t.set(P.BY, 0); await t.set(P.V2, 0); }
@@ -198,6 +229,7 @@ export async function checkEverything(link, say = () => {}) {
         for (const [w, v2] of [[0, 0], [100, 0], [100, 15]]) { await t.set(P.WHISP, w); await t.set(P.V2, v2); got.push(await c4()); } ok(Math.max(...got) < 90, `the face choir with everything on takes ${got.join(', ')}%`);
         info.push(`      a face choir with all of that: ${got[0]}%, TOGETHER ${got[1]}%, and SWARM along with it ${got[2]}%`); for (const [i, x] of [[P.BY, 0], [P.V2, 0], [P.WHISP, 0], [P.BLEND, 30]]) await t.set(i, x);
       }
+      if (st0.build >= 30) { for (const [i, x] of [[P.VOICE, 14], [P.STRUM, 6], [P.SONG, 9], [P.SNXT, 1], [P.APAT, 0], [57, 100], [59, 5000]]) await t.set(i, x); let m = 0; for (let k = 0; k < 6; k++) { await t.ask(0x1E, 123, 0, ...Array.from({ length: 16 }, (_, i) => [124, i]).flat()); await t.hold({}, 260); m = Math.max(m, (await t.state()).cpu); } ok(m < 90, `strumming SWARM with everything on takes ${m}%`); info.push(`      sixteen strings of SWARM with all of that: ${m}%`); for (const i of [P.STRUM, P.SONG]) await t.set(i, 0); }
       await t.keys(); info.push(`      engine with four keys, a full arpeggio, the drums at their busiest and every effect: ${VOICES.map((x, i) => `${x} ${c[i]}%`).join(', ')}`);
     });
   } finally {

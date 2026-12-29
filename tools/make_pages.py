@@ -38,7 +38,7 @@ def screen(name):
 
 
 def put(path, html):
-    left = re.findall(r"\{\{[A-Z_0-9]+\}\}|/\*WOLF\*/|<!--QR-->|/\*FINGERS\*/|/\*PAINT\*/|/\*SCAN\*/|/\*CONTROLS\*/|/\*PARAMS\*/", html)
+    left = re.findall(r"\{\{[A-Z_0-9]+\}\}|/\*WOLF\*/|<!--QR-->|/\*FINGERS\*/|/\*PAINT\*/|/\*STRUM\*/|/\*SCAN\*/|/\*CONTROLS\*/|/\*PARAMS\*/", html)
     if left:
         raise SystemExit(f"{path}: not filled in: {sorted(set(left))}")
     (out / path).parent.mkdir(parents=True, exist_ok=True)
@@ -86,13 +86,13 @@ CONTROLS, SNAP = controls()
 withc = lambda s: s.replace("/*CONTROLS*/", CONTROLS).replace("{{SNAP}}", SNAP)
 put("controls/index.html", withc(fill(read("web/controls.html"))))
 wasm = (root / "app/build/emu/app.wasm").read_bytes()
-put("emu/index.html", withc(fill(read("web/emulator.html"))).replace("/*PAINT*/", read("web/paint.js")).replace("{{WASM_B64}}", b64(wasm)).replace("{{BUILD}}", f"Firmware {version}.").replace('<span id="hash"></span>', f'<span id="hash">app.wasm SHA-256 {hashlib.sha256(wasm).hexdigest()[:16]}…</span>').replace("<h1>", '<p class="crumb"><a href="../">ThereWolf home</a></p>\n      <h1>', 1))
+put("emu/index.html", withc(fill(read("web/emulator.html"))).replace("/*PAINT*/", read("web/paint.js")).replace("/*STRUM*/", read("web/strum.js")).replace("{{WASM_B64}}", b64(wasm)).replace("{{BUILD}}", f"Firmware {version}.").replace('<span id="hash"></span>', f'<span id="hash">app.wasm SHA-256 {hashlib.sha256(wasm).hexdigest()[:16]}…</span>').replace("<h1>", '<p class="crumb"><a href="../">ThereWolf home</a></p>\n      <h1>', 1))
 page = read("dist/ThereWolf Installer.html")
 if page.count("<h1>Install ThereWolf</h1>") != 1 or f">ThereWolf {version}<" not in page:
     raise SystemExit("dist/ThereWolf Installer.html: not this version's (./build.sh first)")
 HEADS = "<style>\n" + FONTS.split("}\n")[0] + "}\nh1,h2,.fwname{font-family:Federo,serif;font-weight:400!important;line-height:1.1}\n%s</style>\n</head>"
 put("install/index.html", page.replace("</head>", HEADS % "h1{font-size:46px!important}h2{font-size:30px!important}.fwbox .fwname{font-size:28px!important}.fwbox{border-radius:26px 4px 26px 4px!important}body{border-top:14px solid #6d1a36}", 1).replace("<h1>Install ThereWolf</h1>", '<p><a href="../">ThereWolf home</a></p>\n  <h1>Install ThereWolf</h1>'))
-put("phone/index.html", read("web/wand.html").replace("/*FINGERS*/", read("web/fingers.js")).replace("/*PAINT*/", read("web/paint.js")).replace("</head>", HEADS % "h1{font-size:34px!important}", 1))
+put("phone/index.html", read("web/wand.html").replace("/*FINGERS*/", read("web/fingers.js")).replace("/*PAINT*/", read("web/paint.js")).replace("/*STRUM*/", read("web/strum.js")).replace("</head>", HEADS % "h1{font-size:34px!important}", 1))
 # the finger test: nothing links to it until fingers play something
 put("shapes/index.html", read("web/shapes.html").replace("/*FINGERS*/", read("web/fingers.js")).replace("</head>", HEADS % "h1{font-size:34px!important}", 1))
 # SCAN's test: whether a face can be heard, before any firmware for it

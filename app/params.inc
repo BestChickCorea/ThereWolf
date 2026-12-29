@@ -11,16 +11,27 @@ enum { P_VOICE, P_BRIGHT, P_VOWEL, P_DRIVE, P_RANGE, P_KEY, P_OCT, P_SCALE, P_PU
        P_MOUT, P_MCH, P_MOWN, P_MSOLO,
        P_PLACE, P_SH0, P_WTO = P_SH0 + 5, P_WDEP, P_WTIME,
        P_V2, P_V2TO, P_V2LV, P_V2BR,
-       P_STEADY, P_MOTION, P_HOLD, P_SRANGE, P_N };  /* P_SH0: the shape in each of the four places, and the wobble's */    /* from P_D0: each drum's hits, steps and turn */          /* from P_M0: each control's job and how much, SRC_N pairs. MRANGE, MLO, MHI: MINI's own range and ends (x 100) */
+       P_STEADY, P_MOTION, P_HOLD, P_SRANGE,
+       P_STRUM, P_SONG, P_SNXT, P_SORD, P_CPL, P_CRT, P_CKD, P_CLN, P_TRACK, P_N };  /* P_CRT, KD, LN: the chord P_CPL is on, as set.song has it (song.inc) */
+        /* P_SH0: the shape in each of the four places, and the wobble's */    /* from P_D0: each drum's hits, steps and turn */          /* from P_M0: each control's job and how much, SRC_N pairs. MRANGE, MLO, MHI: MINI's own range and ends (x 100) */
 #define ISMOD(p) ((p) >= P_M0 && (p) < P_RESP)
 enum { SRC_MAIN, SRC_ROLL, SRC_DIST, SRC_TX, SRC_TY, SRC_SHAKE, SRC_OPEN, SRC_SIDE, SRC_KEYS, SRC_N };
-enum { D_NONE, D_VOL, D_BRIGHT, D_VOWEL, D_VIB, D_BEND, D_ECHO, D_SPACE, D_SHIM, D_ASPD, D_ALEN, D_SIZE, D_WHISP, D_BUSY, D_TCHG, D_WILD, D_N };
-static const char *const SHWHAT_NAME[] = {"BOTH", "ARPEGGIO", "DRUMS"}, *const KEPT_NAME[] = {"PLAIN", "YOURS"};
+enum { D_NONE, D_VOL, D_BRIGHT, D_VOWEL, D_VIB, D_BEND, D_ECHO, D_SPACE, D_SHIM, D_ASPD, D_ALEN, D_SIZE, D_WHISP, D_BUSY, D_TCHG, D_WILD, D_ENERGY, D_N };
+/* SONG's chords (song.inc). KIND_SHORT: after the note's name */
+enum { K_NONE, K_SCALE, K_MAJOR, K_MINOR, K_7, K_MAJ7, K_MIN7, K_ADD9, K_MINADD9, K_9, K_MAJ9, K_MIN9, K_6, K_MIN6, K_SUS2, K_SUS4, K_7SUS, K_DIM, K_HALF, K_DIM7, K_AUG, K_FIFTH, K_PLAYED, K_N };
+static const char *const KIND_NAME[K_N] = {"LEFT OUT", "FROM SCALE", "MAJOR", "MINOR", "SEVENTH", "MAJOR 7", "MINOR 7", "ADD 9", "MINOR ADD 9", "NINTH", "MAJOR 9", "MINOR 9", "SIXTH", "MINOR 6", "SUS 2", "SUS 4", "7 SUS 4", "DIMINISHED", "MINOR 7 B5", "DIM 7", "AUGMENTED", "ROOT + 5TH", "AS PLAYED"};
+static const char *const KIND_SHORT[K_N] = {"", "", "", " MIN", " 7", " MAJ7", " MIN7", " ADD9", " MIN ADD9", " 9", " MAJ9", " MIN9", " 6", " MIN6", " SUS2", " SUS4", " 7SUS4", " DIM", " MIN7B5", " DIM7", " AUG", " 5", " *"};
+enum { SONG_READY = 5, SONG_N = 22 };
+static const char *const SONG_NAME[SONG_N] = {"OFF", "YOURS 1", "YOURS 2", "YOURS 3", "YOURS 4", "FOUR CHORDS", "HEARTBREAK", "FIFTIES", "MOONRISE", "FLAMENCO", "DORIAN", "JAZZ TURN", "MINOR JAZZ", "AUTUMN", "BLUES", "GOSPEL", "CANON", "ROYAL ROAD", "FLOATING", "OPEN SKY", "DEEP SPACE", "DARK WOODS"};
+static const char *const STRUM_NAME[] = {"OFF", "5 STRINGS", "6 STRINGS", "8 STRINGS", "10 STRINGS", "12 STRINGS", "16 STRINGS"}, *const SNXT_NAME[] = {"YOU CHOOSE", "EACH STRUM", "HALF A BAR", "ONE BAR", "TWO BARS", "FOUR BARS", "A FIST"}, *const SORD_NAME[] = {"FORWARD", "BACKWARD", "THERE + BACK", "RANDOM", "WANDERING"};
+static const char *const SHWHAT_NAME[] = {"BOTH", "ARPEGGIO", "DRUMS", "NOTHING"}, *const KEPT_NAME[] = {"PLAIN", "YOURS"};
 static const char *const MOUT_NAME[] = {"OFF", "ONE CHANNEL", "MPE"}, *const MOWN_NAME[] = {"ON", "OFF"}, *const MSOLO_NAME[] = {"ALL", "NOTES", "BREATH", "BRIGHT", "VOWEL", "HEIGHT", "ROLL", "HAND OPEN", "HAND SLIDE"};
 enum { DR_KICK, DR_SNARE, DR_HAT, DR_PERC, DR_N };
 static const char *const DRUM_NAME[DR_N] = {"KICK", "SNARE", "HAT", "TUNED"}, *const KIT_NAME[] = {"DEEP", "TIGHT", "DUST"}, *const DRON_NAME[] = {"OFF", "ON"};
 static const char *const SRC_NAME[SRC_N] = {"TILT/HEIGHT", "ROLL", "PHONE NEAR", "THUMB ACROSS", "THUMB UP", "SHAKE", "HAND OPEN", "HAND SLIDE", "KEYS HAND"};
-static const char *const D_NAME[D_N] = {"NOTHING", "VOLUME", "BRIGHT", "VOWEL", "VIBRATO", "BEND", "ECHO", "SPACE", "SHIMMER", "ARP SPEED", "ARP LENGTH", "SIZE", "WHISPER", "BUSY", "CHANGE", "WILD"};
+static const char *const D_NAME[D_N] = {"NOTHING", "VOLUME", "BRIGHT", "VOWEL", "VIBRATO", "BEND", "ECHO", "SPACE", "SHIMMER", "ARP SPEED", "ARP LENGTH", "SIZE", "WHISPER", "BUSY", "CHANGE", "WILD", "ENERGY"};
+enum { TRACK_N = 9 };
+static const char *const TRACK_NAME[TRACK_N] = {"OFF", "MOONLIT LAKE", "PACK HUNT", "NIGHT TRAIN", "GLASS RAIN", "DEEP DEN", "FACE DANCE", "SNOWED IN", "HOWL AT DAWN"};
 static const char *const VOICE_NAME[V_N] = {"SINE", "VALVE", "STRINGS", "SINGER", "GLASS", "REED", "PAINTED", "BELLS", "PLUCK", "ANALOG", "WAVES", "FM", "ORGAN", "SCANNED", "SWARM", "WIND"};
 /* two controls are each voice's own (air.h). What they are called for it; 0: it has no such thing */
 static const char *const VA_NAME[V_N] = {0, 0, 0, "VOWEL", 0, 0, "MORPH", "MADE OF", "DAMPED", "SYNC", "WAVE", "RATIO", "DRAWBARS", "STIRRED", "SPREAD", "FOCUS"};
@@ -40,7 +51,7 @@ static const char *const SCALE_NAME[SCALE_N] = {"FREE", "CHROMATIC", "MAJOR", "M
 static const char *const CURVE_NAME[] = {"FINE LOW", "LEAN LOW", "EVEN", "LEAN HIGH", "FINE HIGH"};
 static const char *const DIR_NAME[] = {"UP IS HIGH", "UP IS LOW"};
 static const char *const BY_NAME[] = {"AIR", "THE KEYS", "CHOIR"};
-static const char *const FING_NAME[] = {"OFF", "NOTES", "DRUMS"}, *const PINCH_NAME[] = {"OFF", "HOLDS IT", "FREEZES IT"};
+static const char *const FING_NAME[] = {"OFF", "NOTES", "DRUMS", "LAYERS"}, *const PINCH_NAME[] = {"OFF", "HOLDS IT", "FREEZES IT"};
 static const char *const CCHD_NAME[] = {"ITS NOTE", "TRIAD", "SEVENTH", "ADD NINE", "SUS 4", "FIFTHS"}, *const CSPR_NAME[] = {"CLOSE", "OPEN", "WIDE"}, *const CHOLD_NAME[] = {"WHILE HELD", "IT STAYS"};
 static const char *const VMODE_NAME[] = {"MY OWN", "ALWAYS", "WHEN STILL"};
 static const char *const VOLW_NAME[] = {"ALWAYS ON", "THUMB", "KEYS HAND"};
@@ -80,7 +91,7 @@ static const par_t PAR[P_N] = {
     [P_AACC] = {"ACCENT", 0, 0, 100, 30, F_PCT, 5}, [P_ARHY] = {"RHYTHM", ARHY_NAME, 0, 9, 0, F_LIST, 1},
     [P_PRINT] = {"PRINT", PRINT_NAME, 0, 1, 0, F_LIST, 1}, [P_COLOR] = {"COLOR", COLOR_NAME, 0, 5, 1, F_LIST, 1},
     [P_STEADY] = {"STEADY HAND", 0, 0, 100, 0, F_PCT, 5}, [P_MOTION] = {"PICTURES", MOTION_NAME, 0, 1, 0, F_LIST, 1}, [P_HOLD] = {"HOLDING", HOLD_NAME, 0, 2, 1, F_LIST, 1}, [P_SRANGE] = {"RANGE", RANGE_NAME, 0, 6, 4, F_LIST, 1},
-    [P_FING] = {"FINGERS", FING_NAME, 0, 2, 0, F_LIST, 1}, [P_PINCH] = {"PINCH", PINCH_NAME, 0, 2, 0, F_LIST, 1},
+    [P_FING] = {"FINGERS", FING_NAME, 0, 3, 0, F_LIST, 1}, [P_PINCH] = {"PINCH", PINCH_NAME, 0, 2, 0, F_LIST, 1},
     [P_DRON] = {"DRUMS", DRON_NAME, 0, 1, 0, F_LIST, 1}, [P_BUSY] = {"BUSY", 0, 0, 100, 50, F_PCT, 5}, [P_DLEV] = {"DRUM LEVEL", 0, 0, 100, 70, F_PCT, 5}, [P_DUCK] = {"DUCK", 0, 0, 100, 30, F_PCT, 5},
     [P_KIT] = {"KIT", KIT_NAME, 0, 2, 0, F_LIST, 1}, [P_DSEND] = {"DRUM ROOM", 0, 0, 100, 10, F_PCT, 5},
 #define DRUM_(d, h, s, t) [P_D0 + 3 * (d)] = {"HITS", 0, 0, 16, h, F_INT, 1}, [P_D0 + 3 * (d) + 1] = {"OUT OF", 0, 2, 16, s, F_INT, 1}, [P_D0 + 3 * (d) + 2] = {"TURN", 0, 0, 15, t, F_INT, 1}
@@ -91,16 +102,19 @@ static const par_t PAR[P_N] = {
     SHAPE_(0, SH_HILL), SHAPE_(1, SH_TWO), SHAPE_(2, SH_RIPPLE), SHAPE_(3, SH_RAMP), SHAPE_(4, SH_HILL),
     [P_WTO] = {"WOBBLES", D_NAME, 0, D_N - 1, D_NONE, F_LIST, 1}, [P_WDEP] = {"DEPTH", 0, 0, 100, 60, F_PCT, 5}, [P_WTIME] = {"ONE TURN", WTIME_NAME, 0, 6, 3, F_LIST, 1},
     [P_MOUT] = {"MIDI OUT", MOUT_NAME, 0, 2, 0, F_LIST, 1}, [P_MCH] = {"CHANNEL", 0, 1, 16, 1, F_INT, 1}, [P_MOWN] = {"OWN SOUND", MOWN_NAME, 0, 1, 0, F_LIST, 1}, [P_MSOLO] = {"SEND ONLY", MSOLO_NAME, 0, 8, 0, F_LIST, 1},
-    [P_WILD] = {"WILD", 0, 0, 100, 0, F_PCT, 5}, [P_THROW] = {"SHAKE", 0, 1, 99, 1, F_INT, 1}, [P_SHWHAT] = {"SHAKES", SHWHAT_NAME, 0, 2, 0, F_LIST, 1}, [P_KEPT] = {"KEEP", KEPT_NAME, 0, 1, 0, F_LIST, 1},
+    [P_WILD] = {"WILD", 0, 0, 100, 0, F_PCT, 5}, [P_THROW] = {"SHAKE", 0, 1, 99, 1, F_INT, 1}, [P_SHWHAT] = {"SHAKES", SHWHAT_NAME, 0, 3, 0, F_LIST, 1}, [P_KEPT] = {"KEEP", KEPT_NAME, 0, 1, 0, F_LIST, 1},
     [P_TCHG] = {"CHANGE", 0, 0, 100, 25, F_PCT, 5}, [P_TLOOP] = {"LOOP", 0, 2, 16, 8, F_INT, 1},
     [P_SIZE] = {"SIZE", 0, 0, 100, 50, F_PCT, 2}, [P_WHISP] = {"WHISPER", 0, 0, 100, 0, F_PCT, 2}, [P_BLEND] = {"BLEND", 0, 0, 100, 30, F_PCT, 5},
+    [P_STRUM] = {"STRUM", STRUM_NAME, 0, 6, 0, F_LIST, 1}, [P_SONG] = {"SONG", SONG_NAME, 0, SONG_N - 1, 0, F_LIST, 1}, [P_SNXT] = {"NEXT CHORD", SNXT_NAME, 0, 6, 3, F_LIST, 1}, [P_SORD] = {"ORDER", SORD_NAME, 0, 4, 0, F_LIST, 1},
+    [P_CPL] = {"CHORD NO.", 0, 1, 8, 1, F_INT, 1}, [P_CRT] = {"ROOT", NOTE, 0, 11, 9, F_LIST, 1}, [P_CKD] = {"KIND", KIND_NAME, 0, K_N - 1, 0, F_LIST, 1}, [P_CLN] = {"LASTS", 0, 1, 8, 1, F_INT, 1},
+    [P_TRACK] = {"TRACK", TRACK_NAME, 0, TRACK_N - 1, 0, F_LIST, 1},
     [P_PUNCH] = {"PUNCH", 0, 0, 100, 50, F_PCT, 5}, [P_CCHD] = {"ONE KEY", CCHD_NAME, 0, 5, 1, F_LIST, 1}, [P_CSPR] = {"SPREAD", CSPR_NAME, 0, 2, 1, F_LIST, 1}, [P_CHOLD] = {"KEYS UP", CHOLD_NAME, 0, 1, 1, F_LIST, 1},
 };
 static const int16_t MOD_DEF[SRC_N][2] = {{D_NONE, 0}, {D_BRIGHT, 40}, {D_NONE, 0}, {D_NONE, 0}, {D_NONE, 0}, {D_NONE, 0}, {D_VOL, 100}, {D_NONE, 0}, {D_NONE, 0}};
 
 /* the built-in sounds: what each sets; everything it doesn't name goes to its start, but how the player reaches (range, key, octave,
  * direction, curve, what makes sound) stays the player's */
-#define SETS 26
+#define SETS 56
 typedef struct { const char *name; int16_t set[SETS][2]; } snd_t;
 #define END {-1, 0}
 static const snd_t SOUND[] = {
@@ -126,6 +140,22 @@ static const snd_t SOUND[] = {
     {"HIVE MOON", {{P_BY, 2}, {P_VOICE, V_SWARM}, {P_BRIGHT, 35}, {P_VOWEL, 45}, {P_SIZE, 50}, {P_CCHD, 3}, {P_CSPR, 1}, {P_SCALE, 3}, {P_GLUP, 300}, {P_GLDN, 300}, {P_RISE, 500}, {P_FALL, 2000}, {P_SPACE, 70}, END}},
     {"NORTH WIND", {{P_VOICE, V_WIND}, {P_BRIGHT, 40}, {P_VOWEL, 65}, {P_SIZE, 30}, {P_SCALE, 11}, {P_PULL, 40}, {P_GLUP, 200}, {P_GLDN, 300}, {P_RISE, 400}, {P_FALL, 1800}, {P_WTO, D_VOWEL}, {P_WDEP, 30}, {P_WTIME, 5}, {P_ECHO, 20}, {P_SPACE, 80}, {P_M0 + 2 * SRC_ROLL, D_VOWEL}, {P_M0 + 2 * SRC_ROLL + 1, 60}, END}},
     {"FACE CHOIR", {{P_BY, 2}, {P_VOICE, V_PAINTED}, {P_BLEND, 100}, {P_VOWEL, 0}, {P_BRIGHT, 50}, {P_CCHD, 1}, {P_SCALE, 3}, {P_GLUP, 150}, {P_GLDN, 180}, {P_RISE, 250}, {P_FALL, 1400}, {P_VMODE, 1}, {P_VDEPTH, 12}, {P_ECHO, 10}, {P_SPACE, 60}, {P_M0 + 2 * SRC_OPEN, D_WHISP}, END}},   /* (your four tones, a note each; an opening hand brings in the rest) */
+    {"HARP RUN", {{P_VOICE, V_PLUCK}, {P_BRIGHT, 60}, {P_VOWEL, 5}, {P_SCALE, 3}, {P_ARING, 2500}, {P_ALEV, 90}, {P_ECHO, 20}, {P_SPACE, 65}, {P_SHIM, 15}, {P_STRUM, 4}, {P_SONG, 8}, {P_SNXT, 1}, {P_M0, D_BRIGHT}, {P_M0 + 1, 35}, {P_M0 + 2 * SRC_ROLL, D_SPACE}, {P_M0 + 2 * SRC_ROLL + 1, 30}, END}},
+    /* the tracks (track.inc), each with its sound and its movements */
+#define JOB(s, d, a) {P_M0 + 2 * (s), d}, {P_M0 + 2 * (s) + 1, a}
+#define TK(t, bpm) {P_TRACK, t}, {P_ATMP, bpm}, {P_FING, 3}, {P_PINCH, 2}, {P_KEYS, 60}, {P_WILD, 0}, JOB(SRC_ROLL, D_ENERGY, 60)
+#define DR(kit, lev, busy, a, b, c, d, e, f, g, h, i) {P_DRON, 1}, {P_KIT, kit}, {P_DLEV, lev}, {P_BUSY, busy}, {P_D0, a}, {P_D0 + 1, b}, {P_D0 + 2, c}, {P_D0 + 3, d}, {P_D0 + 4, e}, {P_D0 + 5, f}, {P_D0 + 6, g}, {P_D0 + 7, h}, {P_D0 + 8, i}
+    {"MOONLIT LAKE", {TK(1, 64), {P_VOICE, V_SINGER}, {P_BRIGHT, 50}, {P_VOWEL, 30}, {P_SCALE, 3}, {P_PULL, 65}, {P_GLUP, 180}, {P_GLDN, 240}, {P_RISE, 400}, {P_FALL, 2200}, {P_VMODE, 2}, {P_SNXT, 4}, {P_ECHO, 30}, {P_ETIME, 470}, {P_SPACE, 85}, {P_SHIM, 35}, JOB(SRC_TX, D_SHIM, 60), JOB(SRC_OPEN, D_VOWEL, 60), END}},
+    {"PACK HUNT", {TK(2, 126), DR(1, 75, 50, 4, 16, 0, 2, 16, 4, 8, 16, 2), {P_VOICE, V_REED}, {P_BRIGHT, 45}, {P_DRIVE, 25}, {P_SCALE, 3}, {P_PULL, 80}, {P_GLUP, 60}, {P_GLDN, 80}, {P_APAT, ARP_PICK}, {P_ASPD, 3}, {P_AOCT, 2}, {P_ALEN, 50}, {P_ARING, 250}, {P_ARHY, 8}, {P_ALEV, 70}, {P_ALEAD, 100}, {P_ECHO, 25}, {P_ETIME, 357}, {P_SPACE, 25}, JOB(SRC_TX, D_BRIGHT, 60), JOB(SRC_OPEN, D_BRIGHT, 40), END}},
+    {"NIGHT TRAIN", {TK(3, 112), DR(1, 62, 40, 0, 16, 0, 0, 16, 0, 11, 16, 0), {P_VOICE, V_WAVES}, {P_BRIGHT, 45}, {P_VOWEL, 30}, {P_SCALE, 3}, {P_PULL, 80}, {P_GLUP, 140}, {P_GLDN, 180}, {P_RISE, 150}, {P_FALL, 900}, {P_SNXT, 4}, {P_APAT, ARP_TURING}, {P_ASPD, 3}, {P_AOCT, 2}, {P_ALEN, 60}, {P_ARING, 350}, {P_AACC, 40}, {P_ALEV, 75}, {P_ALEAD, 100}, {P_TCHG, 12}, {P_TLOOP, 8}, {P_ECHO, 40}, {P_ETIME, 402}, {P_SPACE, 50}, JOB(SRC_TX, D_BRIGHT, 80), JOB(SRC_SIDE, D_TCHG, 60), END}},
+    {"GLASS RAIN", {TK(4, 80), {P_VOICE, V_GLASS}, {P_BRIGHT, 55}, {P_SCALE, 2}, {P_PULL, 80}, {P_GLUP, 60}, {P_GLDN, 80}, {P_FALL, 1500}, {P_STRUM, 4}, {P_SNXT, 3}, {P_ARING, 2200}, {P_ALEV, 50}, {P_ALEAD, 80}, {P_ECHO, 35}, {P_ETIME, 375}, {P_SPACE, 75}, {P_SHIM, 30}, END}},
+    {"DEEP DEN", {TK(5, 72), DR(0, 85, 45, 3, 16, 0, 1, 16, 8, 6, 16, 2), {P_VOICE, V_VALVE}, {P_BRIGHT, 45}, {P_SCALE, 11}, {P_PULL, 70}, {P_GLUP, 120}, {P_GLDN, 200}, {P_FALL, 700}, {P_SNXT, 4}, {P_DSEND, 45}, {P_ECHO, 50}, {P_ETIME, 417}, {P_SPACE, 45}, JOB(SRC_TY, D_ECHO, 60), JOB(SRC_OPEN, D_ECHO, 40), END}},
+    {"FACE DANCE", {TK(6, 104), DR(2, 78, 50, 4, 16, 0, 2, 16, 4, 7, 16, 2), {P_VOICE, V_PAINTED}, {P_VOWEL, 0}, {P_BRIGHT, 55}, {P_SCALE, 11}, {P_PULL, 80}, {P_GLUP, 70}, {P_GLDN, 90}, {P_APAT, ARP_UPDOWN}, {P_ASPD, 3}, {P_AOCT, 2}, {P_ALEN, 45}, {P_ARING, 250}, {P_ARHY, 7}, {P_ALEV, 65}, {P_ALEAD, 100}, {P_ECHO, 25}, {P_ETIME, 432}, {P_SPACE, 35}, JOB(SRC_TX, D_VOWEL, 100), JOB(SRC_OPEN, D_VOWEL, 100), END}},
+    {"SNOWED IN", {TK(7, 78), DR(2, 80, 45, 3, 16, 0, 2, 16, 4, 8, 16, 0), {P_ASWG, 40}, {P_VOICE, V_SINE}, {P_VOWEL, 25}, {P_SCALE, 2}, {P_PULL, 80}, {P_GLUP, 90}, {P_GLDN, 120}, {P_FALL, 800}, {P_VMODE, 2}, {P_PUNCH, 60}, {P_ECHO, 25}, {P_ETIME, 385}, {P_SPACE, 40}, JOB(SRC_TX, D_VIB, 60), END}},
+    {"HOWL AT DAWN", {TK(8, 88), DR(0, 80, 40, 2, 16, 0, 1, 16, 12, 0, 16, 0), {P_VOICE, V_SINGER}, {P_BRIGHT, 60}, {P_VOWEL, 45}, {P_SCALE, 3}, {P_PULL, 25}, {P_GLUP, 260}, {P_GLDN, 340}, {P_RISE, 300}, {P_FALL, 1800}, {P_VMODE, 2}, {P_VDEPTH, 45}, {P_SNXT, 4}, {P_DSEND, 60}, {P_ECHO, 20}, {P_SPACE, 85}, {P_SHIM, 20}, JOB(SRC_OPEN, D_VOWEL, 100), END}},
+#undef JOB
+#undef TK
+#undef DR
 };
 #define NSOUND (sizeof SOUND / sizeof SOUND[0])
 static const uint8_t MINE[] = {P_RANGE, P_KEY, P_OCT, P_CURVE, P_DIR, P_BY, P_VOLW, P_VOLH, P_KEYS, P_RESP, P_MRANGE, P_MLO, P_MHI, P_ATMP, P_PRINT, P_COLOR, P_PUNCH, P_CHOLD, P_FING, P_PINCH, P_PLACE};   /* (the player's: a sound leaves them) */

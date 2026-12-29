@@ -4,7 +4,7 @@
  *   ONE CHANNEL  every voice on the chosen channel. The gliding voice steps from note to note, the finer slide as pitch bend (2 semitones)
  *   MPE          each voice on its own channel, 2 to 8, its slide as bend (48 semitones), its breath as pressure; channel 1 for all of them
  * The drums are on channel 10, General MIDI's notes. Movements are controllers, sent when they change, 90 times a second at most */
-enum { MO_VOICE = 5, MO_ALL = MO_VOICE + AIR_ARP };      /* the gliding voice, the keys' or choir's four, the arpeggio's four */
+enum { MO_VOICE = 5, MO_ALL = MO_VOICE + AIR_ARP };      /* the gliding voice, the keys' or choir's four, the arpeggio's or STRUM's six */
 enum { SO_ALL, SO_NOTES, SO_BREATH, SO_BRIGHT, SO_VOWEL, SO_MAIN, SO_ROLL, SO_OPEN, SO_SIDE, SO_N };
 static struct {
     uint8_t on[MO_ALL];                  /* the note each voice has on, + 1 */
@@ -134,7 +134,7 @@ static void midi_out(uint32_t n, const air_ctl_t *c)
         if (mo.drum[k])
             mo_send(0x89u, mo.drum[k] - 1u, 0u), mo.drum[k] = 0;
     /* the gliding voice. (With an arpeggio only as much as it plays along; in CHOIR and NOTES BY THE KEYS there is none) */
-    if (notes_ && c->level > 0.0f && !c->choir && !(by_keys() && !c->arp.pat) && (!c->arp.pat || c->arp.lead > 0.02f)) {
+    if (notes_ && c->level > 0.0f && !c->choir && !(by_keys() && !(c->arp.pat || c->strum)) && (!(c->arp.pat || c->strum) || c->arp.lead > 0.02f)) {
         if (mo.mode == 2u) {
             const float at = air_note_now();
             const int32_t base = mo.on[0] ? mo.on[0] - 1 : (int32_t)(at + 0.5f);
@@ -156,16 +156,16 @@ static void midi_out(uint32_t n, const air_ctl_t *c)
     }
     for (k = 0; k < AIR_KEYS; k++) {     /* the keys' four, or the choir's */
         const uint32_t h = c->held[k], v = k + 1u;
-        const int sings = (h >> 8 & 1u) && (!c->choir || (c->level > 0.0f && (!c->arp.pat || c->arp.lead > 0.02f))) && playing;
+        const int sings = (h >> 8 & 1u) && (!c->choir || (c->level > 0.0f && (!(c->arp.pat || c->strum) || c->arp.lead > 0.02f))) && playing;
         if (!notes_ || !sings) {
             mo_off(v);
             continue;
         }
         if (mo.mode == 2u && !mo.on[v])
-            mo_bend(1u + v, mod, 48.0f);
+            mo_bend(1u + v, c->bed.on ? 0.0f : mod, 48.0f);
         mo_on(v, (int32_t)(h & 127u), vel);
         if (mo.mode == 2u)
-            mo_bend(1u + v, (float)(int32_t)(h & 127u) - (float)(mo.on[v] - 1) + mod, 48.0f);
+            mo_bend(1u + v, (float)(int32_t)(h & 127u) - (float)(mo.on[v] - 1) + (c->bed.on ? 0.0f : mod), 48.0f);
     }
     while (air_event(&e)) {              /* the arpeggio's notes and the drums, as the engine began or ended them */
         if (e.kind == AIR_EV_DRUM) {
@@ -177,13 +177,13 @@ static void midi_out(uint32_t n, const air_ctl_t *c)
             mo.drum[k] = (uint8_t)((e.lane & 128u ? 46u : GM[k]) + 1u);
             mo_send(0x99u, mo.drum[k] - 1u, e.vel);
         } else if (e.kind == AIR_EV_ON && notes_ && playing) {
-            k = MO_VOICE + (e.lane & 3u);
+            k = MO_VOICE + e.lane % AIR_ARP;
             mo_off(k);
             if (mo.mode == 2u)
-                mo_bend(6u + (k & 1u), mod, 48.0f);
+                mo_bend(6u + (k & 1u), c->bed.on ? 0.0f : mod, 48.0f);
             mo_on(k, e.note, e.vel);
         } else {
-            mo_off(MO_VOICE + (e.lane & 3u));
+            mo_off(MO_VOICE + e.lane % AIR_ARP);
         }
     }
     if ((mo.n - mo.t_cc) < 490u || plat_out_tight())

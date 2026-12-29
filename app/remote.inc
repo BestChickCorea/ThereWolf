@@ -63,6 +63,10 @@ static void t_box(uint32_t k)            /* one box: its parameter, name, value,
     const uint32_t p = knob(k);
     char t[48];
     t[0] = 0;
+    if (ui.page == PG_TRACK && k == 1u) {
+        p1(127), ps("PART"), ps(part_name()), ps("");
+        return;
+    }
     if (p == NONE) {
         p1(127), ps(""), ps(""), ps("");
         return;
@@ -91,7 +95,7 @@ static int from_computer(const uint8_t *q, uint32_t n)   /* q: the command and w
     case 0x13:
         if (a >= P_N)
             break;
-        par_range(a, &lo, &hi), P(a) = (int16_t)clamp((int32_t)U2(2) - 8192, lo, hi), p1(a), p2((uint32_t)(P(a) + 8192));
+        par_range(a, &lo, &hi), P(a) = (int16_t)clamp((int32_t)U2(2) - 8192, lo, hi), song_set(a), p1(a), p2((uint32_t)(P(a) + 8192));
         break;
     case 0x14:
         if (a < P_N) {
@@ -121,6 +125,10 @@ static int from_computer(const uint8_t *q, uint32_t n)   /* q: the command and w
                 pt.down = q[i + 1u] != 0u, pt.t = plat_ms() | 1u;
             else if (q[i] == 125u)
                 sc.ask = (uint8_t)(q[i + 1u] == 1u ? 1u : q[i + 1u] ? 2u : 3u), sc.to = 0;
+            else if (q[i] == 124u)
+                strum_put(q[i + 1u] & 15u, 100u);
+            else if (q[i] == 123u)
+                strum_word(q[i + 1u] ? 114u : 115u, q[i + 1u]);
             else if (q[i] == 126u)
                 sc.end |= (uint8_t)(sc.to && !q[i + 1u]), sc.to = (uint8_t)(q[i + 1u] <= 4u ? q[i + 1u] : 0u);
             else
@@ -129,7 +137,9 @@ static int from_computer(const uint8_t *q, uint32_t n)   /* q: the command and w
         break;
     case 0x1D: tst_midi = a != 0u, p1(tst_midi), p2(mo_count & 16383u); break;
     case 0x1A: for (i = 0; i < SRC_N; i++) pf(pl.src[i]); break;
-    case 0x1B: pf(ct->bright), pf(ct->vowel), pf(ct->echo), pf(ct->space), pf(ct->shimmer), pf(ct->vib_st), pf(ct->bend / 12.0f), pf(ct->keys), pf(ct->arp.len * 0.5f), p2((uint32_t)(ct->arp.step_s * 1000.0f)), p1(P(P_APAT) ? (uint32_t)(air_arp_now() + 0.5f) : 0u), pf(ct->size), pf(ct->whisper), p1(choir() ? chord_n : 0u), p1(hs.n | 8u * hs.held | 16u * hs.frozen), p1(ct->drum.on ? 64u | ct->drum.mask : 0u), p1(air_drum_step() & 127u), pf(busy_now), pf(ct->arp.change), pf(ct->shake.wild), p1(ct->shake.seed & 127u); break;
+    case 0x1B: pf(ct->bright), pf(ct->vowel), pf(ct->echo), pf(ct->space), pf(ct->shimmer), pf(ct->vib_st), pf(ct->bend / 12.0f), pf(ct->keys), pf(ct->arp.len * 0.5f), p2((uint32_t)(ct->arp.step_s * 1000.0f)), p1(P(P_APAT) ? (uint32_t)(air_arp_now() + 0.5f) : 0u), pf(ct->size), pf(ct->whisper), p1(choir() ? chord_n : 0u), p1(hs.n | 8u * hs.held | 16u * hs.frozen), p1(ct->drum.on ? 64u | ct->drum.mask : 0u), p1(air_drum_step() & 127u), pf(busy_now), pf(ct->arp.change), pf(ct->shake.wild), p1(ct->shake.seed & 127u),
+        p1(song_on() ? sg.at + 1u : 0u), p1(st_r & 127u), p1((uint32_t)strings()), p1(st_note[0]),
+        p1(tr.now ? tr.sec + 1u : 0u), p1((uint32_t)(tr.e * 100.0f)), p1((layer(L_PAD) ? 1u : 0u) | (layer(L_BASS) ? 2u : 0u) | (layer(L_ARP) ? 4u : 0u) | (layer(L_TUNE) ? 8u : 0u)), p1(tr.round & 127u); break;     /* (build 30: the song's chord, the strings struck, how many there are, the lowest) */
     case 0x1F:                           /* a computer's page of controls: as the knobs and buttons do it, for good. Not while it is tested */
         p1(a), p1(!tst.on);
         i = n > 2u ? q[2] : 0u;

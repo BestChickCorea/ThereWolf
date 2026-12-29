@@ -143,6 +143,8 @@ wait 40
 tap HOME
 wait 40
 tap HOME
+wait 50
+tap HOME
 wait 40
 midi BLE E0 08 27
 midi BLE E1 65 4C

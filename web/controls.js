@@ -27,12 +27,16 @@ const CONTROLS = (() => {
       ['Reach and fingers', 'How it follows you.', [['RESP', 'Smooth is steady, fastest is quick.'], ['STEADY', 'Calms a hand that trembles.'], ['FING', 'What fingers you hold up let in.'], ['PINCH', 'What pinching two fingers does.']]],
     ]],
     ['Patterns', [
+      ['Track', 'A piece that writes itself: chords, bass, drums and a tune. You play over it, and it makes room for you. The last eight sounds in the list each have one.', [['TRACK', 'Any sound can play over any track.']]],
       ['Time', 'For the arpeggio, the drums and the wobble. A MIDI clock takes over.', [['ATMP', 'Beats a minute.'], ['ASWG', 'Makes every other step late.']]],
       ['Arpeggio', 'Runs of notes from yours.', [['APAT', 'The way it runs.'], ['ASPD', 'How long a step is.'], ['ACHD', 'Which notes it uses.'], ['AOCT', 'How many octaves it covers.'], ['ALEN', 'Short, or running into the next.'], ['ARHY', 'Which steps sound.'], ['ARING', 'How long each note rings.'], ['AACC', 'How much the first note stands out.'], ['ALEV', 'How loud it is.'], ['ALEAD', 'How loud your own note stays under it.'], ['AAIR', 'Whether your hand moves its notes or its speed.']]],
+      ['Strum', 'Strings for your thumb on the phone, or for a hand sliding over it. Its level, its ring and how much of your own note stays are the arpeggio’s.', [['STRUM', 'How many strings. More go higher.']]],
+      ['Song', 'Up to eight chords, one after another, for the strings, the choir and the arpeggio. The FM-1’s white keys pick one.', [['SONG', 'Ready ones follow your key. Yours are kept.'], ['SNXT', 'What brings the next chord.'], ['SORD', 'The way through them.']]],
+      ['Song’s chords', 'Choose a chord, then say what it is. Changing a ready-made song makes a copy, one of yours.', [['CPL', 'Which of the eight.'], ['CRT', 'The note it stands on.'], ['CKD', 'From scale fits your scale. Left out skips it.'], ['CLN', 'How many turns: strums, or bars.']]],
       ['Turing', 'A tune that rewrites itself, one of the arpeggio’s patterns.', [['TCHG', 'How often a note changes.'], ['TLOOP', 'How many steps before it comes round.']]],
       ['Drums', 'Four drums on their own.', [['DRON', 'On or off.'], ['BUSY', 'From a bare kick to very full.'], ['DLEV', 'How loud they are.'], ['DUCK', 'How far your sound steps back for the kick.'], ['KIT', 'Which drums.']]],
       ['Drum pattern', 'Hits spread evenly over some steps, then turned.', 'DRUMS'],
-      ['Shake', 'Throws the pattern about.', [['WILD', 'How wild it may get.'], ['THROW', 'Which throw it is.'], ['SHWHAT', 'What it shakes.'], ['KEPT', 'Plain, or the one you kept.']]],
+      ['Shake', 'Throws the pattern about.', [['WILD', 'How wild it may get.'], ['THROW', 'Which throw it is.'], ['SHWHAT', 'What a shake changes. Nothing turns shaking off.'], ['KEPT', 'Plain, or the one you kept.']]],
     ]],
     ['The FM-1', [
       ['MIDI out', 'Plays your computer over USB.', [['MOUT', 'One channel suits nearly everything.'], ['MCH', 'Which channel.'], ['MOWN', 'Whether the FM-1 sounds too.'], ['MSOLO', 'Only one thing, for MIDI learn.']]],
@@ -40,7 +44,7 @@ const CONTROLS = (() => {
     ]],
   ];
   const DRUMS = ['Kick', 'Snare', 'Hat', 'Tuned'], at = n => { const [a, b] = n.split('+'); return P[a] + (+b || 0); };
-  const LIST = new Set(['VOICE', 'V2', 'V2TO', 'PLACE', 'SH0', 'SH0+1', 'SH0+2', 'SH0+3', 'SH0+4', 'BY', 'KEY', 'SCALE', 'RANGE', 'MRANGE', 'SRANGE', 'CCHD', 'CSPR', 'CHOLD', 'CURVE', 'DIR', 'VOLW', 'VOLH', 'VMODE', 'WTO', 'WTIME', 'RESP', 'FING', 'PINCH', 'APAT', 'ASPD', 'ACHD', 'ARHY', 'AAIR', 'DRON', 'KIT', 'SHWHAT', 'KEPT', 'MOUT', 'MOWN', 'MSOLO', 'PRINT', 'COLOR', 'MOTION', 'HOLD'].map(at));
+  const LIST = new Set(['VOICE', 'V2', 'V2TO', 'PLACE', 'SH0', 'SH0+1', 'SH0+2', 'SH0+3', 'SH0+4', 'BY', 'KEY', 'SCALE', 'RANGE', 'MRANGE', 'SRANGE', 'CCHD', 'CSPR', 'CHOLD', 'CURVE', 'DIR', 'VOLW', 'VOLH', 'VMODE', 'WTO', 'WTIME', 'RESP', 'FING', 'PINCH', 'APAT', 'ASPD', 'ACHD', 'ARHY', 'AAIR', 'DRON', 'KIT', 'SHWHAT', 'KEPT', 'MOUT', 'MOWN', 'MSOLO', 'PRINT', 'COLOR', 'MOTION', 'HOLD', 'STRUM', 'SONG', 'SNXT', 'SORD', 'CRT', 'CKD', 'TRACK'].map(at));
   for (let s = 0; s < 9; s++) LIST.add(mod(s));
   const nice = t => t ? t.charAt(0) + t.slice(1).toLowerCase().replace(/\bmidi\b/, 'MIDI').replace(/\bmpe\b/, 'MPE').replace(/\bfm\b/, 'FM') : t;
   const word = t => /^[A-G]#?$/.test(t) || /^(FM|MPE)$/.test(t) ? t : nice(t);
@@ -48,7 +52,7 @@ const CONTROLS = (() => {
   /* why a control can't be heard now: the firmware says it for its own knobs and buttons; here they have names */
   const WHY = { 'FIRST: HOME, PLAY, KNOB 4: CHOIR': 'Set Notes by to Choir first', 'KNOB 1: CHOOSE A SOUND': 'Choose a second sound first', 'KNOB 1: WHAT IT MOVES': 'Choose what it wobbles first', 'DRUMS ARE OFF: PRESS SEQ': 'Turn the drums on first', 'THE ARP IS OFF': 'Choose a pattern first',
     'TURN ALGORITHM TO PAINTED': 'Set the voice to Painted first', 'START ARP OR THE DRUMS FIRST': 'Start the arpeggio or the drums first', 'FOR THE TURING PATTERN': 'Set the arpeggio’s pattern to Turing first', 'MIDI OUT IS OFF': 'Turn MIDI out on first', 'MORPH IS NOT ON IT NOW': 'Morph is not on it now', 'THIS SOUND HAS NONE': 'Not for this voice',
-    'ONLY SINGER HAS A MOUTH': 'Not for this voice', 'MPE USES 1 TO 8': 'MPE uses channels 1 to 8', 'TURN WILD UP FIRST': 'Turn Wild up first' };
+    'ONLY SINGER HAS A MOUTH': 'Not for this voice', 'MPE USES 1 TO 8': 'MPE uses channels 1 to 8', 'TURN WILD UP FIRST': 'Turn Wild up first', 'CHOOSE A SONG FIRST': 'Choose a song first', 'NEEDS STRUM, CHOIR OR ARP': 'Turn on Strum, the choir or the arpeggio first', 'TURN ON A TRACK FIRST': 'Choose a track first', 'IT COMES IN LATER': 'Comes in later in the track', 'THE KEYS PICK THE CHORDS': 'The keys pick the chords', 'STRUM PLAYS INSTEAD': 'Strum plays in its place', 'AIR VOICE IS OFF: SEE STRUM': 'Turn up Air voice first' };
   const strings = (d, i) => { const o = []; let s = ''; for (; i < d.length; i++) if (d[i]) s += String.fromCharCode(d[i]); else { o.push(s); s = ''; } return o; };
   const CSS = `
 .tc { --row: 12px; } .tc [hidden] { display: none !important; }

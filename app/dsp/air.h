@@ -5,7 +5,8 @@
 #include <stdint.h>
 #define AIR_SR 44117.6f
 #define AIR_KEYS 4
-#define AIR_ARP 4                        /* the arpeggio's own voices: notes ring over each other */
+#define AIR_ARP 6                        /* the arpeggio's own voices: notes ring over each other. It uses four; STRUM, in its place, all six */
+#define ARP_V 4
 enum { V_SINE, V_VALVE, V_STRINGS, V_SINGER, V_GLASS, V_REED, V_PAINTED, V_BELLS, V_PLUCK, V_ANALOG, V_WAVES, V_FM, V_ORGAN, V_SCAN, V_SWARM, V_WIND, V_N };
 /* two controls are each voice's own: `vowel` and `size`.
  *            vowel                                   size
@@ -44,6 +45,8 @@ typedef struct {
         int32_t steps, hits, grid;       /* the rhythm: hits spread over steps (0: every step). grid: steps a beat, to keep with a clock; 0 leaves it */
         uint32_t scale;                  /* 0 free, 0xFFF chromatic: then the chord is a major one, and moves with the air between the notes */
         float root, step_s, swing, len, ring, level, lead, accent, change;   /* change: how often TURING rewrites a step, 0..1; loop: its length */
+        int32_t n;                       /* a song's chord in place of `chord`: how many notes (0: none), and each above the root */
+        float tone[5];
         int32_t loop;                    /* lead: how much of the gliding voice stays */
     } arp;
     struct {                             /* the drums, on sixteenths: kick, snare, hat, tuned */
@@ -57,10 +60,17 @@ typedef struct {
         int32_t what;                    /* 0 both, 1 the arpeggio, 2 the drums */
         uint32_t kept[16];               /* what was kept, a step each: its seed | its wildness (0..255) << 16; 0 plain */
     } shake;
+    int32_t strum;                       /* STRUM is on: air_pluck's notes, and the hand's voice as an arpeggio's `lead` */
+    float pluck;                         /* how loud they are now, 0..1 */
+    struct {                             /* a track's layers (app/track.inc): the keys' voices are its bass (the first) and its pad, and the arpeggio plays with no hand there */
+        int32_t on, pad, bass, arpv, tune;       /* whose voice each has, + 1; 0 the sound's own */
+        float arp, part[AIR_KEYS];       /* how loud, 0..1 */
+    } bed;
     uint32_t held[AIR_KEYS];             /* a key voice: its MIDI note | 0x100 while held | 0x200 in the choir's chord, let in or not */
 } air_ctl_t;
 void air_init(void);
 void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c);   /* n: a multiple of 32 */
+void air_pluck(float note, float amp, int tune);   /* a string, in the next block. The render's own: before air_render, two a block at most */
 float air_hold_now(void);                /* what the hold does now: a gain */
 float air_held_back(void);               /* the limiter's lowest gain since the last call: 1, it had nothing to do */
 void air_hush(void);

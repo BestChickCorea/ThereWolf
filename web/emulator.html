@@ -26,7 +26,7 @@ h1 { font-size: 52px; margin: 0; }
 .tools button[aria-pressed="true"] { border-color: var(--go); background: var(--go); color: var(--on-go); }
 #stage { position: relative; width: 100%; }
 /* ---- the device, drawn after the FM-1's own layout ---- */
-#dev, #dev *, #air, #paint { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#dev, #dev *, #air, #paint, #strum { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 #dev { position: relative; transform-origin: 0 0; border-radius: 30px; user-select: none; -webkit-user-select: none; touch-action: none;
   background: linear-gradient(175deg, var(--body), var(--body2)); box-shadow: 0 1px 0 #ffffff80 inset, 0 -2px 0 #00000014 inset, 0 22px 44px #0000003a, 0 3px 8px #00000030; }
 .brand { position: absolute; left: 440px; top: 302px; width: 120px; text-align: center; color: var(--print); font: 800 15px/1 system-ui, sans-serif; letter-spacing: .06em; }
@@ -72,6 +72,10 @@ h1 { font-size: 52px; margin: 0; }
 .note { position: absolute; color: #9aa0a8; font: 700 9px/1 system-ui, sans-serif; letter-spacing: .1em; }
 /* ---- the phone pad ---- */
 .air { margin-top: 20px; }
+#strum canvas { display: block; width: 100%; height: 240px; background: #2a0915; border: 4px solid var(--gold); border-radius: 26px 4px 26px 4px; touch-action: none; cursor: pointer; }
+.chords { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin-bottom: 10px; } .chords[hidden] { display: none; }
+.chords button { padding: 8px 2px; min-height: 48px; min-width: 0; touch-action: none; } .chords button[aria-pressed="true"] { background: var(--go); color: var(--on-go); } .chords button:disabled { opacity: .4; }
+@media (max-width: 640px) { .chords { grid-template-columns: repeat(4, 1fr); } }
 #paint { display: block; width: 100%; height: 240px; background: #2a0915; border: 4px solid var(--gold); border-radius: 26px 4px 26px 4px; touch-action: none; cursor: crosshair; }
 [hidden] { display: none !important; }
 .air h2 { font-size: 34px; margin: 0; }
@@ -118,6 +122,7 @@ footer { margin-top: 28px; color: var(--dim); font-size: 16px; border-top: 1px s
   <div id="stage"><div id="dev" role="application" aria-label="An FM-1 running ThereWolf"></div></div>
   </div>
   <div class="in air" id="paintBox" hidden><div class="row"><h2>Draw</h2><p id="paintSay">Draw the wave here, from left to right. You hear it as you draw.</p><button id="scan" hidden>Scan a face or a picture</button></div><canvas id="paint" aria-label="Draw the wave here, from left to right"></canvas></div>
+  <div class="in air" id="strumBox" hidden><div class="row"><h2>Strings</h2><p>Draw across them, as your thumb does on the phone. Fast is louder.</p><button type="button" id="strumBtn">Strum them all</button></div><div id="strum"></div></div>
   <div class="in air">
     <div class="row"><h2 id="air-h">The air</h2><p id="airSay">Press here and move up for higher, down for lower.</p>
       <div class="ways" role="group" aria-label="How to play"><button type="button" data-m="0" aria-pressed="true">Wand</button><button type="button" data-m="1" aria-pressed="false">Hand</button><button type="button" data-m="2" aria-pressed="false">Mini</button></div>
@@ -313,7 +318,7 @@ const capEls = WHITE.map((k, w) => el('div', 'cap2', keyX(k), (N ? [728, 946][w 
 function fit() { const w = $('stage').clientWidth; scale = Math.min(1, w / DW); dev.style.transform = `scale(${scale})`; $('stage').style.height = (DH * scale) + 'px'; }
 window.addEventListener('resize', fit); fit();
 /* a long press on a phone opens no menu, selects nothing and doesn't cut the press off: on every part you can hold */
-const HOLDS = '#dev, #air, #paint', PRESSED = '.key, .btn, .knob';
+const HOLDS = '#dev, #air, #paint, #strum', PRESSED = '.key, .btn, .knob';
 document.addEventListener('contextmenu', e => { if (e.target.closest?.(HOLDS)) e.preventDefault(); });
 document.addEventListener('touchstart', e => { if (e.cancelable && e.target.closest?.(PRESSED)) e.preventDefault(); }, { passive: false });
 
@@ -374,6 +379,7 @@ class Fm1Engine {
   publish() {
     const ex = this.ex, msg = { type: 'frame', lit: ex.web_lit_buttons() >>> 0, litKeys: ex.web_lit_keys() >>> 0, dim: ex.web_dim_buttons() >>> 0, dimKeys: ex.web_dim_keys() >>> 0, mode: ex.tw_mode() };
     const transfer = []; const pw = ex.tw_paint(); if (pw || this.pw) msg.paint = { p: pw, w: Array.from({ length: pw ? 64 : 0 }, (_, i) => ex.tw_wave(i)) }; this.pw = pw;
+    const st = ex.tw_song(0); if (st || this.st) msg.strum = Array.from({ length: 18 }, (_, i) => ex.tw_song(i)); this.st = st;
     const sx = ex.tw_sxo_len(); if (sx) msg.sx = new Uint8Array(this.mem.buffer, ex.tw_sxo_buf(), sx).slice();
     const said = ex.web_said_len();
     if (said) { msg.said = new Uint8Array(this.mem.buffer, ex.web_said_buf(), said).slice(); ex.web_said_clear(); transfer.push(msg.said.buffer); }
@@ -416,7 +422,7 @@ function onEngine(d) {
   if (d.type === 'midiout') { midiOut(d.d); return; }
   if (d.type === 'frame') {
     if (d.fb) blit(d.fb);
-    lights(d); air.mode(d.mode); if (d.paint) painted(d.paint);
+    lights(d); air.mode(d.mode); if (d.paint) painted(d.paint); if (d.strum) strummed(d.strum);
     if (d.said) heard(d.said);
     if (d.sx) for (let i = 0, k; i < d.sx.length; i = k + 1) { k = d.sx.indexOf(0xF7, i); if (k < 0) break; ctl.heard(d.sx.slice(i, k + 1)); }
     if (d.store) for (const [o, bytes] of Object.entries(d.store)) store.set(KEYPFX + 'obj' + o, toB64(bytes));
@@ -541,6 +547,16 @@ function painted({ p, w }) {
   if (p !== paint.place) paint.show(p);
   if (!p || paint.pen) return;
   let was = 0; w.forEach((v, i) => { was += Math.abs(paint.wave[i] - v) > 1; paint.set(i, v); }); if (was) paint.draw();
+}
+/* ---- STRUM: the strings and the song's chords (web/strum.js), as on the phone's page. They are there in every way of playing ---- */
+/*STRUM*/
+let plucks = [];
+const strum = STRUM.pad($('strum'), { stroke: () => plucks.push(msg3(0xB0, 115, 1)), pluck: (i, v) => { plucks.push(msg3(0xA1, i, v)); send({ type: 'phone', p: plucks }); plucks = []; }, chord: i => { power(); send({ type: 'phone', p: [msg3(0xB0, 114, i)] }); } });
+$('strumBtn').onclick = () => { power(); strum.all(); };
+function strummed(s) {
+  const n = s[0] & 63, was = $('strumBox').hidden; $('strumBox').hidden = !s[0]; $('strumBtn').hidden = !n; $('strum').querySelector('canvas').hidden = !n;
+  strum.strings(s[0]); for (let i = 0; i < 8; i++) strum.chord(i + 1, s[2 + 2 * i], s[3 + 2 * i]); strum.at(s[1]);
+  if (was && s[0]) strum.fit();
 }
 /* ---- MIDI OUT, as the FM-1's over USB: to the port chosen beside the MIDI button. (window.__midi: a test listens) ---- */
 let midiPort = null; const midiOn = new Set();

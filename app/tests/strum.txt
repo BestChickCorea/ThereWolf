@@ -1,0 +1,230 @@
+# STRUM and SONG: strings from the phone, each strum the next chord, the keys and the phone choose one, a ready song becomes yours, REC keeps a chord, the beat moves it, choir and arp follow, all saved
+wait 3500
+ble connect
+midi BLE B0 66 00
+wait 200
+midi BLE B0 74 01
+midi BLE E0 00 48
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 01 00
+wait 40
+midi BLE E0 00 48
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 02 00
+wait 40
+midi BLE E0 00 48
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 03 00
+wait 40
+midi BLE E0 00 48
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 04 00
+wait 40
+midi BLE E0 00 48
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 05 00
+wait 40
+midi BLE E0 00 48
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 06 00
+wait 40
+expect p118 0
+expect place 0
+turn PRESET 22
+wait 100
+expect sound 22
+expect p118 4
+expect p119 8
+expect p120 1
+expect place 1
+tap EDIT
+wait 50
+tap EDIT
+wait 50
+tap EDIT
+wait 50
+expect page 24
+midi BLE E0 00 48
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 07 00
+wait 40
+midi BLE E0 00 48
+midi BLE E1 00 40
+midi BLE E2 00 00
+midi BLE E3 08 00
+wait 40
+expect string0 45
+expect string1 48
+expect string2 52
+expect string3 57
+midi BLE B0 73 01
+midi BLE A1 00 60
+midi BLE A1 01 60
+midi BLE A1 02 60
+midi BLE A1 03 60
+midi BLE A1 04 60
+midi BLE A1 05 60
+midi BLE A1 06 60
+midi BLE A1 07 60
+midi BLE A1 08 60
+midi BLE A1 09 60
+wait 120
+expect plucked 10
+expect place 1
+shot screen-strum.png
+midi BLE B0 73 01
+midi BLE A1 00 60
+midi BLE A1 01 60
+midi BLE A1 02 60
+midi BLE A1 03 60
+midi BLE A1 04 60
+midi BLE A1 05 60
+midi BLE A1 06 60
+midi BLE A1 07 60
+midi BLE A1 08 60
+midi BLE A1 09 60
+wait 120
+expect place 2
+expect string0 41
+expect plucked 20
+midi BLE B0 73 01
+midi BLE A1 00 60
+midi BLE A1 01 60
+midi BLE A1 02 60
+midi BLE A1 03 60
+wait 120
+expect place 3
+midi BLE B0 73 01
+midi BLE A1 00 60
+midi BLE A1 01 60
+midi BLE A1 02 60
+midi BLE A1 03 60
+wait 120
+expect place 4
+midi BLE B0 73 01
+midi BLE A1 00 60
+midi BLE A1 01 60
+midi BLE A1 02 60
+midi BLE A1 03 60
+wait 120
+expect place 1
+midi BLE B0 72 03
+wait 40
+expect place 3
+midi BLE B0 72 7F
+wait 40
+expect place 4
+key 2 down
+wait 60
+key 2 up
+wait 40
+expect place 2
+key 3 down
+wait 60
+key 3 up
+wait 40
+expect place 2
+midi BLE B0 72 07
+wait 40
+expect place 2
+tap EDIT
+wait 50
+expect page 25
+shot screen-song.png
+tap EDIT
+wait 50
+expect page 26
+turn K3 1
+wait 60
+expect p119 1
+expect p124 4
+expect place 1
+expect p123 9
+turn K1 4
+wait 60
+expect p122 5
+expect p124 0
+key 7 down
+key 11 down
+key 14 down
+key 18 down
+wait 60
+expect place 1
+tap REC
+wait 50
+expect p122 6
+key 7 up
+key 11 up
+key 14 up
+key 18 up
+wait 60
+expect place 5
+turn K1 -1
+wait 40
+expect p123 0
+expect p124 5
+shot screen-chords.png
+turn SELECT 1
+wait 60
+expect p123 1
+turn SELECT -1
+wait 60
+tap EDIT
+wait 50
+tap EDIT
+wait 50
+tap EDIT
+wait 50
+tap EDIT
+wait 50
+expect page 25
+turn K2 1
+wait 40
+expect p120 2
+midi BLE B0 73 01
+midi BLE A1 00 60
+midi BLE A1 01 60
+midi BLE A1 02 60
+wait 120
+midi BLE B0 72 01
+wait 1200
+expect place 2
+wait 1000
+expect place 3
+turn K2 1
+wait 40
+turn K2 -2
+wait 40
+expect p120 1
+turn K3 1
+midi BLE B0 72 02
+wait 40
+midi BLE B0 73 01
+midi BLE A1 00 60
+midi BLE A1 01 60
+wait 120
+midi BLE B0 73 01
+midi BLE A1 00 60
+midi BLE A1 01 60
+wait 120
+expect place 1
+midi BLE B0 73 01
+midi BLE A1 00 60
+midi BLE A1 01 60
+wait 120
+expect place 5
+tap SAVE
+wait 50
+wait 300
+expect dirty 0
+turn PRESET -22
+wait 100
+expect p119 0
+expect p118 0

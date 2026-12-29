@@ -28,11 +28,13 @@ app/build/host/therewolf_host app/tests/live.txt build > build/live.log || { gre
 app/build/host/therewolf_host app/tests/face_choir.txt build > build/face_choir.log || { grep -v "  ok" build/face_choir.log; exit 1; }
 app/build/host/therewolf_host app/tests/two.txt build > build/two.log || { grep -v "  ok" build/two.log; exit 1; }
 app/build/host/therewolf_host app/tests/shake.txt build > build/shake.log || { grep -v "  ok" build/shake.log; exit 1; }
+app/build/host/therewolf_host app/tests/strum.txt build > build/strum.log || { grep -v "  ok" build/strum.log; exit 1; }
+app/build/host/therewolf_host app/tests/track.txt build > build/track.log || { grep -v "  ok" build/track.log; exit 1; }
 python3 tests/midi_out.py app/build/host/therewolf_host 40 > build/midi_out.log || { cat build/midi_out.log; exit 1; }
 app/build/host/therewolf_host app/tests/midi_page.txt build > build/midi_page.log || { grep -v "  ok" build/midi_page.log; exit 1; }
 tail -1 build/midi_out.log
-for m in 0 1 2; do (TW_MODE=$m app/build/host/therewolf_host app/tests/audit.txt build > build/audit$m.log) & done; wait       # (a way of playing each)
-for m in 0 1 2; do grep -q "ok audit == 0" build/audit$m.log || { grep -v "  ok" build/audit$m.log; exit 1; }; done
+for m in 0 1 2; do for b in 0 1 2; do echo $m $b; done; done | xargs -P 4 -L 1 sh -c 'TW_MODE=$0 TW_BY=$1 app/build/host/therewolf_host app/tests/audit.txt build > build/audit$0$1.log || true'       # (a way of playing, and of choosing notes, each)
+for m in 00 01 02 10 11 12 20 21 22; do grep -q "ok audit == 0" build/audit$m.log || { grep -v "  ok" build/audit$m.log; exit 1; }; done
 node tests/hand_roll.mjs
 TW_KEYS=tests/data/keys_battery_made.txt app/build/host/therewolf_host app/tests/mini_battery.txt build > build/mini.log || { grep -v "  ok" build/mini.log; exit 1; }
 cat tests/data/keys_battery_made.txt tests/data/keys_usb.txt tests/data/keys_battery_made.txt > build/keys_long.txt
@@ -64,7 +66,7 @@ case "$V" in
 esac
 grep "image " build/device.log
 cp app/build/therewolf.fwsc dist/
-python3 -c "import sys; print(open('web/wand.html').read().replace('/*FINGERS*/', open('web/fingers.js').read()).replace('/*PAINT*/', open('web/paint.js').read()), end='')" > dist/wand.html
+python3 -c "import sys; print(open('web/wand.html').read().replace('/*FINGERS*/', open('web/fingers.js').read()).replace('/*PAINT*/', open('web/paint.js').read()).replace('/*STRUM*/', open('web/strum.js').read()), end='')" > dist/wand.html
 python3 tools/make_installer.py app/build/therewolf.fwsc dist
 if node -e "require('playwright')" 2>/dev/null || [ -n "$PLAYWRIGHT_FROM" ]; then node tests/installer.mjs; fi
 # the emulator and the web site (build/pages), where there is Zig 0.17 (ZIG, or base/tools/setup_toolchain.sh)

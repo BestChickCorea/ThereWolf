@@ -708,7 +708,7 @@ static void level(float *l, float *r, float punch)
 }
 
 /* ------------------------------------------------------------------------------------- the arpeggio --- */
-static struct { float env, note, amp, by; int32_t left; } an[AIR_ARP];   /* by: how far above the root; left: samples till it lets go */
+static struct { float env, note, amp, by; int32_t left, str; } an[AIR_ARP];   /* by: how far above the root; left: samples till it lets go */
 static struct { int32_t to, i, last, rep, rep_to, rep_every, rep_len; float rep_by, rep_amp; uint32_t rnd; uint32_t hit; uint8_t on, odd, lost; float now; } arp = {.rnd = 1};
 float air_arp_now(void) { return arp.on ? arp.now : 0.0f; }
 /* A clock from outside, as AE FM1's gen_clock follows one (same author, MPL-2.0). 24 ticks to a beat, and they come unevenly: a computer
@@ -819,9 +819,11 @@ static const int8_t CHORD[CH_N][5] = {{0, 2, 4, -1}, {0, 2, 4, 6, -1}, {0, 2, 4,
 static float arp_by(const air_ctl_t *c, int32_t i, int32_t cn)
 {
     static const int8_t MAJ[9] = {0, 2, 4, 5, 7, 9, 11, 12, 14};
-    const int32_t d = CHORD[c->arp.chord][i % cn], r = (int32_t)(c->arp.root + 0.5f);
+    const int32_t d = CHORD[c->arp.chord][c->arp.n ? 0 : i % cn], r = (int32_t)(c->arp.root + 0.5f);
     const uint32_t s = c->arp.scale & 0xFFFu;
     int32_t n = r, k = d, size = 0, j;
+    if (c->arp.n)
+        return c->arp.tone[i % cn] + 12.0f * (float)(i / cn);
     for (j = 0; j < 12; j++)
         size += (int32_t)(s >> j & 1u);
     if (!s || s == 0xFFFu)
@@ -838,7 +840,7 @@ int air_chord(uint32_t scale, int32_t key, float root, int32_t chord, float *by)
 {
     air_ctl_t t;
     int32_t i, n;
-    t.arp.chord = chord, t.arp.scale = scale, t.arp.key = key, t.arp.root = root;
+    t.arp.n = 0, t.arp.chord = chord, t.arp.scale = scale, t.arp.key = key, t.arp.root = root;
     for (n = 0; n < 5 && CHORD[chord][n] >= 0; n++)
         ;
     for (i = 0; i < n; i++)
@@ -848,7 +850,7 @@ int air_chord(uint32_t scale, int32_t key, float root, int32_t chord, float *by)
 LOOP int32_t arp_all(const air_ctl_t *c, int32_t *cn)
 {
     const int8_t *h = CHORD[c->arp.chord];
-    *cn = h[2] < 0 ? 2 : h[3] < 0 ? 3 : h[4] < 0 ? 4 : 5;
+    *cn = c->arp.n ? c->arp.n : h[2] < 0 ? 2 : h[3] < 0 ? 3 : h[4] < 0 ? 4 : 5;
     return *cn * c->arp.octs;
 }
 LOOP int32_t arp_round(int32_t pat, int32_t all) { return pat == ARP_UPDOWN && all > 1 ? 2 * all - 2 : pat == ARP_PICK ? 2 * all : all; }
@@ -869,7 +871,7 @@ uint32_t air_arp_hits(void) { return arp.hit; }
 static void arp_note(const air_ctl_t *c, float by, float amp, int32_t left, uint32_t *used)
 {
     int32_t v, k;
-    for (v = -1, k = 0; k < AIR_ARP; k++)            /* the quietest voice this step hasn't taken */
+    for (v = -1, k = 0; k < ARP_V; k++)              /* the quietest voice this step hasn't taken */
         if (!(*used >> k & 1u) && (v < 0 || an[k].env < an[v].env))
             v = k;
     *used |= 1u << v;
@@ -879,7 +881,7 @@ static void arp_note(const air_ctl_t *c, float by, float amp, int32_t left, uint
         an[v].note -= 12.0f, an[v].by -= 12.0f;
     while (an[v].note < 24.0f)
         an[v].note += 12.0f, an[v].by += 12.0f;
-    an[v].amp = amp, an[v].left = left;
+    an[v].amp = amp, an[v].left = left, an[v].str = 0;
     ev_put(AIR_EV_ON, (uint32_t)v, an[v].note, 0.25f + 0.75f * amp);
     av[v].hit = 1;
     if (an[v].env < 0.05f)
@@ -896,7 +898,7 @@ static void arp_step(const air_ctl_t *c)
     const float half = sync ? beat_now() / (float)c->arp.grid : c->arp.step_s * AIR_SR, st = half * (arp.odd ? 1.0f - c->arp.swing : 1.0f + c->arp.swing);
     uint32_t used = 0;
     const int hit = air_euclid(arp.hit, (uint32_t)c->arp.steps, (uint32_t)c->arp.hits);   /* (a rest takes no note of the pattern) */
-    int32_t j, k, at = i % round, first = at == 0, many = c->arp.pat == ARP_ALL ? (cn > AIR_ARP ? AIR_ARP : cn) : 1;
+    int32_t j, k, at = i % round, first = at == 0, many = c->arp.pat == ARP_ALL ? (cn > ARP_V ? ARP_V : cn) : 1;
     arp.hit++;
     arp.rep = 0;
     if (!hit || dice.rest)               /* (a rest the dice made: the pattern goes on underneath) */
@@ -942,12 +944,38 @@ static void arp_step(const air_ctl_t *c)
         arp.to += (int32_t)st < 200 ? 200 : (int32_t)st;
     arp.odd ^= 1u;
 }
+static struct { float note, amp; int32_t who; } pk[3];
+static uint32_t pk_n;
+void air_pluck(float note, float amp, int tune) { if (pk_n < 3u) pk[pk_n].note = note, pk[pk_n].amp = amp, pk[pk_n].who = tune ? 2 : 1, pk_n++; }
+static void plucks(const air_ctl_t *c)   /* STRUM's strings: one that rings already is struck again; else the quietest voice */
+{
+    uint32_t i;
+    int32_t v, k;
+    for (i = 0; i < pk_n; i++) {
+        for (v = -1, k = 0; k < AIR_ARP; k++)
+            if (an[k].str == pk[i].who && an[k].env > 0.0f && an[k].note == pk[i].note)
+                v = k;
+        for (k = 0; k < AIR_ARP && (v < 0 || !(an[v].note == pk[i].note && an[v].str)); k++)
+            if (v < 0 || an[k].env * an[k].amp < an[v].env * an[v].amp)
+                v = k;
+        if (an[v].left > 0)
+            ev_put(AIR_EV_OFF, (uint32_t)v, 0.0f, 0.0f);
+        an[v].note = pk[i].note, an[v].by = 0.0f, an[v].amp = pk[i].amp, an[v].str = pk[i].who;
+        an[v].left = 1 + (int32_t)(fm_clampf(c->arp.ring * 0.3f, 0.05f, 1.0f) * AIR_SR);
+        av[v].hit = 1;
+        if (an[v].env < 0.05f)
+            av[v].inc = 440.0f * fm_exp2f((an[v].note - 69.0f) / 12.0f) / AIR_SR;
+        ev_put(AIR_EV_ON, (uint32_t)v, an[v].note, pk[i].amp);
+    }
+    pk_n = 0;
+}
 static void arp_run(float *l, uint32_t n, const air_ctl_t *c, float v, float lev)
 {
     const int32_t free_ = !(c->arp.scale & 0xFFFu), two = c->two.voice && c->two.to == TWO_ARP;
     uint32_t at = 0, k;
     int32_t seg;
     tone_t t;
+    plucks(c);
     if (c->arp.pat == ARP_OFF || lev < 0.004f)
         arp.on = 0;
     else if (!arp.on)
@@ -989,11 +1017,11 @@ static void arp_run(float *l, uint32_t n, const air_ctl_t *c, float v, float lev
         for (k = 0; k < AIR_ARP; k++) {
             const float dt = (float)seg / AIR_SR;
             float hz;
-            const int32_t on = an[k].left > 0 && arp.on;
-            if (an[k].left > 0 && (an[k].left <= seg || !arp.on))
+            const int32_t kind = an[k].str == 2 ? c->bed.tune : !an[k].str && c->bed.on ? c->bed.arpv : 0, alive = an[k].str == 2 ? c->bed.on : an[k].str ? c->strum : arp.on, on = an[k].left > 0 && alive;
+            if (an[k].left > 0 && (an[k].left <= seg || !alive))
                 ev_put(AIR_EV_OFF, k, 0.0f, 0.0f);
             an[k].left -= an[k].left > 0 ? seg : 0;
-            if (!arp.on)
+            if (!alive)
                 an[k].left = 0;
             an[k].env = on ? step(an[k].env, 1.0f, 0.003f, dt) : step(an[k].env, 0.0f, c->arp.ring * 0.33f, dt);
             if (!on && an[k].env < 0.0005f) {
@@ -1001,11 +1029,11 @@ static void arp_run(float *l, uint32_t n, const air_ctl_t *c, float v, float lev
                 if (av[k].lv <= 0.0f)
                     continue;
             }
-            if (free_ && on)                         /* no scale: the chord slides with the hand */
+            if (free_ && on && !an[k].str && !c->arp.n)                         /* no scale: the chord slides with the hand */
                 an[k].note = c->arp.root + an[k].by;
-            hz = fm_clampf(440.0f * fm_exp2f((an[k].note + v - 69.0f) / 12.0f), 16.0f, 9000.0f);
-            tone_set(&t, c, hz, 4u, two ? c->two.voice - 1 : c->voice, two ? c->two.bright : c->bright);
-            vox_run(&av[k], &t, hz / AIR_SR, an[k].env * an[k].amp * lev * c->arp.level * (two ? c->two.level : 1.0f) * 0.5f, l + at, (uint32_t)seg);
+            hz = fm_clampf(440.0f * fm_exp2f((an[k].note + (c->bed.on && an[k].str != 1 ? 0.0f : v) - 69.0f) / 12.0f), 16.0f, 9000.0f);
+            tone_set(&t, c, hz, 4u, kind ? kind - 1 : two ? c->two.voice - 1 : c->voice, two && !kind ? c->two.bright : c->bright);
+            vox_run(&av[k], &t, hz / AIR_SR, an[k].env * an[k].amp * (an[k].str ? c->pluck : lev) * c->arp.level * (two && !kind ? c->two.level : 1.0f) * 0.5f, l + at, (uint32_t)seg);
         }
         arp.to -= seg, arp.rep_to -= seg;
         at += (uint32_t)seg;
@@ -1022,7 +1050,7 @@ void air_hush(void)
     for (i = 0; i < AIR_KEYS; i++)
         k_env[i] = 0.0f;
     for (i = 0; i < AIR_ARP; i++)
-        an[i].env = av[i].lv = 0.0f, an[i].left = 0;
+        an[i].env = av[i].lv = 0.0f, an[i].left = an[i].str = 0;
     arp.on = 0;
     for (i = 0; i < 4u; i++)
         dv[i].a = dv[i].n = 0.0f;
@@ -1081,7 +1109,7 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
     wave_now = c->vib_st * sine(vib_ph);
     v = c->bend + wave_now;
     hz = fm_clampf(440.0f * fm_exp2f((a_note + v - 69.0f) / 12.0f), 16.0f, 9000.0f);
-    h1 = 0.5f * (c->choir ? 0.0f : c->arp.pat ? c->arp.lead : 1.0f), h2 = h1 * c->two.level * (V_STRUCK(c->two.voice - 1) ? lev2 : lev);
+    h1 = 0.5f * (c->choir ? 0.0f : c->arp.pat || c->strum ? c->arp.lead : 1.0f), h2 = h1 * c->two.level * (V_STRUCK(c->two.voice - 1) ? lev2 : lev);
     tone_set(&t, c, hz, 4u, c->voice, c->bright);
     vox_run(&vx[0], &t, hz / AIR_SR, (V_STRUCK(c->voice) ? lev2 : lev) * h1, l, n);
     if (with)
@@ -1090,16 +1118,17 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
         tone_set(&t, c, hz, 4u, last2, c->two.bright);
         vox_run(&lx[0], &t, hz / AIR_SR, with ? h2 : 0.0f, l, n);
     }
-    arp_run(l, n, c, v, lev);
+    arp_run(l, n, c, v, c->bed.on ? c->bed.arp : lev);
     parts_run(c, dt);
     for (k = 0; k < AIR_KEYS; k++) {
         const uint32_t h = c->held[k], on = h >> 8 & 1u;
         const float want = (float)(h & 127u);
+        const int32_t bed = c->bed.on && !c->choir, kv_ = bed ? (k ? c->bed.pad : c->bed.bass) : 0, own_ = own && !kv_;
         if (on && (k_env[k] < 0.002f || (c->choir && lev < 0.003f)))
             vx[k + 1u].inc = 440.0f * fm_exp2f((want - 69.0f) / 12.0f) / AIR_SR, k_note[k] = want;
         if (on)                          /* (a choir that is singing slides from chord to chord) */
-            k_note[k] = c->choir ? step(k_note[k], want, (want > k_note[k] ? c->up_s : c->down_s) * 0.33f, dt) : want;
-        k_env[k] = c->choir ? step(k_env[k], on ? 1.0f : 0.0f, on ? 0.05f : c->fall_s * 0.33f, dt) : step(k_env[k], on ? 1.0f : 0.0f, on ? 0.012f : 0.12f, dt);
+            k_note[k] = c->choir ? step(k_note[k], want, (want > k_note[k] ? c->up_s : c->down_s) * 0.33f, dt) : bed && k ? step(k_note[k], want, 0.03f, dt) : want;
+        k_env[k] = c->choir ? step(k_env[k], on ? 1.0f : 0.0f, on ? 0.05f : c->fall_s * 0.33f, dt) : step(k_env[k], on ? 1.0f : 0.0f, bed && k ? 0.35f : on ? 0.012f : 0.12f, dt);
         if ((on && (h & 127u) != was[k]) || (c->choir && blow >= 0.0f && struck && lev < 0.05f))      /* a key goes down, or the choir's hand comes in */
             vx[k + 1u].hit = lx[k + 1u].hit = 1;
         was[k] = (uint8_t)(on ? h & 127u : 0u);
@@ -1108,13 +1137,13 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
             if (vx[k + 1u].lv <= 0.0f && lx[k + 1u].lv <= 0.0f)
                 continue;
         }
-        hz = fm_clampf(440.0f * fm_exp2f((k_note[k] + v - 69.0f) / 12.0f), 16.0f, 9000.0f);
-        h1 = k_env[k] * c->keys * (c->choir ? 0.34f * (c->arp.pat ? c->arp.lead : 1.0f) : 0.32f);
-        tone_set(&t, c, hz, k, kv, own ? c->two.bright : c->bright);
-        vox_run(&vx[k + 1u], &t, hz / AIR_SR, h1 * (own ? c->two.level : 1.0f) * (!c->choir ? 1.0f : V_STRUCK(kv) ? lev2 : lev), l, n);
-        if ((with && (c->choir || c->two.keys)) || lx[k + 1u].lv > 0.0f) {
+        hz = fm_clampf(440.0f * fm_exp2f((k_note[k] + (bed ? 0.0f : v) - 69.0f) / 12.0f), 16.0f, 9000.0f);
+        h1 = k_env[k] * c->keys * (c->choir ? 0.34f * (c->arp.pat || c->strum ? c->arp.lead : 1.0f) : bed ? 0.32f * c->bed.part[k] : 0.32f);
+        tone_set(&t, c, hz, k, kv_ ? kv_ - 1 : kv, own_ ? c->two.bright : c->bright);
+        vox_run(&vx[k + 1u], &t, hz / AIR_SR, h1 * (own_ ? c->two.level : 1.0f) * (!c->choir ? 1.0f : V_STRUCK(kv) ? lev2 : lev), l, n);
+        if ((with && !bed && (c->choir || c->two.keys)) || lx[k + 1u].lv > 0.0f) {
             tone_set(&t, c, hz, k, last2, c->two.bright);
-            vox_run(&lx[k + 1u], &t, hz / AIR_SR, with && c->choir ? h1 * c->two.level * (V_STRUCK(c->two.voice - 1) ? lev2 : lev) : with && c->two.keys ? h1 * c->two.level : 0.0f, l, n);
+            vox_run(&lx[k + 1u], &t, hz / AIR_SR, with && c->choir ? h1 * c->two.level * (V_STRUCK(c->two.voice - 1) ? lev2 : lev) : with && !bed && c->two.keys ? h1 * c->two.level : 0.0f, l, n);
         }
     }
     drums(c, n);

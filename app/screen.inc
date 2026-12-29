@@ -20,7 +20,10 @@ static const char *const PAGE_SAY[PG_N] = {
     "A TUNE THAT REWRITES ITSELF. CHANGE OFF LOCKS IT. SO DOES A PINCH THAT HOLDS.",
     "HOLD SEQ TO START OR STOP THEM. A TAP TURNS THE PAGE.", "KNOB 1 CHOOSES A DRUM. ITS HITS ARE SPREAD EVENLY OVER ITS STEPS.",
     "SHAKE THE PHONE, OR WAVE YOUR HAND, FOR A NEW ONE. HOLD SAVE TO KEEP IT.", "FOR THE DRUMS AND THE ARPEGGIO ALIKE. A MIDI CLOCK TAKES OVER.",
-    "HOLD GLO, ON ANY PAGE, TO SEE IT IN LARGE PRINT WHILE YOU HOLD.", "PLAY YOUR COMPUTER, OVER USB. CHOOSE THEREWOLF AS ITS MIDI INPUT."};
+    "HOLD GLO, ON ANY PAGE, TO SEE IT IN LARGE PRINT WHILE YOU HOLD.", "PLAY YOUR COMPUTER, OVER USB. CHOOSE THEREWOLF AS ITS MIDI INPUT.",
+    "DRAG YOUR THUMB OVER THE PHONE'S STRINGS. IN HAND, SLIDE YOUR HAND.", "UP TO EIGHT CHORDS, FOR STRUM, CHOIR AND ARP. WHITE KEYS PICK ONE.", "HOLD A CHORD ON THE KEYS AND PRESS REC, AND IT IS KEPT HERE.",
+    "A PIECE THAT WRITES ITSELF. YOU PLAY OVER IT AND LEAD IT.",
+};
 static const char *const SAY_[P_N] = {
     [P_VOICE] = "WHAT MAKES THE SOUND. ALGORITHM TURNS IT TOO, ON EVERY PAGE.", [P_BRIGHT] = "HOW MANY OVERTONES YOU HEAR: DARK TO BRIGHT.", [P_VOWEL] = "THE SINGER'S MOUTH: A, E, I, O, U.",
     [P_DRIVE] = "PUSHES THE SOUND HARDER, UNTIL IT GROWLS.", [P_RANGE] = "HOW MANY NOTES FIT IN YOUR REACH. LESS IS EASIER TO PLAY.", [P_MRANGE] = "HOW MANY NOTES FIT OVER THE KEYS. LESS IS EASIER TO PLAY.",
@@ -37,16 +40,19 @@ static const char *const SAY_[P_N] = {
     [P_PRINT] = "LARGE SHOWS FEWER THINGS, MUCH BIGGER. HOLD GLO FOR A QUICK LOOK.", [P_COLOR] = "THE COLOR OF THE SCREEN. CONTRAST IS THE EASIEST TO READ.",
     [P_STEADY] = "FOR A HAND THAT TREMBLES: SMALL MOVEMENTS DON'T COUNT. OFF FOLLOWS THEM ALL.", [P_MOTION] = "CALM: THE PICTURES MOVE TWICE A SECOND, AND NOTHING BLINKS.",
     [P_HOLD] = "HOW LONG YOU HOLD ARP, SEQ, SAVE OR GLO BEFORE IT COUNTS AS HOLDING.",
-    [P_FING] = "EACH FINGER LETS IN A NOTE OF THE CHORD, OR A DRUM. A FIST LETS IN NONE.", [P_PINCH] = "A QUICK PINCH STAYS, UNTIL THE NEXT. OR KEEP PINCHING, AND OPEN TO LET GO.",
+    [P_FING] = "EACH FINGER LETS IN A NOTE OF THE CHORD, OR A DRUM. A FIST LETS IN NONE. LAYERS: FOR A TRACK.", [P_PINCH] = "A QUICK PINCH STAYS, UNTIL THE NEXT. OR KEEP PINCHING, AND OPEN TO LET GO.",
     [P_BUSY] = "FROM A BARE KICK UP TO FULL. AT 50% EACH DRUM PLAYS ITS OWN PATTERN.", [P_DLEV] = "HOW LOUD THE DRUMS ARE.", [P_DUCK] = "HOW FAR EVERYTHING ELSE DIPS UNDER EACH KICK.", [P_KIT] = "HOW THE FOUR DRUMS SOUND.", [P_DSEND] = "HOW MUCH OF THE DRUMS RINGS IN THE SPACE.",
     [P_V2] = "THE SECOND SOUND. BELLS AND PLUCK SUIT AN ARPEGGIO.", [P_V2TO] = "WHO PLAYS IT: YOUR HAND TOO, OR THE ARPEGGIO OR KEYS INSTEAD.", [P_V2LV] = "HOW LOUD THE SECOND SOUND IS.", [P_V2BR] = "ITS OWN BRIGHTNESS. WHAT MOVES BRIGHT MOVES BOTH.",
     [P_PLACE] = "WHICH OF YOUR FOUR WAVES, OR THE WOBBLE, THE PHONE DRAWS.", [P_WTO] = "WHAT THE SHAPE MOVES, OVER AND OVER.", [P_WDEP] = "HOW FAR IT MOVES IT.", [P_WTIME] = "HOW LONG THE SHAPE TAKES. IT KEEPS TIME WITH THE DRUMS, OR A CLOCK.",
 #define SH_SAY "A SHAPE TO START FROM, OR YOURS. DRAWING ON ONE MAKES IT YOURS."
     [P_SH0] = SH_SAY, SH_SAY, SH_SAY, SH_SAY, SH_SAY,
     [P_MOUT] = "ONE CHANNEL WORKS WITH ANYTHING. MPE LETS EACH NOTE SLIDE BY ITSELF.", [P_MCH] = "THE MIDI CHANNEL. THE DRUMS ARE ALWAYS ON 10.", [P_MOWN] = "OFF: THE FM-1 IS SILENT, AND ONLY YOUR COMPUTER SOUNDS.", [P_MSOLO] = "FOR MIDI LEARN: SEND ONE MOVEMENT, SO YOUR SOFTWARE KNOWS WHICH.",
-    [P_WILD] = "FROM PLAIN, TO LOOSE, TO ROLLING, TO WILD. YOU CAN ALWAYS COME BACK.", [P_THROW] = "99 OF THEM. THE SAME NUMBER ALWAYS SOUNDS THE SAME.", [P_SHWHAT] = "WHAT GETS SHAKEN.", [P_KEPT] = "YOURS: WHAT YOU HEAR BECOMES THE PLAIN PATTERN. PLAIN FORGETS IT.",
+    [P_WILD] = "FROM PLAIN, TO LOOSE, TO ROLLING, TO WILD. YOU CAN ALWAYS COME BACK.", [P_THROW] = "99 OF THEM. THE SAME NUMBER ALWAYS SOUNDS THE SAME.", [P_SHWHAT] = "WHAT GETS SHAKEN. NOTHING: SHAKING IS OFF. SEQ HELD AND REC STILL DOES IT.", [P_KEPT] = "YOURS: WHAT YOU HEAR BECOMES THE PLAIN PATTERN. PLAIN FORGETS IT.",
     [P_TCHG] = "HOW OFTEN A NOTE IS REWRITTEN AS THE LOOP COMES ROUND. OFF REPEATS IT.", [P_TLOOP] = "HOW MANY STEPS BEFORE THE TUNE COMES ROUND.",
     [P_SIZE] = "WHO SINGS: A SMALL CHILD, UP TO A GIANT. THE NOTE STAYS.", [P_WHISP] = "FROM A SUNG NOTE TO NOTHING BUT BREATH.", [P_BLEND] = "IN A CHORD, HOW DIFFERENTLY THE FOUR SINGERS HOLD THEIR MOUTHS.",
+    [P_TRACK] = "PRESETS HAS EACH WITH ITS OWN SOUND. HERE, ANY SOUND CAN HAVE ANY TRACK.",
+    [P_STRUM] = "HOW MANY STRINGS YOUR THUMB HAS. MORE GO HIGHER.", [P_SONG] = "READY ONES FOLLOW YOUR KEY. CHANGE A CHORD, AND THE SONG BECOMES YOURS.", [P_SNXT] = "WHAT BRINGS THE NEXT CHORD. A KEY OR THE PHONE CAN ALWAYS CHOOSE ONE.", [P_SORD] = "THE WAY THROUGH THE CHORDS. WANDERING MOSTLY GOES ON, SOMETIMES BACK.",
+    [P_CPL] = "WHICH OF THE EIGHT CHORDS YOU ARE CHANGING.", [P_CRT] = "THE NOTE THE CHORD STANDS ON. IT MOVES ALONG WITH KEY.", [P_CKD] = "FROM SCALE FITS THE SCALE YOU CHOSE. LEFT OUT SKIPS IT.", [P_CLN] = "HOW MANY TURNS IT LASTS: STRUMS, OR BARS.",
     [P_PUNCH] = "50% KEEPS LOUD SOUNDS EVEN. MORE LIFTS QUIET ONES. OFF IS AS PLAYED.", [P_CCHD] = "WHAT ONE KEY SINGS, FROM YOUR SCALE. TWO KEYS OR MORE SING THEMSELVES.",
     [P_CSPR] = "THE CHORD'S NOTES CLOSE TOGETHER, OR FAR APART.", [P_CHOLD] = "IT STAYS: LET GO OF THE KEYS, AND THE CHORD IS KEPT FOR YOUR HAND."};
 static const char *const SRC_SAY[SRC_N] = {"", "TURN YOUR WRIST, LEFT OR RIGHT.", "BRING THE PHONE NEAR THE FM-1. IT'S A ROUGH GUESS.", "YOUR THUMB, LEFT TO RIGHT ON THE PAD.", "YOUR THUMB, DOWN TO UP ON THE PAD.",
@@ -59,12 +65,12 @@ static const char *short_name(uint32_t p)
 static const char *always(uint32_t s)    /* what a movement does by a setting outside its row */
 {
     const int32_t by = set.mode == M_WAND ? P(P_VOLW) : P(P_VOLH);
-    return s == SRC_MAIN ? P(P_APAT) && P(P_AAIR) ? "ARP SPEED" : by_keys() ? 0 : "THE NOTES" : (!by_keys() || choir()) && ((s == SRC_KEYS && by == 2) || (set.mode == M_HAND && s == SRC_OPEN && by == 1)) ? "THE SOUND" : 0;
+    return s == SRC_MAIN ? arp_on() && P(P_AAIR) ? "ARP SPEED" : by_keys() ? 0 : "THE NOTES" : (!by_keys() || choir()) && ((s == SRC_KEYS && by == 2) || (set.mode == M_HAND && s == SRC_OPEN && by == 1)) ? "THE SOUND" : 0;
 }
-static const char *where_set(uint32_t s) { return s != SRC_MAIN ? "SEE ENV" : P(P_APAT) && P(P_AAIR) ? "ARP" : "HOME"; }
+static const char *where_set(uint32_t s) { return s != SRC_MAIN ? "SEE ENV" : arp_on() && P(P_AAIR) ? "ARP" : "HOME"; }
 static uint32_t dest_p(uint32_t d)
 {
-    static const uint8_t DP[D_N] = {NONE, NONE, P_BRIGHT, P_VOWEL, P_VDEPTH, NONE, P_ECHO, P_SPACE, P_SHIM, P_ASPD, P_ALEN, P_SIZE, P_WHISP, P_BUSY, P_TCHG, P_WILD};
+    static const uint8_t DP[D_N] = {NONE, NONE, P_BRIGHT, P_VOWEL, P_VDEPTH, NONE, P_ECHO, P_SPACE, P_SHIM, P_ASPD, P_ALEN, P_SIZE, P_WHISP, P_BUSY, P_TCHG, P_WILD, NONE};
     return DP[d];
 }
 static int moved_by(uint32_t p)          /* the first movement sent to p, or -1 */
@@ -82,6 +88,8 @@ static const char *dead(uint32_t s)      /* why movement s's job can't be heard 
         return "RELOAD THE PHONE'S PAGE";
     if (s == SRC_OPEN && P(P_M0 + 2u * s) == D_VOL && P(P_M0 + 2u * s + 1u) && fingers() && choir())
         return "YOUR FINGERS DO THAT";
+    if (P(P_M0 + 2u * s) == D_ENERGY && P(P_M0 + 2u * s + 1u) && !P(P_TRACK))
+        return "TURN ON A TRACK FIRST";
     const uint32_t p = dest_p((uint32_t)P(P_M0 + 2u * s));
     return p == NONE || p == P_VDEPTH || !P(P_M0 + 2u * s + 1u) ? 0 : idle(p);     /* (a movement's vibrato is its own) */
 }
@@ -443,6 +451,65 @@ static void picture(int32_t H)
         }
         break;
     }
+    case PG_TRACK: {                     /* its eight parts, as high as their energy; what plays now, and its chord */
+        static const char *const LN[4] = {"PAD", "BASS", "ARP", "TUNE"};
+        const uint32_t n_ = (uint32_t)P(P_TRACK);
+        if (!n_) {
+            mid(H / 2 - 24, &FONT_M, "OFF", C_GRAY), mid(H / 2 + 8, &FONT_B, "TURN KNOB 1, OR PRESETS PAST HARP RUN", C_WHITE);
+            break;
+        }
+        t[0] = 0;
+        if (tr.now) place_name(sg.root, turned(sg.mask, (12u - sg.root) % 12u), t);
+        mid(0, text_w(&FONT_M, t) <= 236 ? &FONT_M : &FONT_B, t, C_WHITE);
+        for (i = 0; i < 8; i++) {
+            const int32_t h = 4 + ARC[TRACK[n_ - 1u].arc][i] * (H - 52) / 100, x = 8 + i * 28;
+            const int me = tr.now && tr.sec == i;
+            cv_rect(x, H - 20 - h, 25, h, me ? C_AMB : C_LINE);
+            if (me && tr.bar >= tr.sec0)
+                cv_rect(x, H - 18, clamp((tr.bar - tr.sec0 + 1) * 25 / 8, 1, 25), 3, C_WHITE);
+        }
+        for (i = 0; i < 5; i++) {
+            const int on = i < 4 ? layer(i < 3 ? (uint32_t)i : (uint32_t)L_TUNE) && (i != 2 || arp_on()) : P(P_DRON) && ctl[ctl_i].drum.mask;
+            cv_text(8 + i * 46, H - 13, &FONT_XS, i < 4 ? LN[i] : "DRUMS", on ? C_WHITE : C_GRAY);
+        }
+        break;
+    }
+    case PG_STRUM: {                     /* the strings, shaking as they are struck; the chord */
+        const int32_t N_ = strings();
+        t[0] = 0;
+        if (!N_) {
+            mid(H / 2 - 24, &FONT_M, "OFF", C_GRAY), mid(H / 2 + 8, &FONT_B, set.mode == M_MINI ? "FOR WAND OR HAND" : "TURN KNOB 1", C_WHITE);
+            break;
+        }
+        if (song_on()) place_name(sg.root, turned(sg.mask, (12u - sg.root) % 12u), t); else chord_name(t);
+        mid(0, text_w(&FONT_M, t) <= 236 ? &FONT_M : &FONT_B, t, C_WHITE);
+        for (i = 0; i < N_; i++) {
+            const uint32_t ago = st_t[i] ? plat_ms() - st_t[i] : 9999u;
+            const int32_t x = 8 + (2 * i + 1) * 112 / N_, y = 28, h = H - 30;
+            if (ago < 260u)
+                cv_rect(x - 2, y, 5, h, C_WHITE);
+            else
+                cv_rect(x, y, 2, h, st_note[i] % 12u == (song_on() ? sg.root : chord_root % 12u) ? C_AMB : C_HI);
+        }
+        break;
+    }
+    case PG_SONG: case PG_CHORDS: {      /* the eight chords; the one now, and the one being changed */
+        for (i = 0; i < 8; i++) {
+            const place_t e = place_at((uint32_t)i);
+            const int32_t x = 4 + (i & 3) * 59, y = (i >> 2) * (H / 2), h = H / 2 - 3;
+            const int now_ = song_on() && sg.at == i, me = ui.page == PG_CHORDS && P(P_CPL) == i + 1;
+            const felucca_font_t *f = &FONT_B;
+            if (me) cv_rect(x - 2, y, 59, h + 2, C_AMB);
+            cv_rect(x, y + 2, 55, h - 2, now_ ? C_HI : C_LINE);
+            t[0] = 0;
+            if (e.kind) place_name(e.root, place_mask(&e), t); else cat(t, "-");
+            if (text_w(f, t) > 52) f = text_w(&FONT_XS, t) <= 52 ? &FONT_XS : &FONT_T;
+            cv_text(x + 28 - text_w(f, t) / 2, y + h / 2 - (f == &FONT_B ? 8 : 6), f, t, now_ ? C_BLACK : e.kind ? C_WHITE : C_GRAY);
+            for (int32_t j = 0; e.kind && j < e.len && e.len > 1; j++)       /* a dot a turn */
+                cv_rect(x + 3 + j * 6, y + h - 5, 4, 2, now_ ? C_BLACK : C_AMB);
+        }
+        break;
+    }
     case PG_CHOIR: {                     /* the chord, its notes, and the hand's breath */
         const float v = fm_clampf(ctl[ctl_i].level, 0.0f, 1.0f);
         t[0] = 0;
@@ -554,7 +621,7 @@ static void picture(int32_t H)
     }
     case PG_SHAKE: {                     /* sixteen steps as the dice have them: how loud, an octave up or down, a gap for a rest, split for a roll */
         const air_ctl_t *c = &ctl[ctl_i];
-        const uint32_t lane = P(P_SHWHAT) == 2 || !P(P_APAT) ? 3u : 0u, now_ = lane ? air_drum_step() & 15u : (air_arp_hits() - 1u) & 15u;
+        const uint32_t lane = P(P_SHWHAT) == 2 || !arp_on() ? 3u : 0u, now_ = lane ? air_drum_step() & 15u : (air_arp_hits() - 1u) & 15u;
         const int live_ = shakeable() && playing;
         for (i = 0; i < 16; i++) {
             const air_dice_t d = air_dice(c, (uint32_t)i, lane);
@@ -575,7 +642,7 @@ static void picture(int32_t H)
         static const char *const WHO[] = {"HAND", "ARPEGGIO", "KEYS"};
         const int32_t two = P(P_V2), to = P(P_V2TO), k_ = P(P_VOICE);
         for (i = 0; i < 3; i++) {
-            const int own = two && i == to && !(i == TWO_KEYS && choir()), dim = i == TWO_ARP ? !P(P_APAT) : i == TWO_KEYS ? choir() : 0;
+            const int own = two && i == to && !(i == TWO_KEYS && choir()), dim = i == TWO_ARP ? !P(P_APAT) && !strings() : i == TWO_KEYS ? choir() : 0;
             y = 2 + i * (H - 2) / 3;
             cv_text(8, y + 2, &FONT_XS, WHO[i], dim ? C_DIM : C_GRAY);
             x = 78;
@@ -663,7 +730,8 @@ static void help(void)                   /* what was just turned, or what the pa
 {
     const uint32_t now = plat_ms();
     char t[120];
-    const char *s = !by_keys() ? PAGE_SAY[ui.page]
+    const char *s = tr.now && (ui.page == PG_TRACK || ui.page == PG_HOME) ? set.mode == M_MINI ? "YOUR HAND SINGS OVER THE KEYS. WHITE KEYS PICK CHORDS." : set.mode == M_HAND ? TRACK[tr.now - 1u].hand : TRACK[tr.now - 1u].wand
+        : !by_keys() || (ui.page >= PG_STRUM && ui.page <= PG_CHORDS) ? PAGE_SAY[ui.page]
         : choir() && ui.page == PG_HOME ? "THE KEYS HOLD THE CHORD. YOUR HAND SINGS."
         : choir() && ui.page == PG_GLIDE ? "GLIDE IS HOW CHORDS MELT INTO EACH OTHER. YOUR SCALE SHAPES THEM."
         : choir() && ui.page != PG_ARP ? PAGE_SAY[ui.page]
@@ -776,6 +844,8 @@ static void draw_page(uint32_t part)     /* one strip a frame */
                 cell(x, 57, 50, "FROM", src_name(ui.src), 0, 0, 0, lit && ui.knob_p == NONE, 0, -1.0f, 0);
             } else if (ui.page == PG_CTL && i == 3u && two_way(ui.src)) {
                 cell(x, 57, 50, "LEFT DOES", same_way(ui.src) ? "THE SAME" : "OPPOSITE", 0, 0, 0, 0, same_forced(ui.src), -1.0f, 0);
+            } else if (ui.page == PG_TRACK && i == 1u) {
+                cell(x, 57, 50, "PART", part_name(), 0, 0, 0, lit && ui.knob_p == NONE, !tr.now, -1.0f, 0);
             } else if (ui.page == PG_PAT && i == 0u) {
                 cell(x, 57, 50, "DRUM", DRUM_NAME[ui.drum], 0, 0, 0, lit && ui.knob_p == NONE, !P(P_DRON), -1.0f, 0);
             } else if ((p = knob(i)) == NONE) {

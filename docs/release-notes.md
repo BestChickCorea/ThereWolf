@@ -1,5 +1,17 @@
 An air theremin for the M-VAVE FM-1. Still very new.
 
+### New in 0.10.0: TRACKS that write themselves, STRUM, and songs
+
+- **TRACKS:** turn PRESETS past HARP RUN. Eight pieces that write themselves, each ready to play: its sound, chords, bass, drums and a small tune, with your movements already given their jobs. **MOONLIT LAKE** drifts, **PACK HUNT** drives, **NIGHT TRAIN** rolls on a tune that rewrites itself, **GLASS RAIN** is strings for your thumb, **DEEP DEN** is slow and full of echo, **FACE DANCE** plays every part with your own scanned face, **SNOWED IN** is soft and swinging, **HOWL AT DAWN** climbs.
+- **You play the solo, and lead.** Roll right for more energy and more layers come in; roll left and they thin out. In HAND, the fingers you hold up let them in (FINGERS: LAYERS), and a pinch freezes it. When you play, the track's tune makes room.
+- **Shake, and it is written anew:** other chords, another tune, from the next bar. The same throw is the same piece again.
+- Every piece goes through eight parts, from its opening to its top and home, and then writes itself afresh. HOME, six times: TRACK, any track under any sound, and knob 2 goes to another part.
+- **STRUM** (EDIT, three times): 5 to 16 strings on the phone for your thumb, or in the air for a hand sliding sideways. The new sound **HARP RUN** starts with it. Reload the phone's page for this.
+- **SONGS:** 17 ready ones that follow your key, and four of your own with up to eight chords, for the strings, the choir, the arpeggio and the tracks. The next chord comes with each strum, on the beat, or with a fist; the white keys and the phone pick one. They can go round, back and forth, or wander.
+- **Shaking can be switched off:** SEQ, three times, knob 3: SHAKES, NOTHING. It also takes a firmer shake now.
+- **ENERGY** is a new job in the mod matrix.
+- Build 31 has been installed on one FM-1 and answers over USB. What is new here has been tested on a computer only: the full check on an FM-1 was last done on 0.9.0.
+
 ### New in 0.9.0: SCAN, a face becomes the sound
 
 - **Scan a face:** with PAINT open, press it on your phone. Four lines across the face, at the forehead, eyes, nose and mouth, become the four drawn tones. Press Keep this when you like them. A picture, a drawing or anything the camera sees works too.
@@ -131,7 +143,7 @@ WAND and HAND need https://bestchickcorea.github.io/ThereWolf/phone/ open in Chr
 
 ### Tested on an FM-1
 
-One FM-1, with an Android phone, on a USB cable:
+This was done with 0.9.0, build 29, on one FM-1 with an Android phone, on a USB cable. It has not been repeated for 0.10.0:
 
 - 992 checks run over USB, all passed: every button and knob on every page in WAND, HAND and MINI, a made-up phone and hand sent to every job in the mod matrix, CHOIR in every voice, two sounds at once, PAINT, a live face, the page of controls, fingers and pinches, the drums, SHAKE, and MIDI OUT: 67 notes reached the computer.
 - The engine takes 11 to 28 % of the chip with the built-in sounds, and at most 76 % (SWARM) with four keys, a full arpeggio, the drums at their busiest and every effect. A face choir with all of that takes 63 %, and 88 % with SWARM along as a second sound: if it crackles, turn that off first.
@@ -140,9 +152,9 @@ One FM-1, with an Android phone, on a USB cable:
 - The page of controls, in Chrome on a Mac over USB: it connects, a change is on the FM-1 at once, and Undo takes it back.
 - SLIDE played by hand, with SEL and FX used from it. It was built from readings of that FM-1: what each row of keys feels of a finger, in `docs/MEASUREMENTS.md`, which is new and open to yours.
 
-This release is build 29 (GLO shows it), the one tested. In the simulator, 8,559 comparisons of the sound found no lit control that does nothing, and no dim one that does something.
+This release is build 31 (GLO shows it). In the simulator, all its tests pass, among them 1,161 checks over a simulated USB cable. For 0.9.0, 8,559 comparisons of the sound found no lit control that does nothing, and no dim one that does something.
 
-Not tried yet: MIDI OUT with a synth made for MPE, and, on an FM-1, MINI's hover on battery since 0.2.2.
+Not tried yet: 0.10.0's tracks, STRUM, songs and the switch for shaking, played on an FM-1 with a phone; MIDI OUT with a synth made for MPE, and, on an FM-1, MINI's hover on battery since 0.2.2.
 
 ### Known limits
 
@@ -155,7 +167,7 @@ Not tried yet: MIDI OUT with a synth made for MPE, and, on an FM-1, MINI's hover
 
 ### Files
 
-- `therewolf-0.9.0.fwsc`: the firmware, for the installer page or M-Flasher.
+- `therewolf-0.10.0.fwsc`: the firmware, for the installer page or M-Flasher.
 - `ThereWolf.Installer.html`: the installer page with the firmware inside. It opens from disk in Chrome or Edge.
 - `licences.zip`, `compiler.txt`, `firmware.json`, `SHA256SUMS`: the licences, what built it, what firmware hubs read, and each file's hash.
 

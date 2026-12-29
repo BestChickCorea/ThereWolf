@@ -27,6 +27,12 @@ tone, whichever is on the page; CC 112 0 it is over. Each tone is heard as it co
 LIVE, where CC 103 is 3: CC 113 1 begins it, and the FM-1 keeps a copy of its four tones. Then CC 112 and `A0` as above, on and on, only the points that have moved, in
 any order. It sounds with no hand there, and leaves MORPH alone. CC 113 2: what is there now is kept. CC 113 0, or the link lost: the copy comes back.
 
+# STRUM and songs (from 0.10.0)
+
+The FM-1 to the phone, channel 16: CC 114 how many strings, + 64 when there is a song to choose chords from (0: no strings, the thumb has its pad again); CC 116 a chord's number
+(1 to 8; 0 what the strings are, without a song), CC 117 its root (0 to 11, C is 0), CC 118 its kind (`KIND_SHORT` in `app/params.inc`; 0 an empty place); CC 115 the chord that is on now.
+From the phone, channel 1: CC 116 1 "I know STRUM", CC 115 1 a stroke begins, then `A1` string velocity for each string it crosses; CC 114 1 to 8 chooses a chord, 127 the next.
+
 # READ THE FM-1 (from 0.8.2)
 
 The phone, channel 1: CC 111 1 it wants the screen's words from now on, 2 all of this page now, 0 no more. The FM-1, channel 16, only while asked: `EE` a b, two letters
@@ -52,7 +58,7 @@ From 0.8.3 (22), source 6 (TWO ROWS): while it captures, rows PA7 and PA8 both l
 
 Frames `F0 7D 54 57 <cmd> … F7`, answered by the same with cmd + 40 (hex). `app/remote.inc` has them all; `tools/therewolf-mcp/check.mjs` uses them. `10 1` starts a test: the
 settings are copied. `10 0`, or 5 s of silence, puts them back. In a test: `13` sets a value, `15` holds buttons, `16` turns a knob, `17` holds keys, `18` is a made-up phone's
-pose (the real one is not listened to). SAVE does nothing. Any time: `11` the state, `12` every value, `14` one parameter, `19` the screen, `1C` a movement, `1D 1` lets MIDI OUT speak in a test, and counts its messages, `1E` draws.
+pose (the real one is not listened to). SAVE does nothing. Any time: `11` the state, `12` every value, `14` one parameter, `19` the screen, `1C` a movement, `1D 1` lets MIDI OUT speak in a test, and counts its messages, `1E` draws, and from build 30 strums: pairs `7C` string plucks one, `7B 0` a stroke begins, `7B n` chooses chord n. `5B`, the live values, ends from build 30 with the chord's number, how many strings were plucked (7 bits), how many there are, the lowest one's note; then the track's part (0 none), its energy (0 to 100), its layers (1 pad, 2 bass, 4 arpeggio, 8 tune) and how often it has gone round.
 
 **A page of controls** (`1F op …`, from 0.9.0 build 29; `web/controls.js`): any time but during a test, and for good, as the knobs do it. Answered `5F op ok …`, ok 0 while a test runs.
 `0 p v v` sets a value (v + 8192, low 7 bits first), `1 n` a built-in sound, `2 m` WAND, HAND or MINI, `3 0/1` the sound off or on, `4` SAVE, `5 s 0/1` whether a movement's left does the same as its
