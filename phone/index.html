@@ -33,6 +33,12 @@ dt{color:#e0c2ae}dd{margin:0}
 #paint{position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:2}
 #cam #paint{transform:none;object-fit:fill}
 #cam.paints #big,#cam.paints #shape{display:none}
+#strum{flex:1;min-height:240px;display:flex;flex-direction:column;gap:10px;touch-action:none}
+#strum canvas{flex:1;min-height:150px;width:100%;height:0;border:2px solid #d9a441;border-radius:18px;background:#2a0915;touch-action:none}
+.chords{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.chords button{min-height:58px;padding:4px;font-size:clamp(17px,5.4vw,24px);font-weight:700;background:#4a1528;color:#f8ead0;border:2px solid #8a4a60;border-radius:14px;touch-action:none}
+.chords button[aria-pressed=true]{background:#d9a441;color:#3a0d1e;border-color:#d9a441}
+.chords button:disabled{opacity:.35}
 #told{font-size:clamp(30px,10vw,54px);line-height:1.12;font-weight:700;color:#ffcf6b;overflow-wrap:break-word;min-height:1.2em;margin:10px 0}
 #told.long{font-size:clamp(22px,6.4vw,32px);font-weight:600}
 #big{position:absolute;left:14px;top:8px;font-size:44px;font-weight:700;text-shadow:0 0 8px #000,0 0 3px #000;font-variant-numeric:tabular-nums}
@@ -50,6 +56,7 @@ h1{font-size:34px!important}</style>
 <button id="go">Connect</button>
 <div id="paintBox" hidden></div><canvas id="paint" aria-label="Draw the wave here, from left to right" hidden></canvas>
 <div id="pad">Thumb pad</div>
+<div id="strum" hidden></div>
 <div id="cam" hidden><video id="vid" playsinline muted></video><canvas id="ink"></canvas><div id="big" aria-live="off">–</div><div id="shape" aria-live="off"></div><div id="kept" role="status" hidden></div></div>
 <div class="ends" id="ends" hidden><button id="low">Lowest note here</button><button id="high">Highest note here</button></div>
 <div class="ends" id="scanBox" hidden><button id="scan">Scan a face</button></div>
@@ -198,6 +205,78 @@ const PAINT = (() => {
 })();
 if (typeof module !== 'undefined') module.exports = PAINT;
 
+/* SPDX-License-Identifier: MPL-2.0
+ * STRUM: strings under a finger or a mouse, low on the left to high on the right, and over them the song's chords to choose from. One set of code
+ * for the phone's page and the emulator (tools/make_pages.py puts it in them). What it says to the FM-1: docs/PROTOCOL.md */
+'use strict';
+const STRUM = (() => {
+  const NOTE = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+  const KIND = ['', '', '', 'm', '7', 'maj7', 'm7', 'add9', 'm add9', '9', 'maj9', 'm9', '6', 'm6', 'sus2', 'sus4', '7sus4', 'dim', 'm7♭5', 'dim7', 'aug', '5', ' *'];
+  const name = (root, kind) => (kind ? NOTE[root % 12] + (KIND[kind] ?? '') : '');
+  /* where a finger goes from u to v, both 0..1 across: the strings it crosses, in turn */
+  const crossed = (u, v, n) => { const o = [], at = i => (i + 0.5) / n; if (v > u) { for (let i = 0; i < n; i++) if (at(i) > u && at(i) <= v) o.push(i); } else for (let i = n - 1; i >= 0; i--) if (at(i) < u && at(i) >= v) o.push(i); return o; };
+  /* pluck(string, how hard 1..127), stroke(): a strum begins, chord(1..8, 127 the next), thumb({x, y} 0..1, or null) */
+  function pad(box, { pluck = () => {}, stroke = () => {}, chord = () => {}, thumb = () => {} } = {}) {
+    const cv = document.createElement('canvas'), row = document.createElement('div'), g = cv.getContext('2d'), hit = new Float64Array(16).fill(-1e9), fingers = new Map(), chords = Array.from({ length: 9 }, () => [0, 0]);
+    let n = 0, song = false, now = 0, going = 0;
+    cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'The strings: draw a finger across them'); row.className = 'chords'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'The song’s chords');
+    const press = (b, f) => { b.type = 'button'; b.addEventListener('pointerdown', e => { e.preventDefault(); f(); }); b.addEventListener('click', e => { if (!e.detail) f(); }); b.addEventListener('contextmenu', e => e.preventDefault()); return b; };   /* (at once, not when let go; a click with no pointer is a keyboard's) */
+    const buttons = Array.from({ length: 8 }, (_, i) => press(document.createElement('button'), () => chord(i + 1)));
+    row.append(...buttons); box.replaceChildren(row, cv);
+    function draw() {
+      const W = cv.width, H = cv.height, t = performance.now(), u = Math.max(1, W / 360); let live = false;
+      g.clearRect(0, 0, W, H);
+      const label = song ? '' : name(...chords[0]);
+      if (label) { g.fillStyle = 'rgba(255,207,107,.28)'; g.font = `700 ${Math.round(Math.min(H * 0.5, W * 0.3))}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, W / 2, H / 2); }
+      for (let i = 0; i < n; i++) {
+        const x = (i + 0.5) / n * W, age = (t - hit[i]) / 1000, a = age < 0.7 ? Math.exp(-age * 5) : 0, sway = a * W / n * 0.3 * Math.sin(age * 90);
+        live ||= a > 0; g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + sway * 2, H / 2, x, H);
+        g.strokeStyle = a > 0.05 ? '#fff' : i % 3 ? '#d9a441' : '#ffcf6b'; g.lineWidth = (3.4 - 2 * i / n + 3 * a) * u; g.stroke();
+      }
+      going = live ? requestAnimationFrame(draw) : 0;
+    }
+    const again = () => { if (!going) going = requestAnimationFrame(draw); };
+    function fit() { const r = cv.getBoundingClientRect(), k = Math.min(2, globalThis.devicePixelRatio || 1); if (!r.width) return; cv.width = Math.round(r.width * k); cv.height = Math.round(r.height * k); draw(); }
+    const play = (i, v) => { hit[i] = performance.now(); pluck(i, Math.max(1, Math.min(127, Math.round(v)))); again(); };
+    const where = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+    const tell = f => thumb(f ? { x: Math.max(0, Math.min(1, f.u)), y: Math.max(0, Math.min(1, 1 - f.y)) } : null);
+    cv.addEventListener('pointerdown', e => {
+      if (!n) return;
+      e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) { /* a made-up pointer */ }
+      const [u, y] = where(e), i = Math.max(0, Math.min(n - 1, Math.floor(u * n))), f = { u, y, t: e.timeStamp, v: 0, dir: 0, run: 1, last: i };
+      fingers.set(e.pointerId, f); stroke(); play(i, 80); tell(f);
+    });
+    cv.addEventListener('pointermove', e => {
+      const f = fingers.get(e.pointerId); if (!f) return;
+      for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) {
+        const [u, y] = where(q), dt = Math.max(1, q.timeStamp - f.t) / 1000; f.v += ((Math.abs(u - f.u) / dt) - f.v) * Math.min(1, dt / 0.02);
+        for (const i of crossed(f.u, u, n)) {
+          if (i === f.last) continue;                   /* (the one touched first, or a tremble on one string) */
+          const d = Math.sign(i - f.last);
+          if (f.dir && d !== f.dir) { if (f.run >= 3) stroke(); f.run = 0; }      /* back again, after a real strum: a new one */
+          f.dir = d; f.run++; f.last = i; play(i, 45 + 82 * Math.min(1, f.v / 3));
+        }
+        f.u = u; f.y = y; f.t = q.timeStamp;
+      }
+      tell(f);
+    });
+    for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { fingers.delete(e.pointerId); if (!fingers.size) tell(null); });
+    cv.addEventListener('contextmenu', e => e.preventDefault());
+    function names() { buttons.forEach((b, i) => { const t = name(...chords[i + 1]); b.textContent = t || '·'; b.disabled = !t; b.setAttribute('aria-pressed', String(now === i + 1)); b.setAttribute('aria-label', t ? `Chord ${i + 1}: ${t}` : `Chord ${i + 1}: left out`); }); }
+    names();
+    return {
+      name, fit, draw,
+      get n() { return n; },
+      strings(k) { const s = !!(k & 64); k &= 63; if (k === n && s === song) return; if (!k) { fingers.clear(); tell(null); } n = Math.min(16, k); song = s; row.hidden = !s; names(); again(); },
+      chord(i, root, kind) { const c = chords[i]; if (!c || (c[0] === root && c[1] === kind)) return; chords[i] = [root, kind]; if (i) names(); else again(); },
+      at(i) { if (i !== now) { now = i; names(); } },
+      all(down = true) { stroke(); for (let k = 0; k < n; k++) setTimeout(() => play(down ? k : n - 1 - k, 90), k * 28); },
+    };
+  }
+  return { pad, crossed, name };
+})();
+if (typeof module !== 'undefined') module.exports = STRUM;
+
 'use strict';
 /* The phone's half of the wand: each reading of its motion, about 60 a second, as Bluetooth MIDI pitch bends (14 bits), written straight to the FM-1.
  * Channel 1 tilt, 2 roll, 3 shake, 4 the pose's number (last: it closes a pose), 5 the last round trip, 6 and 7 the thumb,
@@ -343,10 +422,19 @@ function found(res) {
  * Points go out as A0, a stroke's ends as CC 108 */
 let ended = false, airPen = false, inkAt = 0;
 const paint = typeof PAINT === 'undefined' ? null : PAINT.pad($('paint'), { begin: () => { ended = false; ask.push([0xB0, 108, 1]); tick(20); }, end: () => { ended = true; tick(15); pose(); }, points: () => pose() });
+/* STRUM (web/strum.js): the FM-1 says how many strings there are (CC 114, + 64 with a song's chords), which chord is on (115) and what each is
+ * (116 its number, 117 its root, 118 its kind). A string crossed goes out as A1, a strum's beginning as CC 115 before it, a chord chosen as CC 114 */
+let plucks = [], said = [0, 0];
+const strum = typeof STRUM === 'undefined' ? null : STRUM.pad($('strum'), {
+  pluck: (i, v) => { plucks.push([0xA1, i, v]); tick(6); pose(); }, stroke: () => { plucks.push([0xB0, 115, 1]); }, chord: i => { plucks.push([0xB0, 114, i]); tick(15); pose(); },
+  thumb: p => { thumb = p && { x: u14(p.x * 16383), y: u14(p.y * 16383) }; pose(); },
+});
+const strums = () => !!strum?.n && mode !== 'hand';
+function strumShow(v) { const was = strum.n; strum.strings(v); paintFit(); if (!was && strum.n) say(mode === 'hand' ? 'Slide your hand from side to side: it goes over the strings.' : 'Draw your thumb over the strings. Fast is louder.'); }
 function paintFit() {
   if (!paint) return;
   const cv = $('paint'), on = paint.place > 0, h = mode === 'hand';
-  cv.hidden = !on; $('paintBox').hidden = !on || h; $('pad').hidden = h || on; $('airPen').hidden = !on || !h; $('scanBox').hidden = !on || paint.place > 4 || fw < 2; $('hint').hidden = on || !fw;
+  cv.hidden = !on; $('paintBox').hidden = !on || h; $('pad').hidden = h || on || strums(); $('strum').hidden = h || on || !strums(); strum?.fit(); $('airPen').hidden = !on || !h; $('scanBox').hidden = !on || paint.place > 4 || fw < 2; $('hint').hidden = on || !fw;
   $('cam').classList.toggle('paints', on);
   if (!on) return;
   $(h ? 'cam' : 'paintBox').append(cv);
@@ -412,7 +500,7 @@ async function choose(m) {
   ask.push([0xB0, 102, m === 'hand' ? 1 : 0]);
   mode = m; faceDown = m === 'hand'; tilt = null; roll = shake = 0; thumb = null;
   for (const k of ['wand', 'hand']) $('m-' + k).setAttribute('aria-pressed', String(k === m));
-  $('pad').hidden = m === 'hand'; $('cam').hidden = $('ends').hidden = m !== 'hand';
+  $('pad').hidden = m === 'hand' || strums(); $('cam').hidden = $('ends').hidden = m !== 'hand';
   $('l1').textContent = m === 'hand' ? 'Height' : 'Tilt'; $('l2').textContent = m === 'hand' ? 'Hand open' : 'Roll';
   paintFit();
   if (m === 'wand') { handOff(); say(chr ? 'Linked. Tilt the phone.' : 'Press Connect and choose the one named FM-1.'); return; }
@@ -438,6 +526,7 @@ async function pose() {
   busy = true; again = false; poseAt = performance.now();
   try {
     const s = seq = (seq + 1) & 16383;
+    if (plucks.length) await chr.writeValueWithoutResponse(packet(plucks.splice(0, 4)));          // (first: they are what is heard)
     const extra = ask.splice(0, 2);
     if (faceDown !== faceSent) { extra.push([0xB0, 64, faceDown ? 127 : 0]); faceSent = faceDown; }
     const th = thumb ? `${thumb.x},${thumb.y}` : '';
@@ -454,6 +543,7 @@ async function pose() {
     await chr.writeValueWithoutResponse(packet(fw && mode !== 'wand' ? [bend(0, u14(cm * 100)), bend(1, u14(open * 16383)), bend(2, u14(side * 16383)), bend(3, s)]
       : [bend(0, u14(((tilt ?? 0) + 90) / 180 * 16383)), bend(1, u14((roll + 180) / 360 * 16383)), bend(2, u14(shake * 100)), bend(3, s)]));
     sent++;
+    while (plucks.length) await chr.writeValueWithoutResponse(packet(plucks.splice(0, 4)));     // (the strings: all of them, now)
     for (let k = 0; k < 3 && paint?.left; k++) await chr.writeValueWithoutResponse(packet(paint.take(4).map(([i, v]) => [0xA0, i, v])));
     for (let k = 0; k < 3 && tones.length && !paint.left; k++) { await chr.writeValueWithoutResponse(packet(tones[0])); tones.shift(); }
     /* (as many as fit in about 30 ms: then a pose again, and the face as it is by then) */
@@ -461,7 +551,7 @@ async function pose() {
     if (paint?.left || tones.length || live?.left) again = true; else if (ended) { ended = false; await chr.writeValueWithoutResponse(packet([[0xB0, 108, 0]])); }
   } catch (_) { skipped++; live?.lost(); }
   busy = false;
-  if (again) { skipped++; pose(); }
+  if (again || plucks.length) { skipped++; pose(); }
 }
 /* nothing new for a while (a slow camera, a phone with no motion): the last is said again, so that the FM-1 knows we are here */
 const beat = () => { if (performance.now() - poseAt >= 100) pose(); };
@@ -476,12 +566,16 @@ function heard(e) {
     if (st === 0xEE && i + 1 < d.length) told(d[i], d[i + 1]);
     if (st === 0xAF && i + 1 < d.length && paint) { paint.set(d[i], d[i + 1]); if (!inkAt) inkAt = setTimeout(() => { inkAt = 0; paint.draw(); }, 60); }
     if (st === 0xBF && i + 1 < d.length) {              // (the FM-1: 103 it is 0.1 or later, 102 its SEL switched)
-      if (d[i] === 103 && !fw) { fw = d[i + 1]; paintFit(); ask.push([0xB0, 102, mode === 'hand' ? 1 : 0]); if (read) reads(1); }
+      if (d[i] === 103 && !fw) { fw = d[i + 1]; paintFit(); ask.push([0xB0, 102, mode === 'hand' ? 1 : 0]); if (strum) ask.push([0xB0, 116, 1]); if (read) reads(1); }
       if (d[i] === 102) choose(d[i + 1] ? 'hand' : 'wand');
       if (d[i] === 105) uses = d[i + 1];               /* (105: whether shapes count, 1 fingers, 2 a pinch; 106: a new note, 2 the key's own) */
       if (d[i] === 107) kept(d[i + 1]);
       if (d[i] === 109) paintShow(d[i + 1]);
       if (d[i] === 110) { airPen = d[i + 1] > 0 && mode === 'hand'; if (!airPen && mode === 'hand') paint?.up(true); }
+      if (d[i] === 114 && strum) strumShow(d[i + 1]);
+      if (d[i] === 115) strum?.at(d[i + 1]);
+      if (d[i] === 116 || d[i] === 117) said[d[i] - 116] = d[i + 1];
+      if (d[i] === 118) strum?.chord(said[0], said[1], d[i + 1]);
       if (d[i] === 106) tick(d[i + 1] === 2 ? [12, 30, 12] : 10);
     }
     i += 2;
@@ -489,7 +583,7 @@ function heard(e) {
 }
 async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch (_) { /* not allowed: it may dim */ } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && chr) keepAwake(); });
-function gone() { chr = null; fw = uses = 0; tones = []; live = null; kept(0); paintShow(0); paintFit(); clearInterval(timer); $('go').textContent = 'Connect'; say('The FM-1 let go. Press Connect to link again.'); wake?.release?.(); }
+function gone() { chr = null; fw = uses = 0; tones = []; live = null; kept(0); paintShow(0); plucks = []; strum?.strings(0); paintFit(); clearInterval(timer); $('go').textContent = 'Connect'; say('The FM-1 let go. Press Connect to link again.'); wake?.release?.(); }
 $('go').onclick = async () => {
   if (chr) { dev.gatt.disconnect(); return; }
   if (!navigator.bluetooth) return say('This browser has no Web Bluetooth. Use Chrome on Android.');
