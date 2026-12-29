@@ -89,7 +89,11 @@ def main():
         html = one(html, page, mark, val)
     built = datetime.datetime.now(datetime.timezone.utc).strftime("%-d %b %Y, %H:%M UTC")
     box = (f'<div class="fwbox" role="note" aria-label="The firmware in this page"><p class="fwname">{NAME} {version}</p>'
-           f'<p>An air theremin, played with an Android phone as a wand, a bare hand over its camera, or a hand close over the keys. New in 0.3: an arpeggiator that follows your hand, in your scale, with a clock from outside, tap tempo and rhythms; clearer screens, and large print when you want it. New in 0.4: CHOIR, where the keys hold a chord and your hand sings it. New in 0.5: drums, a tune that rewrites itself, and playing with your fingers. New in 0.7: SHAKE, which throws in rolls and surprises, and MIDI out over USB, to play your computer. New in 0.8: PAINT, to draw your own sound, two sounds at once, and nine new voices. New in 0.8.3: SLIDE, a finger drawn along the keys. New in 0.9: SCAN, where a face becomes the sound, and can play it live. It has been tested on one FM-1. This version starts with its own settings, not the ones you saved before.</p>'
+           f'<p>An air theremin. Play it with an Android phone as a wand, a bare hand over the phone’s camera, or a hand close over the keys.</p>'
+           f'<p><b>New in 0.11:</b> twelve genres, from ambient to funk, that write their own songs while you play the lead; shake for another one. And a clearer page layout, where each button asks one thing.</p>'
+           f'<p><b>Also in it:</b> tracks that write themselves, strumming and songs, a choir, arpeggios, drums, two sounds at once, sounds you draw or scan from a face, large print, and MIDI out over USB.</p>'
+           f'<p><b>Before you update:</b> press SAVE on the FM-1. Your drawn waves, your own songs and what makes it easier to read and play are kept. The other settings start fresh.</p>'
+           f'<p>It has been tested on one FM-1.</p>'
            f'<p class="small">Built {built}. Identity {product}, {len(raw):,} bytes, SHA-256 <code>{hashlib.sha256(raw).hexdigest()[:16]}</code>…</p></div>')
     html = one(html, page, f"<h1>Install {NAME}</h1>", f"<h1>Install {NAME}</h1>\n  {box}")
     html = one(html, page, "</style>", """  .fwbox { border: 2px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin: 0 0 20px; }

@@ -26,7 +26,6 @@ An air theremin for the M-VAVE FM-1. Still very new.
 - **SONGS:** 17 ready ones that follow your key, and four of your own with up to eight chords, for the strings, the choir, the arpeggio and the tracks. The next chord comes with each strum, on the beat, or with a fist; the white keys and the phone pick one. They can go round, back and forth, or wander.
 - **Shaking can be switched off:** SEQ until it says SHAKE, knob 3: SHAKES, NOTHING. It also takes a firmer shake now.
 - **ENERGY** is a new job in the mod matrix.
-- Build 31 has been installed on one FM-1 and answers over USB. What is new here has been tested on a computer only: the full check on an FM-1 was last done on 0.9.0.
 
 ### New in 0.9.0: SCAN, a face becomes the sound
 
@@ -159,18 +158,21 @@ WAND and HAND need https://bestchickcorea.github.io/ThereWolf/phone/ open in Chr
 
 ### Tested on an FM-1
 
-This was done with 0.9.0, build 29, on one FM-1 with an Android phone, on a USB cable. It has not been repeated for 0.10.0:
+With 0.11.0, build 34, on one FM-1 on a USB cable, without a phone:
 
-- 992 checks run over USB, all passed: every button and knob on every page in WAND, HAND and MINI, a made-up phone and hand sent to every job in the mod matrix, CHOIR in every voice, two sounds at once, PAINT, a live face, the page of controls, fingers and pinches, the drums, SHAKE, and MIDI OUT: 67 notes reached the computer.
-- The engine takes 11 to 28 % of the chip with the built-in sounds, and at most 76 % (SWARM) with four keys, a full arpeggio, the drums at their busiest and every effect. A face choir with all of that takes 63 %, and 88 % with SWARM along as a second sound: if it crackles, turn that off first.
+- 1,227 checks run over USB, all passed: every button and knob on every page in WAND, HAND and MINI, a made-up phone and hand sent to every job in the mod matrix, CHOIR in every voice, two sounds at once, PAINT, a live face, the page of controls, fingers and pinches, the drums, SHAKE, STRUM, songs, the eight tracks, three songs of every genre, and MIDI OUT: 66 notes reached the computer.
+- The engine takes 11 to 54 % of the chip with the built-in sounds and tracks as they start, up to 72 % with every layer of a track in, and at most 77 % (SWARM) with four keys, a full arpeggio, the drums at their busiest and every effect. The hardest are sixteen strings of SWARM with everything on, 89 %, and a face choir with SWARM along as a second sound, 87 %: if it crackles, turn the second sound off first.
+
+By hand, with 0.9.0 and an Android phone:
+
 - Scan a face and LIVE, with a real face on an Android phone: the sound keeps up with the mouth, and does not tremble.
 - MIDI with a music program, Caustic 3: MIDI OUT plays it, set to ONE CHANNEL or to MPE, and its clock sets ThereWolf's tempo.
 - The page of controls, in Chrome on a Mac over USB: it connects, a change is on the FM-1 at once, and Undo takes it back.
 - SLIDE played by hand, with SEL and FX used from it. It was built from readings of that FM-1: what each row of keys feels of a finger, in `docs/MEASUREMENTS.md`, which is new and open to yours.
 
-This release is build 31 (GLO shows it). In the simulator, all its tests pass, among them 1,161 checks over a simulated USB cable. For 0.9.0, 8,559 comparisons of the sound found no lit control that does nothing, and no dim one that does something.
+This release is build 34 (GLO shows it). In the simulator, all its tests pass, among them 1,221 checks over a simulated USB cable. For 0.9.0, 8,559 comparisons of the sound found no lit control that does nothing, and no dim one that does something.
 
-Not tried yet: 0.10.0's tracks, STRUM, songs and the switch for shaking, played on an FM-1 with a phone; MIDI OUT with a synth made for MPE, and, on an FM-1, MINI's hover on battery since 0.2.2.
+Checked over USB, but with no report yet of playing them by hand with a phone: STRUM, songs, tracks and genres. Not tried yet: MIDI OUT with a synth made for MPE, and, on an FM-1, MINI's hover on battery since 0.2.2.
 
 ### Known limits
 
@@ -183,7 +185,7 @@ Not tried yet: 0.10.0's tracks, STRUM, songs and the switch for shaking, played 
 
 ### Files
 
-- `therewolf-0.10.0.fwsc`: the firmware, for the installer page or M-Flasher.
+- `therewolf-0.11.0.fwsc`: the firmware, for the installer page or M-Flasher.
 - `ThereWolf.Installer.html`: the installer page with the firmware inside. It opens from disk in Chrome or Edge.
 - `licences.zip`, `compiler.txt`, `firmware.json`, `SHA256SUMS`: the licences, what built it, what firmware hubs read, and each file's hash.
 
