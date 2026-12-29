@@ -51,6 +51,7 @@ typedef struct {
     } arp;
     struct {                             /* the drums, on sixteenths: kick, snare, hat, tuned */
         int32_t on, kit, hits[4], steps[4], turn[4];
+        uint32_t pat[4];                 /* a genre's groove, a bit a step, in place of hits spread evenly; 0: none */
         uint32_t mask;                   /* a bit a drum: let in */
         float level, duck, send, swing, key, step_s;     /* duck: how far the rest dips under the kick; send: into the space; key: the tuned one's note; step_s: a sixteenth */
     } drum;
@@ -64,6 +65,7 @@ typedef struct {
     float pluck;                         /* how loud they are now, 0..1 */
     struct {                             /* a track's layers (app/track.inc): the keys' voices are its bass (the first) and its pad, and the arpeggio plays with no hand there */
         int32_t on, pad, bass, arpv, tune;       /* whose voice each has, + 1; 0 the sound's own */
+        int32_t chop;                    /* a genre's: 2, its bass lets go sooner; + 1, its pad is struck, short, rather than swelling */
         float arp, part[AIR_KEYS];       /* how loud, 0..1 */
     } bed;
     uint32_t held[AIR_KEYS];             /* a key voice: its MIDI note | 0x100 while held | 0x200 in the choir's chord, let in or not */

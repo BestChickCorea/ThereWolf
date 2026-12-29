@@ -4,7 +4,9 @@
 import { frame } from './protocol.mjs';
 const B = { FX: 0, SEL: 1, ENV: 2, LFO: 3, EDIT: 4, GLO: 5, HOME: 6, SAVE: 7, ARP: 8, SEQ: 9, PLAY: 10, REC: 11, DOWN: 12, UP: 13 }, E = { SELECT: 0, ALGORITHM: 1, PRESETS: 2, K1: 3 };
 const PAGES = ['PLAY', 'SOUND', 'TWO SOUNDS', 'CHOIR', 'PAINT', 'GLIDE', 'REACH', 'FADE', 'FINGERS', 'VIBRATO', 'MOD MATRIX', 'WOBBLE', 'ECHO + SPACE', 'DRIVE + PUNCH', 'ARPEGGIO', 'ARP FEEL', 'ARP MIX', 'TURING', 'DRUMS', 'DRUM PATTERN', 'SHAKE', 'TIME', 'PHONE + SCREEN', 'MIDI OUT', 'STRUM', 'SONG', 'SONG CHORDS', 'TRACK'];
-const OF = { HOME: [0, 1, 2, 3, 4, 27], EDIT: [5, 6, 24, 25, 26], ENV: [7, 8], LFO: [9, 10, 11], FX: [12, 13], ARP: [14, 15, 16, 17, 21], SEQ: [18, 19, 20, 21], GLO: [22, 23] };   // (the pages of each button, in turn; TIME is of two)
+const OF31 = { HOME: [0, 1, 2, 3, 4, 27], EDIT: [5, 6, 24, 25, 26], ENV: [7, 8], LFO: [9, 10, 11], FX: [12, 13], ARP: [14, 15, 16, 17, 21], SEQ: [18, 19, 20, 21], GLO: [22, 23] };   // (the pages of each button, in turn; TIME is of two)
+// from build 32 on: each button asks one thing, and a page is there when it can do something (last of its button's)
+const OF32 = { HOME: [0, 6, 24, 8, 3], EDIT: [1, 2, 4], ENV: [7, 5], LFO: [9, 10, 11], FX: [12, 13], ARP: [14, 15, 16, 17], SEQ: [21, 18, 19, 20, 25, 26], GLO: [22, 23] }, there = (pg, m, v) => pg === 24 ? m !== 2 : pg === 8 ? m === 1 : pg === 3 ? v[P.BY] === 2 : pg === 17 ? v[P.APAT] === 7 : pg === 26 ? v[P.SONG] > 0 : true;
 const [CTL, MODE] = [10, ['WAND', 'HAND', 'MINI']];
 const P = { VOICE: 0, BRIGHT: 1, VOWEL: 2, RANGE: 4, KEY: 5, OCT: 6, SCALE: 7, PULL: 8, BY: 13, VMODE: 14, VOLW: 18, VOLH: 19, FALL: 21, ECHO: 22, SPACE: 24, SHIM: 25, M0: 27, APAT: 49, ASPD: 50, AOCT: 52, ATMP: 53, ALEV: 57, PRINT: 62, COLOR: 63, PUNCH: 64, CCHD: 65, CSPR: 66, CHOLD: 67, SIZE: 68, WHISP: 69, BLEND: 70, FING: 71, PINCH: 72, DRON: 73, BUSY: 74, DLEV: 75, D0: 79, TCHG: 91, TLOOP: 92, WILD: 93, THROW: 94, SHWHAT: 95, KEPT: 96, MOUT: 97, MCH: 98, MOWN: 99, MSOLO: 100, PLACE: 101, SH0: 102, WTO: 107, WDEP: 108, WTIME: 109, V2: 110, V2TO: 111, V2LV: 112, V2BR: 113, STEADY: 114, MOTION: 115, HOLD: 116, STRUM: 118, SONG: 119, SNXT: 120, SORD: 121, CPL: 122, CRT: 123, CKD: 124, CLN: 125, TRACK: 126 };
 const SRC = ['MAIN', 'ROLL', 'PHONE NEAR', 'THUMB ACROSS', 'THUMB UP', 'SHAKE', 'HAND OPEN', 'HAND SLIDE', 'KEYS HAND'], JOB = ['NOTHING', 'VOLUME', 'BRIGHT', 'VOWEL', 'VIBRATO', 'BEND', 'ECHO', 'SPACE', 'SHIMMER', 'ARP SPEED', 'ARP LENGTH', 'SIZE', 'WHISPER', 'BUSY', 'CHANGE', 'WILD', 'ENERGY'];
@@ -42,17 +44,19 @@ export class Tester {
 export async function checkEverything(link, say = () => {}) {
   const t = new Tester(link), bad = [], info = []; let n = 0;
   const ok = (c, what) => { n++; if (!c) bad.push(what); return c; }, part = async (name, f) => { const b = bad.length, k = n; try { await f(); } catch (e) { bad.push(`${name}: stopped: ${e.message}`); } info.push(`${bad.length === b ? 'ok  ' : 'BAD '} ${name}: ${n - k} checks${bad.length > b ? `, ${bad.length - b} wrong` : ''}`); say(info.at(-1)); };
-  let before = null, st0 = null; const to4 = async () => { for (let k = 0; k < 8 && (await t.state()).page !== 4; k++) await t.tap(B.HOME); };
+  let before = null, st0 = null; const to4 = async () => { for (let k = 0; k < 8 && (await t.state()).page !== 4; k++) await t.tap(st0.build >= 32 ? B.EDIT : B.HOME); };
   try {
     st0 = await t.state(); before = await t.dump();
     const on = await t.ask(0x10, 1); if (!on[0]) throw new Error('it would not start a test');
-    const SOUNDS = st0.build >= 30 ? SOUNDS_ : st0.build >= 26 ? 22 : 21, PAGES_ = st0.build >= 30 ? PAGES.length : 24, JOBS = st0.build >= 30 ? JOB.length : 16;      /* (FACE CHOIR came with 0.9.0's 26, STRUM, HARP RUN and the eight tracks with 0.10.0's 30) */
+    const SOUNDS = st0.build >= 30 ? SOUNDS_ : st0.build >= 26 ? 22 : 21, NEW = st0.build >= 32, PAGES_ = NEW ? 27 : st0.build >= 30 ? PAGES.length : 24, OF = NEW ? OF32 : OF31, NAME = i => NEW && i === 21 ? 'TRACK + TIME' : PAGES[i], JOBS = st0.build >= 30 ? JOB.length : 16;      /* (FACE CHOIR came with 0.9.0's 26, STRUM, HARP RUN and the eight tracks with 0.10.0's 30) */
     info.push(`ThereWolf ${link.version}, build ${st0.build}. ${MODE[st0.mode]}, ${st0.phone ? `phone linked, every ${st0.link} ms` : 'no phone linked'}, engine ${st0.cpu}% as it was.`);
     if (!st0.playing) await t.tap(B.PLAY);
     await t.set(P.APAT, 0);
     await part('Buttons and pages', async () => {
       await t.set(P.HOLD, 1); await t.set(P.APAT, 0); await t.set(P.DRON, 0);
-      for (const [name, all] of Object.entries(OF)) { const ps = all.filter(x => x < PAGES_), b = B[name]; await t.tap(b); for (let k = 0; k < 7 && (await t.state()).page !== ps[0]; k++) await t.tap(b); for (let k = 0; k < ps.length + 1; k++) { const s = await t.state(), w = ps[k % ps.length]; ok(s.page === w, `${name} press ${k + 1}: page ${PAGES[s.page]}, not ${PAGES[w]}`); await t.tap(b); } }
+      if (NEW) { for (const [i, v] of [[P.BY, 0], [P.SONG, 0], [P.TRACK, 0]]) await t.set(i, v); }
+      const v0 = await t.dump(), mm = (await t.state()).mode;
+      for (const [name, all] of Object.entries(OF)) { const ps = all.filter(x => x < PAGES_ && (!NEW || there(x, mm, v0))), b = B[name]; await t.tap(b); for (let k = 0; k < 7 && (await t.state()).page !== ps[0]; k++) await t.tap(b); for (let k = 0; k < ps.length + 1; k++) { const s = await t.state(), w = ps[k % ps.length]; ok(s.page === w, `${name} press ${k + 1}: page ${NAME(s.page)}, not ${NAME(w)}`); await t.tap(b); } }
       { const p0 = (await t.dump())[P.PRINT], g = (await t.state()).page; await t.press(B.GLO); await link.wait(700); await t.press(); ok((await t.dump())[P.PRINT] === p0 && (await t.state()).page === g, 'holding GLO for a look in large print changes the page or the setting'); }
       const o = (await t.dump())[P.OCT]; await t.tap(B.UP); await t.tap(B.DOWN); ok((await t.dump())[P.OCT] === o, 'OCT+ then OCT- does not come back');
       await t.tap(B.PLAY); ok(!(await t.state()).playing, 'PLAY does not stop'); await t.tap(B.PLAY); ok((await t.state()).playing, 'PLAY does not start');
@@ -69,14 +73,15 @@ export async function checkEverything(link, say = () => {}) {
       await t.mode(m); await t.set(P.BY, 0);
       for (let pg = 0; pg < PAGES_; pg++) {
         if (pg === 14) await t.set(P.APAT, 1); if (pg === 18) await t.set(P.DRON, 1); if (pg === 20) await t.set(P.WILD, 60); if (pg === 25) await t.set(P.SONG, 5);
+        if (NEW) { await t.set(P.BY, pg === 3 ? 2 : 0); if (pg === 17) await t.set(P.APAT, 7); if (pg === 18) await t.set(P.APAT, 1); if (!there(pg, m, await t.dump())) { const b = B[Object.keys(OF).find(k => OF[k].includes(pg))]; let seen = 0; for (let k = 0; k < 7; k++) { await t.tap(b); seen += (await t.state()).page === pg; } ok(!seen, `${MODE[m]} ${NAME(pg)}: there, with nothing to do`); continue; } }
         const btn = B[Object.keys(OF).find(k => OF[k].includes(pg))];
-        for (let k = 0; k < 6 && (await t.state()).page !== pg; k++) await t.tap(btn);
-        const s = await t.boxes(); if (!ok(s.page === pg, `${PAGES[pg]} can't be reached`)) continue;
+        for (let k = 0; k < 8 && (await t.state()).page !== pg; k++) await t.tap(btn);
+        const s = await t.boxes(); if (!ok(s.page === pg, `${NAME(pg)} can't be reached`)) continue;
         for (let k = 0; k < 4; k++) {
           const b = s.boxes[k]; if (b.p === 127) continue;
           const q = await t.param(b.p), a = await t.dump(); await t.turn(E.K1 + k, a[b.p] >= q.hi ? -1 : 1);
-          const z = await t.dump(), ch = z.flatMap((v, i) => (v !== a[i] ? [i] : [])).filter(i => i !== b.p && !(b.p === P.KEPT && i === P.WILD) && !(b.p === P.PLACE && i === P.VOWEL) /* (with PAINTED on, MORPH goes to the tone you choose) */ && !(b.p === P.BY && (i === P.M0 || i === P.M0 + 1)) && !(b.p >= P.M0 && b.p < P.M0 + 18 && i === b.p + 1) && !([P.SONG, P.CPL].includes(b.p) && i >= P.CRT && i <= P.CLN) /* (they show the chord chosen) */ && !([P.CRT, P.CKD, P.CLN].includes(b.p) && i === P.SONG) /* (a ready song becomes yours) */ && !(b.p === P.KEY && i === P.CRT));
-          ok(z[b.p] !== a[b.p], `${MODE[m]} ${PAGES[pg]}: KNOB ${k + 1} doesn't turn ${b.name}`); ok(!ch.length, `${MODE[m]} ${PAGES[pg]}: KNOB ${k + 1} (${b.name}) also changes ${ch.join(', ')}`);
+          const z = await t.dump(), ch = z.flatMap((v, i) => (v !== a[i] ? [i] : [])).filter(i => i !== b.p && !(b.p === P.KEPT && i === P.WILD) && !(b.p === P.PLACE && i === P.VOWEL) /* (with PAINTED on, MORPH goes to the tone you choose) */ && !(b.p === P.BY && (i === P.M0 || i === P.M0 + 1)) && !(b.p >= P.M0 && b.p < P.M0 + 18 && i === b.p + 1) && !([P.SONG, P.CPL, P.TRACK].includes(b.p) && i >= P.CRT && i <= P.CLN) /* (they show the chord chosen) */ && !([P.CRT, P.CKD, P.CLN].includes(b.p) && i === P.SONG) /* (a ready song becomes yours) */ && !(b.p === P.KEY && i === P.CRT));
+          ok(z[b.p] !== a[b.p], `${MODE[m]} ${NAME(pg)}: KNOB ${k + 1} doesn't turn ${b.name}`); ok(!ch.length, `${MODE[m]} ${NAME(pg)}: KNOB ${k + 1} (${b.name}) also changes ${ch.join(', ')}`);
           await t.set(b.p, a[b.p]); if (b.p === P.BY) { await t.set(P.M0, a[P.M0]); await t.set(P.M0 + 1, a[P.M0 + 1]); } if (b.p >= P.M0 && b.p < P.M0 + 18) await t.set(b.p + 1, a[b.p + 1]);
         }
       }
@@ -148,13 +153,13 @@ export async function checkEverything(link, say = () => {}) {
     await part('Paint and wobble', async () => {
       const draw = async (...b) => { const d = await t.ask(0x1E, ...b); return { place: d[0], kind: d[1], start: (d[2] - 64) / 63, middle: (d[3] - 64) / 63, wobble: (d[4] - 64) / 63, on: !!d[5] }; }, to = async (b, page) => { for (let k = 0; k < 8 && (await t.state()).page !== page; k++) await t.tap(b); };
       await t.mode(0); for (const [i, v] of [[P.APAT, 0], [P.BY, 0], [P.DRON, 0], [P.VOICE, 0], [P.PLACE, 0], [P.SH0, 1], [P.VOWEL, 0], [P.WTO, 0], [P.M0 + 2, 0]]) await t.set(i, v); await t.hold({ away: 1 }, 900);
-      await to(B.HOME, 4); let q = await draw(); ok(q.place === 1 && q.kind === 1, `PAINT opens on place ${q.place}, shape ${q.kind}`);
+      await to(NEW ? B.EDIT : B.HOME, 4); let q = await draw(); ok(q.place === 1 && q.kind === 1, `PAINT opens on place ${q.place}, shape ${q.kind}`);
       await draw(127, 1); for (let i = 0; i < 64; i += 8) await draw(...Array.from({ length: 8 }, (_, k) => [i + k, Math.round(4 + (i + k) * 1.9)]).flat()); await link.wait(300); q = await draw(); const s = await t.state(); ok(q.kind === 0 && q.start < -0.8 && Math.abs(q.middle) < 0.12, `a drawn ramp: shape ${q.kind}, ${q.start.toFixed(2)} to ${q.middle.toFixed(2)}`); ok((await t.dump())[P.VOICE] === 6, 'drawing does not choose PAINTED'); ok(s.level > 0.9 && q.on, 'a drawing is not heard with no hand'); await draw(127, 0); await link.wait(1900); ok((await t.state()).level < 0.1, 'it sounds on after the drawing');
       const c = []; await t.hold({ away: 0, tilt: 10 }, 300); for (const v of [0, 50, 100]) { await t.set(P.VOWEL, v); await t.hold({}, 400); const z = await t.state(); ok(z.level > 0.9, 'PAINTED is silent'); c.push(z.cpu); } info.push(`      engine with PAINTED: ${c.join(', ')}%`);
       await to(B.LFO, 11); for (const [i, v] of [[P.SH0 + 4, 3], [P.WTO, 2], [P.WDEP, 100], [P.WTIME, 3], [P.ATMP, 60]]) await t.set(i, v); let lo = 9, hi = -9, bl = 9, bh = -9; for (let k = 0; k < 30; k++) { await t.hold({}, 90); const w = (await draw()).wobble, b = (await t.live()).bright; lo = Math.min(lo, w); hi = Math.max(hi, w); bl = Math.min(bl, b); bh = Math.max(bh, b); } ok(lo < -0.9 && hi > 0.9 && bh - bl > 0.8, `the wobble goes ${lo.toFixed(2)} to ${hi.toFixed(2)}, and BRIGHT ${bl.toFixed(2)} to ${bh.toFixed(2)}`);
       await t.set(P.WTO, 0); await t.set(P.VOWEL, 0);
       if (st0.build >= 24) {                                   /* SCAN: four ramps at once, up, down, up, down, each in its own place */
-        await to(B.HOME, 4); for (let k = 1; k < 5; k++) { await draw(126, k); for (let i = 0; i < 64; i += 8) await draw(...Array.from({ length: 8 }, (_, j) => [i + j, Math.round(k % 2 ? 1 + (i + j) * 2 : 127 - (i + j) * 2)]).flat()); } await draw(126, 0); await link.wait(300);
+        await to(NEW ? B.EDIT : B.HOME, 4); for (let k = 1; k < 5; k++) { await draw(126, k); for (let i = 0; i < 64; i += 8) await draw(...Array.from({ length: 8 }, (_, j) => [i + j, Math.round(k % 2 ? 1 + (i + j) * 2 : 127 - (i + j) * 2)]).flat()); } await draw(126, 0); await link.wait(300);
         for (let k = 0; k < 4; k++) { await t.set(P.PLACE, k); await link.wait(60); const z = await draw(); ok(z.place === k + 1 && z.kind === 0 && (k % 2 ? z.start > 0.8 : z.start < -0.8), `SCAN's tone ${k + 1}: place ${z.place}, shape ${z.kind}, starts at ${z.start.toFixed(2)}`); }
       }
     });
@@ -196,6 +201,22 @@ export async function checkEverything(link, say = () => {}) {
       await t.mode(0); await t.hold({ away: 0, shake: 0, shape: 0 }, 1300); const th = (await t.dump())[P.THROW]; await t.hold({ shake: 14 }, 160); await t.hold({ shake: 0 }, 1300); { const q = await t.live(), z = await t.dump(); ok(z[P.THROW] === th % 99 + 1 && q.part >= 1 && z[P.WILD] === 0, `a shake: throw ${z[P.THROW]} after ${th}, part ${q.part}, wild ${z[P.WILD]}`); }
       await t.set(P.TRACK, 0); await t.hold({}, 300); ok((await t.live()).part === 0, 'TRACK off does not end it'); info.push(`      engine with every layer in: ${N.map((x, i) => `${x} ${c[i]}%`).join(', ')}`);
       for (const [i, v] of [[P.APAT, 0], [P.DRON, 0], [P.SNXT, 0], [P.M0 + 2, 0], [P.M0 + 3, 0]]) await t.set(i, v); await t.set(P.ATMP, was[P.ATMP]); await t.hold({ away: 0 }, 200);
+    });
+    if (st0.build >= 33) await part('Genres', async () => {        /* each writes its song into the controls and is ready to play; a throw writes the next; and all that was yours comes back */
+      const N = ['AMBIENT', 'HOUSE', 'TECHNO', 'TRANCE', 'DRUM + BASS', 'TRAP', 'LO-FI', 'SYNTHWAVE', 'DUB', 'REGGAETON', 'BOSSA NOVA', 'FUNK'], c = [], song = z => [P.ATMP, P.SCALE, P.APAT, P.ASPD, 77, 78, 79, 82, 85, 88].map(i => z[i]).join(' ');
+      await t.set(P.TRACK, 0); await t.set(P.STRUM, 0); await t.set(P.SONG, 0); await t.mode(0); await t.hold({ away: 1, roll: 0, shake: 0 }, 500); const mine = await t.dump();
+      for (let k = 0; k < 12; k++) {
+        await t.set(P.THROW, 1); await t.set(P.TRACK, 9 + k); await t.hold({}, 400); const seen = new Set(); let z = await t.dump(), q = await t.live(), m = 0;
+        ok(q.part === 1, `${N[k]}: part ${q.part} at its beginning`); ok(z[P.M0 + 2] === 16 && z[P.M0 + 6] && z[P.M0 + 8] && z[P.M0 + 12], `${N[k]}: a movement has no job`);
+        await t.set(P.M0 + 3, 100);
+        for (const th of [1, 2, 3]) {
+          await t.set(P.THROW, th); await t.hold({ away: 0, roll: 90 }, th > 1 ? 3900 : 1500); z = await t.dump(); seen.add(song(z)); q = await t.live(); ok(q.energy > 90 && (q.layers & 11) === 11, `${N[k]} ${th}: all energy gives ${q.energy}, layers ${q.layers}`);
+          for (let j = 0; j < 4; j++) { await t.hold({}, 180); m = Math.max(m, (await t.state()).cpu); }
+        }
+        c.push(m); ok(m < 90, `${N[k]} takes ${m}%`); ok(seen.size > 1, `${N[k]}: three throws write ${seen.size} songs`); await t.hold({ away: 1, roll: 0 }, 100);
+      }
+      await t.set(P.TRACK, 0); await t.set(P.THROW, mine[P.THROW]); await t.hold({}, 400); const z = await t.dump(), off = z.flatMap((v, i) => (v !== mine[i] && !(i >= P.CRT && i <= P.CLN) ? [`${i}: ${mine[i]} is ${v}`] : [])); ok(!off.length, `after the genres, not as it was: ${off.join(', ')}`);
+      info.push(`      engine with every layer in, three songs of each: ${N.map((x, i) => `${x} ${c[i]}%`).join(', ')}`); await t.hold({ away: 0 }, 200);
     });
     await part('MIDI OUT', async () => {
       const heard = () => { const on = new Set(); let odd = 0, starts = 0; for (const [s, a, v] of t.midi) { const k = s >> 4, id = (s & 15) << 8 | a; if (k === 9 && v) { odd += on.has(id); on.add(id); starts++; } else if (k === 8 || k === 9) odd += !on.delete(id); } return { on: on.size, odd, starts, ch: [...on].map(x => (x >> 8) + 1).join(' ') }; }, count = async on => { const d = await t.ask(0x1D, on); return d[1] | d[2] << 7; };

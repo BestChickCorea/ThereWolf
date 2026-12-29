@@ -84,7 +84,7 @@ static void drums(const air_ctl_t *c, uint32_t n)
                 for (d = 0; d < 4u; d++) {
                     const uint32_t st = c->drum.steps[d] > 0 ? (uint32_t)c->drum.steps[d] : 1u, k = (dr.step + st * 16u - (uint32_t)c->drum.turn[d]) % st;
                     const air_dice_t di = air_dice(c, q, d + 1u);
-                    const int hit = c->drum.hits[d] > 0 && air_euclid(k, st, (uint32_t)c->drum.hits[d]);
+                    const int hit = c->drum.hits[d] > 0 && (c->drum.pat[d] ? (int)(c->drum.pat[d] >> (k & 15u) & 1u) : air_euclid(k, st, (uint32_t)c->drum.hits[d]));
                     const float vel = (!(q & 3u) ? 1.0f : !(q & 1u) ? 0.80f : 0.62f) * (d == 0u ? 1.0f : 0.9f) * (0.4f + 0.6f * di.amp);
                     const int32_t reps = d == 0u ? di.reps > 3 ? 2 : 1 : di.reps;
                     dr.roll[d].n = 0;

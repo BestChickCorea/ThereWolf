@@ -6,6 +6,9 @@ wait 560
 release SEQ
 wait 40
 tap SEQ
+wait 40
+tap SEQ
+wait 40
 wait 100
 expect drums 15
 expect hits0 4
@@ -38,18 +41,28 @@ shot screen-pattern.png
 tap SEQ
 tap SEQ
 wait 40
+tap SEQ
+wait 40
+wait 40
 expect page 21
 wait 100
 shot screen-time.png
-tap ENV
+ble connect
+midi BLE B0 66 01
+wait 60
+expect mode 1
+tap HOME
 wait 40
-tap ENV
+tap HOME
+wait 40
+tap HOME
+wait 40
+wait 40
+tap HOME
 wait 60
 turn K1 2
 wait 60
 expect p71 2
-ble connect
-midi BLE B0 66 01
 midi BLE E0 08 27
 midi BLE E1 65 4C
 midi BLE E2 00 40

@@ -43,11 +43,11 @@ expect p118 4
 expect p119 8
 expect p120 1
 expect place 1
-tap EDIT
+tap HOME
 wait 50
-tap EDIT
+tap HOME
 wait 50
-tap EDIT
+wait 1
 wait 50
 expect page 24
 midi BLE E0 00 48
@@ -134,11 +134,20 @@ expect place 2
 midi BLE B0 72 07
 wait 40
 expect place 2
-tap EDIT
+tap SEQ
+wait 40
+tap SEQ
+wait 40
+tap SEQ
+wait 40
+tap SEQ
+wait 40
+tap SEQ
+wait 40
 wait 50
 expect page 25
 shot screen-song.png
-tap EDIT
+tap SEQ
 wait 50
 expect page 26
 turn K3 1
@@ -176,13 +185,16 @@ wait 60
 expect p123 1
 turn SELECT -1
 wait 60
-tap EDIT
+tap SEQ
+wait 40
+tap SEQ
+wait 40
 wait 50
-tap EDIT
+tap SEQ
 wait 50
-tap EDIT
+tap SEQ
 wait 50
-tap EDIT
+tap SEQ
 wait 50
 expect page 25
 turn K2 1

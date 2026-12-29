@@ -7,7 +7,7 @@ expect told 0
 midi BLE B0 6F 01
 wait 700
 expect told >60
-tap HOME
+tap EDIT
 wait 200
 expect told 8
 turn K1 1
@@ -16,10 +16,12 @@ expect told >8
 midi BLE B0 6F 00
 wait 50
 # a trembling tilt: 2 degrees each way
-tap EDIT
-tap EDIT
+tap HOME
+wait 40
+tap HOME
+wait 40
 expect page 6
-turn K2 12
+turn K4 12
 expect p114 60
 midi BLE E0 2A 45
 midi BLE E1 00 40

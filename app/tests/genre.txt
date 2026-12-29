@@ -1,0 +1,116 @@
+# GENRES: TRACK past the eight tracks writes a song into the drums, the tempo and the arpeggio; a throw writes the next one from the bar; a new sound plays on under it; a drum you change is yours; and what was yours comes back
+wait 3500
+turn PRESET 1
+wait 100
+expect p126 0
+expect p53 120
+expect p73 0
+tap SEQ
+wait 60
+expect page 21
+turn K1 10
+wait 600
+expect p126 10
+expect wrote 1
+expect p73 1
+expect part 1
+expect pat0 4369
+expect hits0 4
+expect p79 4
+expect p80 16
+expect place 1
+expect p0 12
+expect p29 16
+expect p33 2
+expect p35 6
+shot genre.png
+turn K2 3
+wait 3000
+expect part 4
+expect layer0 1
+expect layer1 1
+expect layer3 1
+expect layer6 1
+shot genre_full.png
+press SEQ
+wait 50
+tap REC
+wait 50
+release SEQ
+wait 100
+expect p94 2
+expect wrote 1
+wait 2300
+expect wrote 2
+expect part 4
+expect pat0 4369
+turn PRESET 1
+wait 200
+expect sound 2
+expect p0 3
+expect p29 16
+expect p33 2
+expect p126 10
+expect p73 1
+expect wrote 2
+expect part 4
+tap SEQ
+wait 60
+tap SEQ
+wait 60
+expect page 19
+shot genre_drums.png
+turn K2 1
+wait 100
+expect pat0 0
+expect hits0 5
+turn K2 -1
+wait 100
+expect pat0 4369
+turn K4 2
+wait 60
+expect p81 2
+turn K4 -2
+wait 60
+tap PLAY
+wait 200
+expect part 0
+tap PLAY
+wait 300
+expect part 1
+expect wrote 2
+tap SEQ
+wait 60
+tap SEQ
+wait 60
+tap SEQ
+wait 60
+expect page 21
+turn K1 -10
+wait 200
+expect p126 0
+expect p53 120
+expect p73 0
+expect p49 0
+expect p0 3
+expect p29 3
+expect wrote 0
+expect drums -1
+turn PRESET 22
+wait 300
+expect p126 2
+expect p53 126
+turn K1 9
+wait 300
+expect p126 11
+expect wrote 2
+turn K1 -11
+wait 200
+expect p126 0
+expect p73 1
+expect p53 126
+turn PRESET -22
+wait 200
+expect p73 0
+expect p53 120
+expect p126 0

@@ -1159,7 +1159,7 @@ midi BLE E3 60 01
 wait 50
 shot screen-arpmix.png
 tap ARP
-expect page 17
+expect page 14
 midi BLE E0 2A 45
 midi BLE E1 00 40
 midi BLE E2 00 00
@@ -1336,9 +1336,12 @@ midi BLE E2 00 00
 midi BLE E3 03 02
 wait 50
 tap ARP
-expect page 21
+expect page 15
 wait 60
 tap ARP
+wait 40
+tap ARP
+wait 40
 expect page 14
 press ARP
 midi BLE E0 2A 45

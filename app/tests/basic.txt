@@ -399,10 +399,10 @@ midi BLE E3 48 00
 wait 52
 shot home.png
 # direction and range
-tap EDIT
+tap HOME
 wait 60
-expect page 5
-turn K4 1
+expect page 6
+turn K2 1
 midi BLE E0 54 6A
 midi BLE E1 00 40
 midi BLE E2 00 00
@@ -479,7 +479,7 @@ midi BLE E2 00 00
 midi BLE E3 57 00
 wait 52
 expect cents <4550
-turn K4 -1
+turn K2 -1
 # sounds keep the reach
 turn PRESET 5
 wait 60

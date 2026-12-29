@@ -104,7 +104,13 @@ static int audit(void)
         if (arp && v == 1u)
             P(P_APAT) = ARP_TURING, P(P_TCHG) = 50, P(P_ASPD) = 5;
         if (track)                       /* a track: all its layers in (tr.force); with drums, or with an arpeggio and none */
-            P(P_TRACK) = arp ? 3 : 2, P(P_VOICE) = V_REED, P(P_SCALE) = 3, P(P_ATMP) = 240, P(P_DRON) = !arp, P(P_KEYS) = 60, P(P_FING) = 0, P(P_ARING) = 300, P(P_SNXT) = 2, P(P_V2) = 0, P(P_WTO) = 0;
+            P(P_TRACK) = arp ? 3 : m == M_HAND ? GEN_1 + 1 : 2, P(P_VOICE) = V_REED, P(P_SCALE) = 3, P(P_ATMP) = 240, P(P_DRON) = !arp, P(P_KEYS) = 60, P(P_FING) = 0, P(P_ARING) = 300, P(P_SNXT) = 2, P(P_V2) = 0, P(P_WTO) = 0;
+        if (track && is_genre()) {       /* (it has written its song before the first look; then as the track is) */
+            gen_watch();
+            for (s = 1; s < SRC_N; s++)
+                P(P_M0 + 2u * s) = 0;
+            P(P_ATMP) = 240, P(P_SNXT) = 2, P(P_FING) = 0, P(P_BRIGHT) = 40, P(P_VOICE) = V_REED, P(P_SCALE) = 3;
+        }
         ph.shapes = 1, ph.turn = 8192, pl.here = 1, pl.raw = m == M_MINI ? 3.0f : 40.0f, playing = 1;
         for (s = 0; s < SRC_N; s++)
             pl.src[s] = 0.7f;
@@ -139,6 +145,8 @@ static int audit(void)
                             song_edit(p, to[q]);
                         best = fm_clampf(au_diff(), best, 9.0f);
                         memcpy(&set, all, sizeof set);
+                        if (is_genre())
+                            gen_make();
                     }
                 P(p) = (int16_t)was, n++;
                 if ((!why && best < 0.002f) || (why && best > 0.02f)) {

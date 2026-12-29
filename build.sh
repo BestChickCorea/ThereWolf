@@ -30,6 +30,8 @@ app/build/host/therewolf_host app/tests/two.txt build > build/two.log || { grep 
 app/build/host/therewolf_host app/tests/shake.txt build > build/shake.log || { grep -v "  ok" build/shake.log; exit 1; }
 app/build/host/therewolf_host app/tests/strum.txt build > build/strum.log || { grep -v "  ok" build/strum.log; exit 1; }
 app/build/host/therewolf_host app/tests/track.txt build > build/track.log || { grep -v "  ok" build/track.log; exit 1; }
+app/build/host/therewolf_host app/tests/genre.txt build > build/genre.log || { grep -v "  ok" build/genre.log; exit 1; }
+app/build/host/therewolf_host app/tests/pages.txt build > build/pages.log || { grep -v "  ok" build/pages.log; exit 1; }
 python3 tests/midi_out.py app/build/host/therewolf_host 40 > build/midi_out.log || { cat build/midi_out.log; exit 1; }
 app/build/host/therewolf_host app/tests/midi_page.txt build > build/midi_page.log || { grep -v "  ok" build/midi_page.log; exit 1; }
 tail -1 build/midi_out.log
@@ -47,14 +49,16 @@ TW_USB=1 TW_ROWS=tests/data/rows_press.txt app/build/host/therewolf_host app/tes
 app/build/host/therewolf_host app/tests/ease.txt build > build/ease.log || { grep -v "  ok" build/ease.log; exit 1; }
 echo "ok simulator"
 TW_USB=1 TW_KEYS=tests/data/keys_usb.txt app/build/host/therewolf_host app/tests/screens.txt build > /dev/null   # the guide's pictures
-for s in start wand hand mini sound glide reach fade vibrato controls fx phone arp arphome arptime arpmix time turn large choir punch mouth fingers drums pattern turing shake midi paint wobble two character slide; do cp build/screen-$s.png docs/img/; done
+for s in start wand hand mini sound glide reach fade vibrato controls fx phone arp arphome arptime arpmix time turn large choir punch mouth fingers drums pattern turing shake midi paint wobble two character slide strum song chords; do cp build/screen-$s.png docs/img/; done
 cp build/screen-contrast.png docs/img/
+cp build/genre_full.png docs/img/screen-genre.png
 node tests/wand_test.mjs
 node tests/scan_test.mjs
 # (the simulator's live mode comes with companion, which the FM-1's own build leaves out: a copy with it on)
 mkdir -p build/serve && cp -r app/app.c app/app.h app/*.inc app/tests app/fm1.toml app/words.tsv app/dsp build/serve/ && sed -i 's/^ble = true.*/&\ncompanion = true/' build/serve/fm1.toml
 python3 base/tools/build.py build/serve --host > build/serve.log 2>&1 || { tail -20 build/serve.log; exit 1; }
 TW_KEYS=build/keys_long.txt node tests/mini_usb.mjs build/serve/build/host/therewolf_host
+node tests/genre_usb.mjs build/serve/build/host/therewolf_host || exit 1
 node tests/usb_check.mjs build/serve/build/host/therewolf_host
 rm -f app/build/*.fwsc                      # (a build that fails must not leave the last one to be taken for it)
 # X.Y.Z in app/app.h is a release, with an identity of its own; with -dev after it a development build

@@ -52,6 +52,9 @@ expect sound 10
 expect bykeys 1
 expect level 0
 tap HOME
+wait 40
+tap HOME
+wait 40
 wait 50
 tap HOME
 wait 50

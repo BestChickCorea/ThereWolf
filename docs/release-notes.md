@@ -1,5 +1,21 @@
 An air theremin for the M-VAVE FM-1. Still very new.
 
+### New in 0.11.0: a clearer layout
+
+- **Each button asks one thing.** HOME: how you play. EDIT: what it sounds like. ENV: how a note begins, slides and ends. SEQ: what plays along.
+- **Moved:** SOUND, TWO SOUNDS and PAINT are on EDIT. STRUM and FINGERS are on HOME, GLIDE on ENV, and TRACK, SONG and SONG CHORDS on SEQ.
+- **Fewer pages.** REACH has all of how your movement becomes a note: curve, which way, response, steady hand. TRACK + TIME, the first page of SEQ, has the track, its part, the tempo and the swing.
+- **Only the pages you can use.** STRUM is there in WAND and HAND, FINGERS in HAND, CHOIR when NOTES BY is CHOIR, TURING when it is the arpeggio's pattern, SONG CHORDS when you have chosen a song. They are the last of their button, so the others keep their places.
+- As with every update, the settings start fresh. Your drawn waves, your own songs and what makes it easier to read and play stay, if you pressed SAVE.
+
+**GENRES: pick a style, and it writes the songs**
+
+- **Twelve genres** on the TRACK knob (SEQ), after the eight tracks: AMBIENT, HOUSE, TECHNO, TRANCE, DRUM + BASS, TRAP, LO-FI, SYNTHWAVE, DUB, REGGAETON, BOSSA NOVA and FUNK.
+- **Each shake writes another song** in that genre: tempo, chords, drums, bass, arpeggio, tune, sounds and shape. There are 99 in each, and the same SHAKE number always brings back the same one.
+- **Ready to play.** Each genre gives your hand a sound, a scale that fits and a job for every movement. Change any of it, and it stays from song to song. PRESETS puts another sound over it.
+- **Leave the genre, and your own settings come back.**
+- Tested on a real FM-1: all 1,227 checks passed, three songs of every genre among them. With every layer in, a genre takes 41 to 67% of the chip.
+
 ### New in 0.10.0: TRACKS that write themselves, STRUM, and songs
 
 - **TRACKS:** turn PRESETS past HARP RUN. Eight pieces that write themselves, each ready to play: its sound, chords, bass, drums and a small tune, with your movements already given their jobs. **MOONLIT LAKE** drifts, **PACK HUNT** drives, **NIGHT TRAIN** rolls on a tune that rewrites itself, **GLASS RAIN** is strings for your thumb, **DEEP DEN** is slow and full of echo, **FACE DANCE** plays every part with your own scanned face, **SNOWED IN** is soft and swinging, **HOWL AT DAWN** climbs.
@@ -8,7 +24,7 @@ An air theremin for the M-VAVE FM-1. Still very new.
 - Every piece goes through eight parts, from its opening to its top and home, and then writes itself afresh. HOME, six times: TRACK, any track under any sound, and knob 2 goes to another part.
 - **STRUM** (EDIT, three times): 5 to 16 strings on the phone for your thumb, or in the air for a hand sliding sideways. The new sound **HARP RUN** starts with it. Reload the phone's page for this.
 - **SONGS:** 17 ready ones that follow your key, and four of your own with up to eight chords, for the strings, the choir, the arpeggio and the tracks. The next chord comes with each strum, on the beat, or with a fist; the white keys and the phone pick one. They can go round, back and forth, or wander.
-- **Shaking can be switched off:** SEQ, three times, knob 3: SHAKES, NOTHING. It also takes a firmer shake now.
+- **Shaking can be switched off:** SEQ until it says SHAKE, knob 3: SHAKES, NOTHING. It also takes a firmer shake now.
 - **ENERGY** is a new job in the mod matrix.
 - Build 31 has been installed on one FM-1 and answers over USB. What is new here has been tested on a computer only: the full check on an FM-1 was last done on 0.9.0.
 

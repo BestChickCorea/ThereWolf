@@ -68,9 +68,12 @@ midi BLE E3 08 00
 wait 50
 expect mode 1
 turn PRESET 11
-tap ENV
+tap HOME
 wait 40
-tap ENV
+tap HOME
+wait 40
+wait 40
+tap HOME
 wait 40
 turn K1 1
 expect p71 1
@@ -1072,6 +1075,15 @@ expect mode 2
 tap SEL
 wait 100
 tap SEL
+wait 60
+expect page 0
+tap HOME
+wait 40
+tap HOME
+wait 40
+tap HOME
+wait 40
+expect page 8
 wait 100
 midi BLE B0 66 01
 midi BLE B0 40 00

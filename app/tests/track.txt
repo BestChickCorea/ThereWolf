@@ -17,17 +17,17 @@ expect drums 0
 expect place 1
 wait 2400
 expect place 2
-tap HOME
+tap SEQ
 wait 40
-tap HOME
+wait 1
 wait 40
-tap HOME
+wait 1
 wait 40
-tap HOME
+wait 1
 wait 40
-tap HOME
+wait 1
 wait 40
-expect page 27
+expect page 21
 shot track.png
 turn K2 3
 wait 4200

@@ -30,8 +30,9 @@ enum { DR_KICK, DR_SNARE, DR_HAT, DR_PERC, DR_N };
 static const char *const DRUM_NAME[DR_N] = {"KICK", "SNARE", "HAT", "TUNED"}, *const KIT_NAME[] = {"DEEP", "TIGHT", "DUST"}, *const DRON_NAME[] = {"OFF", "ON"};
 static const char *const SRC_NAME[SRC_N] = {"TILT/HEIGHT", "ROLL", "PHONE NEAR", "THUMB ACROSS", "THUMB UP", "SHAKE", "HAND OPEN", "HAND SLIDE", "KEYS HAND"};
 static const char *const D_NAME[D_N] = {"NOTHING", "VOLUME", "BRIGHT", "VOWEL", "VIBRATO", "BEND", "ECHO", "SPACE", "SHIMMER", "ARP SPEED", "ARP LENGTH", "SIZE", "WHISPER", "BUSY", "CHANGE", "WILD", "ENERGY"};
-enum { TRACK_N = 9 };
-static const char *const TRACK_NAME[TRACK_N] = {"OFF", "MOONLIT LAKE", "PACK HUNT", "NIGHT TRAIN", "GLASS RAIN", "DEEP DEN", "FACE DANCE", "SNOWED IN", "HOWL AT DAWN"};
+enum { GEN_1 = 9, TRACK_N = GEN_1 + 12 };      /* eight tracks, then the genres (genre.inc) */
+static const char *const TRACK_NAME[TRACK_N] = {"OFF", "MOONLIT LAKE", "PACK HUNT", "NIGHT TRAIN", "GLASS RAIN", "DEEP DEN", "FACE DANCE", "SNOWED IN", "HOWL AT DAWN",
+    "AMBIENT", "HOUSE", "TECHNO", "TRANCE", "DRUM + BASS", "TRAP", "LO-FI", "SYNTHWAVE", "DUB", "REGGAETON", "BOSSA NOVA", "FUNK"};
 static const char *const VOICE_NAME[V_N] = {"SINE", "VALVE", "STRINGS", "SINGER", "GLASS", "REED", "PAINTED", "BELLS", "PLUCK", "ANALOG", "WAVES", "FM", "ORGAN", "SCANNED", "SWARM", "WIND"};
 /* two controls are each voice's own (air.h). What they are called for it; 0: it has no such thing */
 static const char *const VA_NAME[V_N] = {0, 0, 0, "VOWEL", 0, 0, "MORPH", "MADE OF", "DAMPED", "SYNC", "WAVE", "RATIO", "DRAWBARS", "STIRRED", "SPREAD", "FOCUS"};

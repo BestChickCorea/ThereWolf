@@ -27,8 +27,8 @@ static struct {
     uint8_t root;
 } sg = {.dir = 1, .rnd = 7};
 static struct {                          /* TRACK's conductor (track.inc) */
-    uint8_t now, sec, thrown, force, high[16];
-    volatile uint8_t ping, ping_v;       /* the tune's next note, for the sound's side: its loudness last */
+    uint8_t now, sec, thrown, force, high[32];
+    volatile uint8_t ping, ping_v, ping_mix;       /* the tune's next note, for the sound's side: ping_v, how hard, last */
     int8_t jump;                         /* parts to go on or back, at the next bar */
     int32_t base, bar, sec0, eighth;     /* the bar it began on; the bar now and the one this part began on, from there */
     uint32_t round, hits;

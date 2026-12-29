@@ -4,14 +4,14 @@ wait 3500
 ble connect
 midi BLE B0 66 00
 wait 100
-tap HOME
+tap EDIT
 wait 40
 out
-tap HOME
+tap EDIT
 wait 40
-tap HOME
+tap EDIT
 wait 40
-tap HOME
+wait 1
 wait 40
 wait 60
 expect_out BLE BF 6D 01

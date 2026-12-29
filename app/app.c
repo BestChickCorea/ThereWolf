@@ -950,7 +950,7 @@ static void notes(float dt)
         const int32_t r = choir() && chord_n ? chord_root : P(P_KEY) + 57;
         busy_now = DEST(P_BUSY, D_BUSY);
         for (s = 0; s < DR_N; s++)
-            c->drum.hits[s] = drum_hits(s, busy_now), c->drum.steps[s] = P(P_D0 + 3u * s + 1u), c->drum.turn[s] = P(P_D0 + 3u * s + 2u);
+            c->drum.hits[s] = drum_hits(s, busy_now), c->drum.pat[s] = drum_pat(s, busy_now), c->drum.steps[s] = P(P_D0 + 3u * s + 1u), c->drum.turn[s] = P(P_D0 + 3u * s + 2u);
         shake_look(dt);
         c->shake.seed = (uint32_t)P(P_THROW), c->shake.wild = DEST(P_WILD, D_WILD), c->shake.what = P(P_SHWHAT);
         for (s = 0; s < 16u; s++)
@@ -1090,7 +1090,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     }
     if (tr.ping_v) {
         if (playing)
-            air_pluck((float)tr.ping, (float)tr.ping_v / 127.0f * (float)TRACK[tr.now ? tr.now - 1u : 0u].mix[3] * 0.01f, 1);
+            air_pluck((float)tr.ping, (float)tr.ping_v / 127.0f * (float)tr.ping_mix * 0.01f, 1);
         tr.ping_v = 0;
     }
     air_render(l, r, n, &ctl[ctl_i]);
@@ -1127,12 +1127,14 @@ static void choir_jobs(void)             /* CHOIR leaves tilt or height free: it
 }
 /* a track brings its own drums, tempo and fingers, which are otherwise yours: they come back with the next sound that is none */
 static int lent(uint32_t p) { return (p >= P_DRON && p < P_TCHG) || p == P_KEYS || p == P_ATMP || p == P_FING || p == P_PINCH || p == P_WILD || p == P_PUNCH || p == P_TRACK; }
+static int16_t yours[P_N];
+static uint8_t have;
 static void sound_load(uint32_t s)
 {
-    static int16_t yours[P_N];
-    static uint8_t have;
     uint32_t p, i;
     int track = 0;
+    const int16_t genre = is_genre() ? P(P_TRACK) : 0;
+    gen_leave();
     for (i = 0; i < SETS && SOUND[s].set[i][0] >= 0; i++)
         track |= SOUND[s].set[i][0] == P_TRACK;
     for (p = 0; p < P_N; p++)
@@ -1143,6 +1145,8 @@ static void sound_load(uint32_t s)
                 set.p[p] = have ? yours[p] : par_def(p);
         }
     have = (uint8_t)track;
+    if (genre)                           /* (it plays on, under the next sound) */
+        set.p[P_TRACK] = genre;
     if (track)
         set.p[P_BY] = 0;
     if (set.own & 1u)                    /* (CHOIR came with the last sound, and goes with it. Chosen by hand it stays) */
@@ -1166,7 +1170,9 @@ static void sound_load(uint32_t s)
     for (i = 0; i < SETS && SOUND[s].set[i][0] >= 0; i++)
         if ((SOUND[s].set[i][0] != P_SONG && SOUND[s].set[i][0] != P_SNXT) || set.own & 4u || !P(P_SONG))      /* (a song you chose stays) */
             set.p[SOUND[s].set[i][0]] = SOUND[s].set[i][1];
-    if (P(P_TRACK))
+    if (is_genre())
+        gen_enter(0);
+    else if (P(P_TRACK))
         tr.now = 0;                      /* (from its beginning) */
     song_show();
     set.sound = (uint8_t)s;
@@ -1230,22 +1236,48 @@ void app_init(void)
 #define NONE 255u
 typedef struct { const char *name; uint8_t btn, k[4]; } page_t;
 /* every control has one page, and what has its own knob or buttons on the panel (ALGORITHM, SELECT, OCT) has none. In the order a button turns them.
- * TIME is the drums' and the arpeggio's alike: the same page, last of SEQ's and of ARP's */
-enum { PG_HOME, PG_SOUND, PG_TWO, PG_CHOIR, PG_PAINT, PG_GLIDE, PG_REACH, PG_FADE, PG_FING, PG_VIB, PG_CTL, PG_WOB, PG_FX, PG_OUT, PG_ARP, PG_FEEL, PG_AMIX, PG_TUR, PG_DRUM, PG_PAT, PG_SHAKE, PG_TIME, PG_PHONE, PG_MIDI, PG_STRUM, PG_SONG, PG_CHORDS, PG_TRACK, PG_N };
+ * Each button asks one thing: HOME how you play, EDIT what it sounds like, ENV how a note begins, slides and ends, SEQ what plays along. (The numbers
+ * are what USB says: they stay, whatever the order.) */
+enum { PG_HOME, PG_SOUND, PG_TWO, PG_CHOIR, PG_PAINT, PG_GLIDE, PG_REACH, PG_FADE, PG_FING, PG_VIB, PG_CTL, PG_WOB, PG_FX, PG_OUT, PG_ARP, PG_FEEL, PG_AMIX, PG_TUR, PG_DRUM, PG_PAT, PG_SHAKE, PG_TRACK, PG_PHONE, PG_MIDI, PG_STRUM, PG_SONG, PG_CHORDS, PG_N };
 static const page_t PAGE[PG_N] = {
-    {"PLAY", B_HOME, {P_RANGE, P_SCALE, P_PULL, P_BY}}, {"SOUND", B_HOME, {P_BRIGHT, P_VOWEL, P_SIZE, P_WHISP}}, {"TWO SOUNDS", B_HOME, {P_V2, P_V2TO, P_V2LV, P_V2BR}},
-    {"CHOIR", B_HOME, {P_CCHD, P_CSPR, P_CHOLD, P_BLEND}}, {"PAINT", B_HOME, {P_PLACE, P_SH0, NONE, NONE}},
-    {"GLIDE", B_EDIT, {P_GLUP, P_GLDN, P_CURVE, P_DIR}}, {"REACH", B_EDIT, {P_RESP, P_STEADY, NONE, NONE}},
-    {"FADE", B_ENV, {P_VOLW, P_RISE, P_FALL, P_KEYS}}, {"FINGERS", B_ENV, {P_FING, P_PINCH, NONE, NONE}},
+    {"PLAY", B_HOME, {P_RANGE, P_SCALE, P_PULL, P_BY}}, {"SOUND", B_EDIT, {P_BRIGHT, P_VOWEL, P_SIZE, P_WHISP}}, {"TWO SOUNDS", B_EDIT, {P_V2, P_V2TO, P_V2LV, P_V2BR}},
+    {"CHOIR", B_HOME, {P_CCHD, P_CSPR, P_CHOLD, P_BLEND}}, {"PAINT", B_EDIT, {P_PLACE, P_SH0, NONE, NONE}},
+    {"GLIDE", B_ENV, {P_GLUP, P_GLDN, NONE, NONE}}, {"REACH", B_HOME, {P_CURVE, P_DIR, P_RESP, P_STEADY}},
+    {"FADE", B_ENV, {P_VOLW, P_RISE, P_FALL, P_KEYS}}, {"FINGERS", B_HOME, {P_FING, P_PINCH, NONE, NONE}},
     {"VIBRATO", B_LFO, {P_VMODE, P_VDEPTH, P_VRATE, P_VWAIT}}, {"MOD MATRIX", B_LFO, {NONE, NONE, NONE, NONE}}, {"WOBBLE", B_LFO, {P_WTO, P_WDEP, P_WTIME, P_SH0 + 4}},
     {"ECHO + SPACE", B_FX, {P_ECHO, P_ETIME, P_SPACE, P_SHIM}}, {"DRIVE + PUNCH", B_FX, {P_DRIVE, P_PUNCH, P_DSEND, NONE}},
     {"ARPEGGIO", B_ARP, {P_APAT, P_ASPD, P_ACHD, P_AOCT}}, {"ARP FEEL", B_ARP, {P_ALEN, P_ARHY, P_ARING, P_AACC}}, {"ARP MIX", B_ARP, {P_ALEV, P_ALEAD, P_AAIR, NONE}}, {"TURING", B_ARP, {P_TCHG, P_TLOOP, NONE, NONE}},
-    {"DRUMS", B_SEQ, {P_BUSY, P_DLEV, P_DUCK, P_KIT}}, {"DRUM PATTERN", B_SEQ, {NONE, P_D0, P_D0 + 1, P_D0 + 2}}, {"SHAKE", B_SEQ, {P_WILD, P_THROW, P_SHWHAT, P_KEPT}}, {"TIME", B_SEQ, {P_ATMP, P_ASWG, NONE, NONE}},
+    {"DRUMS", B_SEQ, {P_BUSY, P_DLEV, P_DUCK, P_KIT}}, {"DRUM PATTERN", B_SEQ, {NONE, P_D0, P_D0 + 1, P_D0 + 2}}, {"SHAKE", B_SEQ, {P_WILD, P_THROW, P_SHWHAT, P_KEPT}}, {"TRACK + TIME", B_SEQ, {P_TRACK, NONE, P_ATMP, P_ASWG}},
     {"PHONE + SCREEN", B_GLO, {P_PRINT, P_COLOR, P_MOTION, P_HOLD}}, {"MIDI OUT", B_GLO, {P_MOUT, P_MCH, P_MOWN, P_MSOLO}},
-    {"STRUM", B_EDIT, {P_STRUM, P_ALEV, P_ARING, P_ALEAD}}, {"SONG", B_EDIT, {P_SONG, P_SNXT, P_SORD, NONE}}, {"SONG CHORDS", B_EDIT, {P_CPL, P_CRT, P_CKD, P_CLN}},
-    {"TRACK", B_HOME, {P_TRACK, NONE, NONE, NONE}},
+    {"STRUM", B_HOME, {P_STRUM, P_ALEV, P_ARING, P_ALEAD}}, {"SONG", B_SEQ, {P_SONG, P_SNXT, P_SORD, NONE}}, {"SONG CHORDS", B_SEQ, {P_CPL, P_CRT, P_CKD, P_CLN}},
 };
-static int page_of(uint32_t page, uint32_t btn) { return PAGE[page].btn == btn || (page == PG_TIME && btn == B_ARP); }
+/* the order a button turns them in. Those that come and go are last of their button, so the others keep their places */
+static const uint8_t ORDER[PG_N] = {PG_HOME, PG_REACH, PG_STRUM, PG_FING, PG_CHOIR, PG_SOUND, PG_TWO, PG_PAINT, PG_FADE, PG_GLIDE, PG_VIB, PG_CTL, PG_WOB, PG_FX, PG_OUT,
+    PG_ARP, PG_FEEL, PG_AMIX, PG_TUR, PG_TRACK, PG_DRUM, PG_PAT, PG_SHAKE, PG_SONG, PG_CHORDS, PG_PHONE, PG_MIDI};
+static int page_open(uint32_t page)      /* a page is there when it can do something */
+{
+    return page == PG_STRUM ? set.mode != M_MINI : page == PG_FING ? set.mode == M_HAND : page == PG_CHOIR ? choir() : page == PG_TUR ? P(P_APAT) == ARP_TURING : page == PG_CHORDS ? P(P_SONG) != 0 : 1;
+}
+static uint32_t page_at(uint32_t btn, uint32_t n, uint32_t *all)     /* a button's page n (0 the first), and how many it has now */
+{
+    uint32_t i, k = 0, g = PG_HOME;
+    for (i = 0; i < PG_N; i++)
+        if (PAGE[ORDER[i]].btn == btn && page_open(ORDER[i])) {
+            if (k == n)
+                g = ORDER[i];
+            k++;
+        }
+    if (all)
+        *all = k;
+    return g;
+}
+static uint32_t page_no(uint32_t page)   /* which of its button's it is, from 0 */
+{
+    uint32_t n, all;
+    for (n = 0, page_at(PAGE[page].btn, 0, &all); n < all && page_at(PAGE[page].btn, n, 0) != page; n++)
+        ;
+    return n;
+}
 static struct {
     char msg[2][24];
     uint32_t until, btn, keys;
@@ -1341,7 +1373,7 @@ static int32_t whose(const char *const *n)     /* the first sound's, or the seco
     const int32_t a = P(P_VOICE), b = P(P_V2) - 1;
     if (n[a] || (b >= 0 && n[b]) || !P(P_TRACK))
         return n[a] ? a : b >= 0 && n[b] ? b : -1;
-    const track_t *t = &TRACK[P(P_TRACK) - 1];
+    const track_t *t = track_of((uint32_t)P(P_TRACK));
     const uint8_t v[4] = {choir() ? 0 : t->pad, choir() ? 0 : t->bass, arp_on() ? t->arp : 0, t->tune};
     uint32_t i;
     for (i = 0; i < 4u; i++)
@@ -1482,7 +1514,7 @@ static const char *idle(uint32_t p)
     }
     if ((song_on() || (strings() && P(P_BY))) && !choir() && p == P_KEYS) return "THE KEYS PICK THE CHORDS";
     if (song_on() && (p == P_CCHD || p == P_CHOLD) && (choir() || strings())) return "THE SONG HAS THE CHORDS";
-    if (song_on() && by_keys() && p == P_SCALE && P(p) != SCALE_N - 1 && !song_scale()) return "THE SONG HAS THE CHORDS";
+    if (song_on() && by_keys() && p == P_SCALE && !(is_genre() && layer(L_TUNE)) && P(p) != SCALE_N - 1 && !song_scale()) return "THE SONG HAS THE CHORDS";
     if (song_on() && by_keys() && !choir() && arp_on() && p == P_FALL) return "THE SONG PLAYS ON";
     if (strings() && by_keys() && !choir()) {
         if (p == P_RANGE || p == P_PULL || p == P_CURVE) return "THE KEYS PLAY THE NOTES";
@@ -1675,16 +1707,9 @@ static int32_t in_enc(int k);
 static int testing(int what);
 static void page_next(uint32_t btn)      /* a page's button: its first page, then the next each press, and round again */
 {
-    uint32_t q = ui.page;
-    if (page_of(q, btn)) {
-        do
-            q = (q + 1u) % PG_N;
-        while (!page_of(q, btn));
-    } else {
-        for (q = 0; !page_of(q, btn); q++)
-            ;
-    }
-    page_set(q);
+    uint32_t all;
+    page_at(btn, 0, &all);
+    page_set(page_at(btn, PAGE[ui.page].btn == btn ? (page_no(ui.page) + 1u) % all : 0u, 0));
 }
 static void hold_do(uint32_t btn)        /* ARP, SEQ and GLO, held */
 {
@@ -1848,7 +1873,7 @@ static void input(void)
             tr.jump = (int8_t)clamp(tr.jump + (e > 0 ? 1 : -1), -(int32_t)tr.sec, 7 - (int32_t)tr.sec);
             ui.t_knob = plat_ms() | 1u, ui.knob_p = NONE;
             if (say_on())
-                say_it(PART_NAME[TRACK[tr.now - 1u].arc][tr.sec + tr.jump]);
+                say_it(PART_NAME[track_of(tr.now)->arc][tr.sec + tr.jump]);
         } else if (ui.page == PG_CTL && k == EN_K4 && two_way(ui.src)) {
             const uint8_t b = (uint8_t)(1u << (ui.src == SRC_SIDE));
             set.same = (uint8_t)(e > 0 ? set.same | b : set.same & ~b), set_dirty = 1;
@@ -1868,6 +1893,8 @@ static void input(void)
         k_slot[s] = (uint8_t)(k + 1u);
     }
     ui.keys = keys_held = keys;
+    if (!page_open(ui.page))             /* what it was for is gone (another way of playing, another sound): its button's first page */
+        ui.page = (uint8_t)page_at(PAGE[ui.page].btn, 0, 0), ui.t_knob = 0, ui.teach = 0;
     (void)t;
     s = 1u << PAGE[ui.page].btn;
     plat_glow(1);
@@ -2134,14 +2161,6 @@ static void draw_large(uint32_t part)    /* large print, one strip a frame */
     } else if ((p = knob(i)) != NONE) {
         pval(p, t);
         row(0, pname(p), t, idle(p) != 0);
-    } else if (ui.page == PG_REACH && i >= 2u) {
-        const float v = end_at(i == 3u) * (set.mode == M_MINI ? 10.0f : 1.0f);
-        t[0] = 0;
-        num((int32_t)(v + (v < 0.0f ? -0.5f : 0.5f)), t);
-        cat(t, set.mode == M_MINI ? "" : set.mode ? " CM" : " DEG");
-        row(0, i == 2u ? "LOWEST AT" : "HIGHEST AT", t, 0);
-        if (i == 3u)
-            cv_text(8, 38, &FONT_XS, "REC SETS BOTH", C_GRAY);
     }
     cv_blit(0, 36 + 51 * i);
 }
@@ -2502,6 +2521,8 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "part")) *got = tr.now ? tr.sec + 1 : 0;
     else if (!strcmp(what, "energy")) *got = (int)(tr.e * 100.0f + 0.5f);
     else if (!strncmp(what, "layer", 5)) *got = tr.lv[atoi(what + 5) % L_N] > 0.5f;
+    else if (!strcmp(what, "wrote")) *got = is_genre() ? gn.made : 0;
+    else if (!strncmp(what, "pat", 3) && what[3] >= '0' && what[3] < '4') *got = (int)ctl[ctl_i].drum.pat[what[3] - '0'];
     else if (!strcmp(what, "round")) *got = (int)tr.round;
     else if (!strncmp(what, "held", 4)) *got = (int)(ctl[ctl_i].held[atoi(what + 4) & 3] >> 8 & 1u);
     else if (!strcmp(what, "place")) *got = song_on() ? sg.at + 1 : 0;

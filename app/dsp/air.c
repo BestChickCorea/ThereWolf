@@ -1128,7 +1128,7 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
             vx[k + 1u].inc = 440.0f * fm_exp2f((want - 69.0f) / 12.0f) / AIR_SR, k_note[k] = want;
         if (on)                          /* (a choir that is singing slides from chord to chord) */
             k_note[k] = c->choir ? step(k_note[k], want, (want > k_note[k] ? c->up_s : c->down_s) * 0.33f, dt) : bed && k ? step(k_note[k], want, 0.03f, dt) : want;
-        k_env[k] = c->choir ? step(k_env[k], on ? 1.0f : 0.0f, on ? 0.05f : c->fall_s * 0.33f, dt) : step(k_env[k], on ? 1.0f : 0.0f, bed && k ? 0.35f : on ? 0.012f : 0.12f, dt);
+        k_env[k] = c->choir ? step(k_env[k], on ? 1.0f : 0.0f, on ? 0.05f : c->fall_s * 0.33f, dt) : step(k_env[k], on ? 1.0f : 0.0f, bed && k && !(c->bed.chop & 1) ? 0.35f : on ? 0.012f : bed && c->bed.chop ? (k ? 0.08f : 0.05f) : 0.12f, dt);
         if ((on && (h & 127u) != was[k]) || (c->choir && blow >= 0.0f && struck && lev < 0.05f))      /* a key goes down, or the choir's hand comes in */
             vx[k + 1u].hit = lx[k + 1u].hit = 1;
         was[k] = (uint8_t)(on ? h & 127u : 0u);

@@ -5,15 +5,15 @@ midi BLE B0 66 00
 wait 100
 tap LFO
 wait 40
-tap HOME
+tap EDIT
 wait 40
-tap HOME
+tap EDIT
 wait 40
-tap HOME
+tap EDIT
 wait 40
-tap HOME
+wait 1
 wait 40
-tap HOME
+wait 1
 wait 40
 expect p0 1
 expect level 0

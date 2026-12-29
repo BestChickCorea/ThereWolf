@@ -205,7 +205,7 @@ midi BLE E2 2C 02
 midi BLE E3 28 00
 wait 50
 shot screen-wand.png
-tap HOME
+tap EDIT
 midi BLE E0 08 51
 midi BLE E1 00 40
 midi BLE E2 2C 02
@@ -507,7 +507,9 @@ midi BLE E1 00 40
 midi BLE E2 2C 02
 midi BLE E3 64 00
 wait 50
-tap EDIT
+tap ENV
+wait 40
+tap ENV
 midi BLE E0 08 51
 midi BLE E1 00 40
 midi BLE E2 2C 02
@@ -659,7 +661,9 @@ midi BLE E2 2C 02
 midi BLE E3 02 01
 wait 50
 shot screen-glide.png
-tap EDIT
+tap HOME
+wait 40
+tap HOME
 midi BLE E0 08 51
 midi BLE E1 00 40
 midi BLE E2 2C 02
@@ -2904,7 +2908,7 @@ midi BLE E2 2C 02
 midi BLE E3 3A 04
 wait 50
 shot screen-keyshome.png
-tap EDIT
+tap HOME
 midi BLE E0 08 51
 midi BLE E1 00 40
 midi BLE E2 2C 02
@@ -4123,7 +4127,7 @@ midi BLE E1 00 40
 midi BLE E2 2C 02
 midi BLE E3 4F 06
 wait 50
-tap EDIT
+tap HOME
 midi BLE E0 08 51
 midi BLE E1 00 40
 midi BLE E2 2C 02
@@ -6438,7 +6442,7 @@ midi BLE E8 00 40
 midi BLE E3 62 0B
 wait 50
 key 4 up
-tap HOME
+tap EDIT
 wait 60
 wait 60
 wait 50

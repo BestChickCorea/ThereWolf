@@ -451,6 +451,9 @@ midi BLE E3 57 00
 wait 50
 expect p94 3
 tap SEQ
+wait 40
+tap SEQ
+wait 40
 wait 50
 tap SEQ
 wait 50
@@ -470,6 +473,9 @@ wait 50
 tap SEQ
 wait 50
 tap SEQ
+wait 40
+tap SEQ
+wait 40
 midi BLE E0 0D 47
 midi BLE E1 00 40
 midi BLE E2 00 00

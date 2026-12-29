@@ -1,0 +1,141 @@
+# the pages: each button's, in order, and those that come and go. WAND, HAND, MINI; the choir's, Turing's and a song's chords only when they do something
+wait 200
+expect page 0
+tap HOME
+wait 40
+expect page 6
+tap HOME
+wait 40
+expect page 24
+tap HOME
+wait 40
+expect page 0
+tap EDIT
+wait 40
+expect page 1
+tap EDIT
+wait 40
+expect page 2
+tap EDIT
+wait 40
+expect page 4
+tap EDIT
+wait 40
+expect page 1
+tap ENV
+wait 40
+expect page 7
+tap ENV
+wait 40
+expect page 5
+tap ENV
+wait 40
+expect page 7
+# a song brings its chords, last of SEQ's; without one they are gone
+tap SEQ
+wait 40
+expect page 21
+tap SEQ
+wait 40
+expect page 18
+tap SEQ
+wait 40
+expect page 19
+tap SEQ
+wait 40
+expect page 20
+tap SEQ
+wait 40
+expect page 25
+tap SEQ
+wait 40
+expect page 21
+tap SEQ
+wait 40
+tap SEQ
+wait 40
+tap SEQ
+wait 40
+tap SEQ
+wait 40
+expect page 25
+turn K1 5
+wait 40
+tap SEQ
+wait 40
+expect page 26
+tap SEQ
+wait 40
+expect page 21
+# TURING has a page when it is the pattern
+tap ARP
+wait 40
+expect page 14
+tap ARP
+wait 40
+expect page 15
+tap ARP
+wait 40
+expect page 16
+tap ARP
+wait 40
+expect page 14
+turn K1 7
+wait 40
+expect p49 7
+tap ARP
+wait 40
+tap ARP
+wait 40
+tap ARP
+wait 40
+expect page 17
+# held, ARP stops: its page closes, and the first is there
+press ARP
+wait 700
+release ARP
+wait 60
+expect p49 0
+expect page 14
+# the choir's, last of HOME's; HAND has FINGERS before it
+tap HOME
+wait 40
+turn K4 2
+wait 40
+expect p13 2
+tap HOME
+wait 40
+tap HOME
+wait 40
+tap HOME
+wait 40
+expect page 3
+tap SEL
+wait 60
+expect mode 1
+expect page 3
+tap HOME
+wait 40
+expect page 0
+tap HOME
+wait 40
+tap HOME
+wait 40
+expect page 24
+tap HOME
+wait 40
+expect page 8
+# MINI has neither FINGERS nor STRUM: the page you were on closes, and PLAY is there
+tap SEL
+wait 60
+expect mode 2
+expect page 0
+tap HOME
+wait 40
+expect page 6
+tap HOME
+wait 40
+expect page 3
+tap HOME
+wait 40
+expect page 0
