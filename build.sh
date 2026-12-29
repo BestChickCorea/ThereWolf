@@ -52,7 +52,7 @@ cp build/screen-contrast.png docs/img/
 node tests/wand_test.mjs
 node tests/scan_test.mjs
 # (the simulator's live mode comes with companion, which the FM-1's own build leaves out: a copy with it on)
-mkdir -p build/serve && cp -r app/app.c app/app.h app/params.inc app/screen.inc app/remote.inc app/midi_out.inc app/paint.inc app/tests app/fm1.toml app/words.tsv app/dsp build/serve/ && sed -i 's/^ble = true.*/&\ncompanion = true/' build/serve/fm1.toml
+mkdir -p build/serve && cp -r app/app.c app/app.h app/*.inc app/tests app/fm1.toml app/words.tsv app/dsp build/serve/ && sed -i 's/^ble = true.*/&\ncompanion = true/' build/serve/fm1.toml
 python3 base/tools/build.py build/serve --host > build/serve.log 2>&1 || { tail -20 build/serve.log; exit 1; }
 TW_KEYS=build/keys_long.txt node tests/mini_usb.mjs build/serve/build/host/therewolf_host
 node tests/usb_check.mjs build/serve/build/host/therewolf_host
