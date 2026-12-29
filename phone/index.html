@@ -8,8 +8,8 @@
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#3a0d1e;color:#f8ead0;font:18px/1.4 system-ui,sans-serif;overscroll-behavior:none}
-body{display:flex;flex-direction:column;gap:12px;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+html,body{margin:0;min-height:100%;background:#3a0d1e;color:#f8ead0;font:18px/1.4 system-ui,sans-serif;overscroll-behavior:none}
+body{min-height:100dvh;display:flex;flex-direction:column;gap:12px;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
 h1{font-size:22px;margin:0}
 #say{min-height:3em;margin:0}
 button{font:600 20px/1 system-ui,sans-serif;padding:18px;border-radius:20px 4px 20px 4px;border:2px solid #d9a441;background:#d9a441;color:#3a0d1e;width:100%}
@@ -23,8 +23,8 @@ dt{color:#e0c2ae}dd{margin:0}
 .modes button{padding:14px;background:none;color:#f8ead0;border-color:#8a4a60}
 .modes button[aria-pressed=true]{background:#d9a441;color:#3a0d1e;border-color:#d9a441}
 [hidden]{display:none!important}
-#cam{flex:1;min-height:200px;position:relative;border:2px solid #8a4a60;border-radius:18px;overflow:hidden;background:#000}
-#cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
+#cam{--ar:.75;width:min(100%,calc(62dvh*var(--ar)));aspect-ratio:var(--ar);flex:none;align-self:center;position:relative;border:2px solid #8a4a60;border-radius:18px;overflow:hidden;background:#000}
+#cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 #shape{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:clamp(34px,12vw,64px);line-height:1.05;font-weight:700;color:#ffcf6b;text-shadow:0 0 10px #000,0 0 4px #000}
 #kept{position:absolute;left:0;right:0;top:0;padding:12px 8px;background:#ffcf6b;color:#3a0d1e;text-align:center;font-size:30px;line-height:1.1;font-weight:700}
 #kept small{display:block;font-size:19px;font-weight:600}
@@ -110,7 +110,7 @@ if (typeof module !== 'undefined') module.exports = FINGERS;
  * emulator (tools/make_pages.py puts it in them). Points: 0 (bottom) .. 127 (top), 64 the middle */
 'use strict';
 const PAINT = (() => {
-  const N = 64, NAMES = ['', 'TONE 1', 'TONE 2', 'TONE 3', 'TONE 4', 'WOBBLE'];
+  const N = 64, NAMES = ['', 'SOUND: TONE 1', 'SOUND: TONE 2', 'SOUND: TONE 3', 'SOUND: TONE 4', 'MOVEMENT: WOBBLE'];
   /* cv: the canvas. begin(), end(): a stroke; points(): some changed (take() has them) */
   function pad(cv, { begin = () => {}, end = () => {}, points = () => {} } = {}) {
     const w = new Float32Array(N).fill(64), todo = new Set(), g = cv.getContext('2d');
@@ -118,14 +118,15 @@ const PAINT = (() => {
     const box = () => { const W = cv.width, H = cv.height, m = 0.06; return { x: W * m, y: H * 0.16, w: W * (1 - 2 * m), h: H * 0.70 }; };
     function draw() {
       const b = box(), W = cv.width, H = cv.height, u = Math.max(2, Math.min(W, 2 * H) / 200);
+      const ink = place === 5 ? '#8fd8ff' : '#ffcf6b';       /* (the wobble is no sound: it has a color of its own) */
       g.clearRect(0, 0, W, H);
       g.fillStyle = 'rgba(58,13,30,.55)'; g.fillRect(b.x, b.y, b.w, b.h);
-      g.strokeStyle = '#d9a441'; g.lineWidth = u / 1.5; g.strokeRect(b.x, b.y, b.w, b.h);
+      g.strokeStyle = place === 5 ? ink : '#d9a441'; g.lineWidth = u / 1.5; g.strokeRect(b.x, b.y, b.w, b.h);
       g.beginPath(); g.moveTo(b.x, b.y + b.h / 2); g.lineTo(b.x + b.w, b.y + b.h / 2); g.strokeStyle = 'rgba(248,234,208,.35)'; g.stroke();
       g.beginPath(); for (let i = 0; i < N; i++) g[i ? 'lineTo' : 'moveTo'](b.x + b.w * i / (N - 1), b.y + b.h * (1 - w[i] / 127));
-      g.strokeStyle = '#ffcf6b'; g.lineWidth = 2 * u; g.lineJoin = g.lineCap = 'round'; g.shadowColor = '#ffcf6b'; g.shadowBlur = pen ? 5 * u : 0; g.stroke(); g.shadowBlur = 0;
+      g.strokeStyle = ink; g.lineWidth = 2 * u; g.lineJoin = g.lineCap = 'round'; g.shadowColor = ink; g.shadowBlur = pen ? 5 * u : 0; g.stroke(); g.shadowBlur = 0;
       if (tip) { g.beginPath(); g.arc(tip[0], tip[1], (pen ? 4 : 3) * u, 0, 7); g.fillStyle = pen ? '#fff' : 'rgba(255,255,255,.55)'; g.fill(); }
-      g.fillStyle = '#f8ead0'; g.font = `700 ${Math.round(H * 0.085)}px system-ui,sans-serif`; g.textBaseline = 'middle'; g.fillText(NAMES[place] ?? '', b.x, b.y / 2);
+      g.fillStyle = '#f8ead0'; g.font = `700 ${Math.round(Math.min(H * 0.085, W * 0.058))}px system-ui,sans-serif`; g.textBaseline = 'middle'; g.fillText(NAMES[place] ?? '', b.x, b.y / 2);
       const s = place === 5 ? '' : sharp(); g.textAlign = 'right'; g.fillText(s, b.x + b.w, b.y / 2); g.textAlign = 'left';
     }
     /* soft to bright: how much of the wave is in its higher overtones */
@@ -336,7 +337,8 @@ function paintShow(p) {
   if (!paint || p === paint.place) return;
   if (!p) airPen = false;
   paint.show(p); paintFit();
-  if (p) say(mode === 'hand' ? 'Draw with a finger on the picture. Or hold REC on the FM-1, and draw in the air with one finger.' : 'Draw the wave with your finger, left to right. You hear it as you draw.');
+  if (p === 5) say('This is the wobble. It is not a sound: it is how the wobble moves what you chose on the FM-1. High is more, low is less.');
+  else if (p) say(mode === 'hand' ? 'Draw with a finger on the picture. Or hold REC on the FM-1, and draw in the air with one finger.' : 'Draw the wave with your finger, left to right. You hear it as you draw.');
 }
 /* SCAN: all four tones at once, from a face. HAND lets the camera go meanwhile */
 let tones = [], after = '';
@@ -357,9 +359,11 @@ function airTip(q, w, h) {
   return [cv.width / 2 - (q.x - 0.5) * w * s * k, cv.height / 2 + (q.y - 0.5) * h * s * k];
 }
 const script = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.crossOrigin = 'anonymous'; e.onload = ok; e.onerror = () => no(new Error('the hand tracker did not load. Is the phone online?')); document.head.append(e); });
+/* the frame has the camera picture's own shape: upright on a phone held upright, and it turns with it */
+for (const t of ['loadedmetadata', 'resize']) $('vid').addEventListener(t, () => { const { videoWidth: w, videoHeight: h } = $('vid'); if (w && h) { $('cam').style.setProperty('--ar', (w / h).toFixed(4)); paintFit(); } });
 async function handOn() {
   say('Starting the camera…');
-  stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } });
+  stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, resizeMode: 'none', frameRate: { ideal: 30 } } });
   if (mode !== 'hand') return handOff();
   $('vid').srcObject = stream; await $('vid').play();
   if (!hands) {
