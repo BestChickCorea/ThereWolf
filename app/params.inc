@@ -24,6 +24,7 @@ static const char *const D_NAME[D_N] = {"NOTHING", "VOLUME", "BRIGHT", "VOWEL", 
 static const char *const VOICE_NAME[V_N] = {"SINE", "VALVE", "STRINGS", "SINGER", "GLASS", "REED", "PAINTED", "BELLS", "PLUCK", "ANALOG", "WAVES", "FM", "ORGAN", "SCANNED", "SWARM", "WIND"};
 /* two controls are each voice's own (air.h). What they are called for it; 0: it has no such thing */
 static const char *const VA_NAME[V_N] = {0, 0, 0, "VOWEL", 0, 0, "MORPH", "MADE OF", "DAMPED", "SYNC", "WAVE", "RATIO", "DRAWBARS", "STIRRED", "SPREAD", "FOCUS"};
+static const char *const VC_NAME[V_N] = {[V_SINGER] = "WHISPER", [V_PAINTED] = "TOGETHER"};
 static const char *const VB_NAME[V_N] = {0, 0, 0, "SIZE", 0, 0, 0, 0, 0, "SUB", "TABLE", "FEEDBACK", "ROTOR", "TIGHTNESS", "LAYERS", "TONE"};
 static const char *const TABLE_NAME[8] = {"HOLLOW", "VOCAL", "CHANT", "STRING", "REED", "PHASE", "FOLD", "CHIP"};
 static const char *const V2_NAME[V_N + 1] = {"OFF", "SINE", "VALVE", "STRINGS", "SINGER", "GLASS", "REED", "PAINTED", "BELLS", "PLUCK", "ANALOG", "WAVES", "FM", "ORGAN", "SCANNED", "SWARM", "WIND"}, *const V2TO_NAME[] = {"YOUR HAND", "ARPEGGIO", "THE KEYS"};
@@ -124,6 +125,7 @@ static const snd_t SOUND[] = {
     {"NIGHT CHAPEL", {{P_BY, 2}, {P_VOICE, V_ORGAN}, {P_BRIGHT, 45}, {P_VOWEL, 30}, {P_SIZE, 40}, {P_CCHD, 1}, {P_SCALE, 3}, {P_GLUP, 60}, {P_GLDN, 60}, {P_RISE, 120}, {P_FALL, 700}, {P_SPACE, 80}, {P_V2, V_SINGER + 1}, {P_V2TO, TWO_HAND}, {P_V2LV, 45}, {P_V2BR, 45}, END}},
     {"HIVE MOON", {{P_BY, 2}, {P_VOICE, V_SWARM}, {P_BRIGHT, 35}, {P_VOWEL, 45}, {P_SIZE, 50}, {P_CCHD, 3}, {P_CSPR, 1}, {P_SCALE, 3}, {P_GLUP, 300}, {P_GLDN, 300}, {P_RISE, 500}, {P_FALL, 2000}, {P_SPACE, 70}, END}},
     {"NORTH WIND", {{P_VOICE, V_WIND}, {P_BRIGHT, 40}, {P_VOWEL, 65}, {P_SIZE, 30}, {P_SCALE, 11}, {P_PULL, 40}, {P_GLUP, 200}, {P_GLDN, 300}, {P_RISE, 400}, {P_FALL, 1800}, {P_WTO, D_VOWEL}, {P_WDEP, 30}, {P_WTIME, 5}, {P_ECHO, 20}, {P_SPACE, 80}, {P_M0 + 2 * SRC_ROLL, D_VOWEL}, {P_M0 + 2 * SRC_ROLL + 1, 60}, END}},
+    {"FACE CHOIR", {{P_BY, 2}, {P_VOICE, V_PAINTED}, {P_BLEND, 100}, {P_VOWEL, 0}, {P_BRIGHT, 50}, {P_CCHD, 1}, {P_SCALE, 3}, {P_GLUP, 150}, {P_GLDN, 180}, {P_RISE, 250}, {P_FALL, 1400}, {P_VMODE, 1}, {P_VDEPTH, 12}, {P_ECHO, 10}, {P_SPACE, 60}, {P_M0 + 2 * SRC_OPEN, D_WHISP}, END}},   /* (your four tones, a note each; an opening hand brings in the rest) */
 };
 #define NSOUND (sizeof SOUND / sizeof SOUND[0])
 static const uint8_t MINE[] = {P_RANGE, P_KEY, P_OCT, P_CURVE, P_DIR, P_BY, P_VOLW, P_VOLH, P_KEYS, P_RESP, P_MRANGE, P_MLO, P_MHI, P_ATMP, P_PRINT, P_COLOR, P_PUNCH, P_CHOLD, P_FING, P_PINCH, P_PLACE};   /* (the player's: a sound leaves them) */

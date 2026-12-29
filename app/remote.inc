@@ -41,6 +41,7 @@ static void test_set(int on)
     } else {
         set = tst.keep, ph.hand = tst.hand;
         ui.page = tst.page, set_dirty = tst.dirty, playing = tst.playing, ui.src = tst.src, ui.teach = 0;
+        pt.again |= 15u;                 /* the drawn tones are the owner's again: to be heard as such too */
         ph.n = 0, ph.away = 0, ph.thumb = 0;     /* the real phone's next word counts again */
     }
     tst.btn = tst.keys = 0, tst.pose = 0, tst_midi = 0;
@@ -76,7 +77,7 @@ static int from_computer(const uint8_t *q, uint32_t n)   /* q: the command and w
     const air_ctl_t *ct = &ctl[ctl_i];
     uint32_t i;
     int32_t lo, hi;
-    if (c < 0x10u || c > 0x1Eu || (c > 0x12u && c != 0x14u && c != 0x19u && c != 0x1Au && !tst.on && c != 0x1Bu && c != 0x1Cu))
+    if (c < 0x10u || c > 0x1Fu || (c > 0x12u && c != 0x14u && c != 0x19u && c != 0x1Au && !tst.on && c != 0x1Bu && c != 0x1Cu && c != 0x1Fu))
         return 0;
     begin(c | 0x40u);
     switch (c) {
@@ -114,10 +115,14 @@ static int from_computer(const uint8_t *q, uint32_t n)   /* q: the command and w
             t_box(i);
         ps(advice() ? advice() : "");
         break;
-    case 0x1E:                           /* PAINT, as the phone draws: pairs of a point and its height; 127 1 the pen down, 127 0 up */
+    case 0x1E:                           /* PAINT, as the phone draws: pairs of a point and its height; 127 1 the pen down, 127 0 up; 126 1..4 SCAN: the next are for that tone, 126 0 its end; 125 1 LIVE, 2 kept, 0 as before */
         for (i = 1; i + 1u < n; i += 2u)
             if (q[i] == 127u)
                 pt.down = q[i + 1u] != 0u, pt.t = plat_ms() | 1u;
+            else if (q[i] == 125u)
+                sc.ask = (uint8_t)(q[i + 1u] == 1u ? 1u : q[i + 1u] ? 2u : 3u), sc.to = 0;
+            else if (q[i] == 126u)
+                sc.end |= (uint8_t)(sc.to && !q[i + 1u]), sc.to = (uint8_t)(q[i + 1u] <= 4u ? q[i + 1u] : 0u);
             else
                 paint_point(q[i], q[i + 1u]);
         i = (uint32_t)paint_page(), p1(i), p1(i ? (uint32_t)P(P_SH0 + i - 1u) : 0u), pf(i ? shape_at(i - 1u, 0.0f) : 0.0f), pf(i ? shape_at(i - 1u, 0.5f) : 0.0f), pf(pt.now), p1((uint32_t)painting());
@@ -125,6 +130,37 @@ static int from_computer(const uint8_t *q, uint32_t n)   /* q: the command and w
     case 0x1D: tst_midi = a != 0u, p1(tst_midi), p2(mo_count & 16383u); break;
     case 0x1A: for (i = 0; i < SRC_N; i++) pf(pl.src[i]); break;
     case 0x1B: pf(ct->bright), pf(ct->vowel), pf(ct->echo), pf(ct->space), pf(ct->shimmer), pf(ct->vib_st), pf(ct->bend / 12.0f), pf(ct->keys), pf(ct->arp.len * 0.5f), p2((uint32_t)(ct->arp.step_s * 1000.0f)), p1(P(P_APAT) ? (uint32_t)(air_arp_now() + 0.5f) : 0u), pf(ct->size), pf(ct->whisper), p1(choir() ? chord_n : 0u), p1(hs.n | 8u * hs.held | 16u * hs.frozen), p1(ct->drum.on ? 64u | ct->drum.mask : 0u), p1(air_drum_step() & 127u), pf(busy_now), pf(ct->arp.change), pf(ct->shake.wild), p1(ct->shake.seed & 127u); break;
+    case 0x1F:                           /* a computer's page of controls: as the knobs and buttons do it, for good. Not while it is tested */
+        p1(a), p1(!tst.on);
+        i = n > 2u ? q[2] : 0u;
+        if (a == 6u && i < P_N) {        /* what a control can be, one after another (none: it is a number) */
+            p1(i), par_range(i, &lo, &hi);
+            const int job = (ISMOD(i) && !((i - P_M0) & 1u)) || i == P_WTO;
+            if (job || (!ISMOD(i) && PAR[i].fmt == F_LIST))
+                for (; lo <= hi; lo++)
+                    ps(job ? jname((uint32_t)lo) : i == P_BY && !lo ? "TILT OR HEIGHT" : PAR[i].list[lo]);
+        } else if (a == 7u) {
+            for (i = 0; i < NSOUND; i++)
+                ps(SOUND[i].name);
+        } else if (a == 0u && i < P_N && n > 4u) {
+            if (!tst.on)
+                set_to(i, (int32_t)U2(3) - 8192);
+            p1(i), p2((uint32_t)(P(i) + 8192));
+        } else if (tst.on) {
+            ;
+        } else if (a == 1u && i < NSOUND) {
+            sound_load(i), app_say(SOUND[i].name, "");
+        } else if (a == 2u && i < M_N) {
+            mode_set(i, 1);
+        } else if (a == 3u) {
+            playing = i != 0u, app_say("SOUND", i ? "ON" : "OFF");
+        } else if (a == 4u) {
+            save_it(), p1(set_dirty);
+        } else if (a == 5u && i < SRC_N && two_way(i) && n > 3u) {      /* left does the same as right, or the opposite */
+            const uint8_t b = (uint8_t)(1u << (i == SRC_SIDE));
+            set.same = (uint8_t)(q[3] ? set.same | b : set.same & ~b), set_dirty = 1;
+        }
+        break;
     default: if (a < SRC_N) p1(a), p1(src_has(a)), ps(src_name(a)), ps(dead(a) ? dead(a) : ""), ps(always(a) ? always(a) : ""); break;
     }
     (void)end();

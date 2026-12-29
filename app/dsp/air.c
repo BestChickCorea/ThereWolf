@@ -55,7 +55,7 @@ float air_pull(float x, uint32_t s, int32_t key, float pull, float *on)
 #include "waves.h"
 #define MODES 5
 #define BARS 7
-typedef struct { const int16_t *t[8]; float w[8]; int32_t n; } mix_t;            /* what a painted voice reads now: tables, and how much of each */
+typedef struct { const int16_t *t[16]; float w[16]; int32_t n; } mix_t;            /* what a painted voice reads now: tables, and how much of each */
 typedef struct { float p, p2, p3, inc, lv, tgt, lp1, lp2, f1[3], f2[3], t; mix_t was;
     float q[BARS], a[MODES], mw[BARS], per, lp, dc;         /* struck: each mode's place, how loud it still is and its share; the string's period, its softening, its middle */
     uint32_t w, fill, rnd; int32_t soft; uint8_t kind, hit; } vox_t;
@@ -124,6 +124,7 @@ static const uint8_t WH[WO] = {31, 15, 7, 3, 2, 1};
 static volatile uint8_t w_new[AIR_WAVES];            /* the bank asked for: the main loop's word */
 static uint8_t w_cur[AIR_WAVES];
 static float w_x[AIR_WAVES];                         /* how far over to it: the render's */
+static float w_a[AIR_WAVES][32], w_b[AIR_WAVES][32], w_like[AIR_WAVES][AIR_WAVES];      /* each wave's overtones as they are heard, and how alike two are: 1 the same, 0 nothing in common, -1 opposite */
 int air_wave(uint32_t place, const int8_t *pts)
 {
     static float a[32], b[32], y[WL];
@@ -142,6 +143,16 @@ int air_wave(uint32_t place, const int8_t *pts)
         ms += (a[h] * a[h] + b[h] * b[h]) * fm_sqrtf(h < 8u ? (float)h : 8.0f);      /* (the ear hears the higher ones better) */
     }
     k = ms > 1e-5f ? 1.0f / fm_sqrtf(ms) : 0.0f;     /* as loud as each other: a flat line is silent */
+    for (h = 1; h < 32u; h++) {
+        const float e = k * fm_sqrtf(fm_sqrtf(h < 8u ? (float)h : 8.0f));
+        w_a[place][h] = a[h] * e, w_b[place][h] = b[h] * e;
+    }
+    for (o = 0; o < AIR_WAVES; o++) {
+        float s = 0.0f;
+        for (h = 1; h < 32u; h++)
+            s += w_a[place][h] * w_a[o][h] + w_b[place][h] * w_b[o][h];
+        w_like[place][o] = w_like[o][place] = s;
+    }
     for (o = 0; o < WO; o++) {
         int16_t *t = wt[place][bank][o];
         for (i = 0; i < WL; i++)
@@ -171,17 +182,37 @@ static void waves_run(float dt)
         if (w_new[i] != w_cur[i] && (w_x[i] += dt * (1.0f / 0.012f)) >= 1.0f)
             w_cur[i] = w_new[i], w_x[i] = 0.0f;
 }
-static void mix_set(mix_t *m, float at, float hz)    /* at: 0 the first wave .. 1 the last */
+static float loud(const float *w)        /* the waves together, w of each: how strong. Two alike add up, two unlike less, two opposite cancel */
+{
+    float s = 0.0f;
+    uint32_t i, j;
+    for (i = 0; i < AIR_WAVES; i++)
+        for (j = 0; j < AIR_WAVES; j++)
+            s += w[i] * w[j] * w_like[i][j];
+    return fm_sqrtf(s > 0.04f ? s : 0.04f);
+}
+static void mix_set(mix_t *m, float at, float all, float hz)    /* at: 0 the first wave .. 1 the last; all: how much of the others sounds along, 1 as much of each */
 {
     const float x = fm_clampf(fm_log2f(hz * (31.0f / 18000.0f)) + 1.0f, 0.0f, (float)(WO - 1u)), g = fm_clampf(at, 0.0f, 1.0f) * (float)(AIR_WAVES - 1);
     const uint32_t o = x >= (float)(WO - 1u) ? WO - 2u : (uint32_t)x, p = g >= (float)(AIR_WAVES - 1) ? AIR_WAVES - 2u : (uint32_t)g;
     const float fo = x - (float)o, fp = g - (float)p;
-    uint32_t i, j, k;
+    float s[AIR_WAVES] = {0};
+    uint32_t q, j, k;
+    s[p] = 1.0f - fp, s[p + 1u] = fp;
+    if (all > 0.004f) {                  /* TOGETHER: as loud as the one was, on its way to as loud as any drawn wave */
+        float l = loud(s);
+        l += (1.0f - l) * all;
+        for (q = 0; q < AIR_WAVES; q++)
+            s[q] += (1.0f - s[q]) * all;
+        l /= loud(s);
+        for (q = 0; q < AIR_WAVES; q++)
+            s[q] *= l;
+    }
     m->n = 0;
-    for (i = 0; i < 2u; i++)
+    for (q = 0; q < AIR_WAVES; q++)
         for (k = 0; k < 2u; k++) {
-            const uint32_t q = p + i, bk = w_cur[q] ^ k;
-            const float w = (i ? fp : 1.0f - fp) * (k ? w_x[q] : 1.0f - w_x[q]);
+            const uint32_t bk = w_cur[q] ^ k;
+            const float w = s[q] * (k ? w_x[q] : 1.0f - w_x[q]);
             if (w > 0.0f)
                 for (j = 0; j < 2u; j++)
                     if ((j ? fo : 1.0f - fo) > 0.0f)
@@ -298,6 +329,21 @@ static void ring_new(uint32_t w)
         ring_[w].x[i] = ring_[w].o[i] = sine((float)i * (1.0f / (float)RING)), ring_[w].v[i] = 0.0f;
     ring_[w].at = 0.0f, ring_[w].k = ring_[w].k_was = 1.0f;
 }
+static float part_[AIR_KEYS];            /* a painted choir: which wave each of the chord's notes has for its own, 0 the first (the highest note) .. 1 the last (the lowest) */
+static void parts_run(const air_ctl_t *c, float dt)
+{
+    uint32_t k, j;
+    for (k = 0; k < AIR_KEYS; k++) {
+        uint32_t n = 0, under = 0;
+        if (!(c->held[k] & 0x300u))
+            continue;                    /* (it fades with the one it had) */
+        for (j = 0; j < AIR_KEYS; j++)
+            if (c->held[j] & 0x300u)
+                n++, under += (c->held[j] & 127u) < (c->held[k] & 127u) || ((c->held[j] & 127u) == (c->held[k] & 127u) && j < k);
+        const float to = n > 1u && under == n - 1u ? 0.0f : 1.0f - (float)under * (1.0f / 3.0f);
+        part_[k] = k_env[k] < 0.002f ? to : step(part_[k], to, 0.03f, dt);
+    }
+}
 static void tone_set(tone_t *t, const air_ctl_t *c, float hz, uint32_t who, int32_t voice, float bright)
 {
     float fc = hz * fm_exp2f(0.6f + 4.6f * bright), v = c->vowel + c->blend * OWN_V[who], fo[3], big;
@@ -311,7 +357,7 @@ static void tone_set(tone_t *t, const air_ctl_t *c, float hz, uint32_t who, int3
     t->hz = hz, t->a = fm_clampf(c->vowel, 0.0f, 1.0f), t->b = fm_clampf(c->size, 0.0f, 1.0f);
     t->breath = voice == V_SINGER ? fm_clampf(c->whisper, 0.0f, 1.0f) : 0.0f;
     if (voice == V_PAINTED)              /* (as drawn from the middle up; darker below) */
-        fc *= fm_exp2f(1.4f + bright), mix_set(&t->mix, c->vowel + 0.5f * c->blend * OWN_V[who], hz);
+        fc *= fm_exp2f(1.4f + bright), mix_set(&t->mix, c->choir && who < AIR_KEYS ? fm_clampf(c->vowel, 0.0f, 1.0f) * (1.0f - c->blend) + part_[who] * c->blend : c->vowel + 0.5f * c->blend * OWN_V[who], fm_clampf(c->whisper, 0.0f, 1.0f), hz);
     if (voice == V_WAVES)
         fc *= fm_exp2f(1.4f + bright), waves_set(&t->mix, c->vowel + 0.4f * c->blend * OWN_V[who], c->size, hz);
     if (voice == V_SCAN || voice == V_ANALOG || voice == V_SWARM)
@@ -1045,6 +1091,7 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
         vox_run(&lx[0], &t, hz / AIR_SR, with ? h2 : 0.0f, l, n);
     }
     arp_run(l, n, c, v, lev);
+    parts_run(c, dt);
     for (k = 0; k < AIR_KEYS; k++) {
         const uint32_t h = c->held[k], on = h >> 8 & 1u;
         const float want = (float)(h & 127u);

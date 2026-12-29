@@ -1,5 +1,17 @@
 An air theremin for the M-VAVE FM-1. Still very new.
 
+### New in 0.9.0: SCAN, a face becomes the sound
+
+- **Scan a face:** with PAINT open, press it on your phone. Four lines across the face, at the forehead, eyes, nose and mouth, become the four drawn tones. Press Keep this when you like them. A picture, a drawing or anything the camera sees works too.
+- **LIVE:** the sound follows your face as it moves. Open your mouth, smile, turn your head. Keep this holds the face you have at that moment; turning Live off puts your own tones back.
+- The camera works inside the page, and **no picture is kept or sent.** Only the lines go to the FM-1.
+- **TOGETHER** (SOUND page, KNOB 4, with the voice PAINTED): all four tones at once, as one richer sound.
+- **PARTS** (CHOIR page, KNOB 4, with PAINTED): each note of a chord has a tone of its own, the mouth lowest and the forehead highest. The new sound **FACE CHOIR** starts with it.
+- **Every control on one page:** https://bestchickcorea.github.io/ThereWolf/controls/ shows everything inside ThereWolf, named and explained, live on your FM-1 over USB, in Chrome or Edge. Change it there or on the FM-1: each follows the other. The browser version has the same page.
+- **Clearer:** the phone shows which wave is a tone you hear and which is the wobble that moves it, and the wobble looks different. The CHOIR page says how to turn CHOIR on.
+- Fixed: after a test from a computer, drawn tones were not heard again until something else was drawn.
+- Reload the phone's page for this.
+
 ### New in 0.8.3: MINI slides, and no longer drones
 
 - **SLIDE:** in MINI, KNOB 4 one step on. Draw a finger along the keys, touching or just above, with no need to press, and the note swoops after it. From the left end to the middle, up to four octaves; the seven keys on the right can't feel you. By USB cable. To leave it, hold SEL for a second.
@@ -111,7 +123,7 @@ WAND and HAND need https://bestchickcorea.github.io/ThereWolf/phone/ open in Chr
 
 ### What it does
 
-- Sixteen voices, one of them your own drawing, and two at a time. Twenty-one built-in sounds.
+- Sixteen voices, one of them your own drawing or a face, and two at a time. Twenty-two built-in sounds.
 - 16 scales, and a pull to their notes from none at all to standing right on them. Or glide freely.
 - Echo, a long space and shimmer. Vibrato of your own, or its own when you hold still.
 - Tilt, height, roll, shake, thumb, hand open and hand slide can each shape the sound.
@@ -121,12 +133,14 @@ WAND and HAND need https://bestchickcorea.github.io/ThereWolf/phone/ open in Chr
 
 One FM-1, with an Android phone, on a USB cable:
 
-- 959 checks run over USB, all passed: every button and knob on every page in WAND, HAND and MINI, a made-up phone and hand sent to every job in the mod matrix, CHOIR in every voice, two sounds at once, PAINT, fingers and pinches, the drums, SHAKE, and MIDI OUT: 67 notes reached the computer.
-- The engine takes 11 to 27 % of the chip with the built-in sounds, and at most 78 % (SWARM) with four keys, a full arpeggio, the drums at their busiest and every effect.
+- 992 checks run over USB, all passed: every button and knob on every page in WAND, HAND and MINI, a made-up phone and hand sent to every job in the mod matrix, CHOIR in every voice, two sounds at once, PAINT, a live face, the page of controls, fingers and pinches, the drums, SHAKE, and MIDI OUT: 67 notes reached the computer.
+- The engine takes 11 to 28 % of the chip with the built-in sounds, and at most 76 % (SWARM) with four keys, a full arpeggio, the drums at their busiest and every effect. A face choir with all of that takes 63 %, and 88 % with SWARM along as a second sound: if it crackles, turn that off first.
+- Scan a face and LIVE, with a real face on an Android phone: the sound keeps up with the mouth, and does not tremble.
 - MIDI with a music program, Caustic 3: MIDI OUT plays it, set to ONE CHANNEL or to MPE, and its clock sets ThereWolf's tempo.
+- The page of controls, in Chrome on a Mac over USB: it connects, a change is on the FM-1 at once, and Undo takes it back.
 - SLIDE played by hand, with SEL and FX used from it. It was built from readings of that FM-1: what each row of keys feels of a finger, in `docs/MEASUREMENTS.md`, which is new and open to yours.
 
-This release is build 23 (GLO shows it), the one tested. In the simulator, 8,559 comparisons of the sound found no lit control that does nothing, and no dim one that does something.
+This release is build 29 (GLO shows it), the one tested. In the simulator, 8,559 comparisons of the sound found no lit control that does nothing, and no dim one that does something.
 
 Not tried yet: MIDI OUT with a synth made for MPE, and, on an FM-1, MINI's hover on battery since 0.2.2.
 
@@ -141,7 +155,7 @@ Not tried yet: MIDI OUT with a synth made for MPE, and, on an FM-1, MINI's hover
 
 ### Files
 
-- `therewolf-0.8.3.fwsc`: the firmware, for the installer page or M-Flasher.
+- `therewolf-0.9.0.fwsc`: the firmware, for the installer page or M-Flasher.
 - `ThereWolf.Installer.html`: the installer page with the firmware inside. It opens from disk in Chrome or Edge.
 - `licences.zip`, `compiler.txt`, `firmware.json`, `SHA256SUMS`: the licences, what built it, what firmware hubs read, and each file's hash.
 

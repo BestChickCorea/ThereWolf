@@ -1,0 +1,412 @@
+# LIVE: a face that moves. MORPH, the voice and the page stay the player's; off, all is as it was, unsaved marks too; kept, it stays; a lost phone puts it back
+wait 3500
+ble connect
+midi BLE B0 66 00
+wait 100
+tap HOME
+wait 40
+expect p0 1
+expect p102 1
+turn K2 0
+midi BLE B0 71 01
+wait 40
+expect p0 6
+midi BLE B0 70 01
+midi BLE A0 00 00
+midi BLE A0 01 02
+midi BLE A0 02 04
+midi BLE A0 03 06
+wait 8
+midi BLE A0 04 08
+midi BLE A0 05 0A
+midi BLE A0 06 0C
+midi BLE A0 07 0E
+wait 8
+midi BLE A0 08 10
+midi BLE A0 09 12
+midi BLE A0 0A 14
+midi BLE A0 0B 16
+wait 8
+midi BLE A0 0C 18
+midi BLE A0 0D 1A
+midi BLE A0 0E 1C
+midi BLE A0 0F 1E
+wait 8
+midi BLE A0 10 20
+midi BLE A0 11 22
+midi BLE A0 12 24
+midi BLE A0 13 26
+wait 8
+midi BLE A0 14 28
+midi BLE A0 15 2A
+midi BLE A0 16 2C
+midi BLE A0 17 2E
+wait 8
+midi BLE A0 18 30
+midi BLE A0 19 32
+midi BLE A0 1A 34
+midi BLE A0 1B 36
+wait 8
+midi BLE A0 1C 38
+midi BLE A0 1D 3A
+midi BLE A0 1E 3C
+midi BLE A0 1F 3E
+wait 8
+midi BLE A0 20 40
+midi BLE A0 21 42
+midi BLE A0 22 44
+midi BLE A0 23 46
+wait 8
+midi BLE A0 24 48
+midi BLE A0 25 4A
+midi BLE A0 26 4C
+midi BLE A0 27 4E
+wait 8
+midi BLE A0 28 50
+midi BLE A0 29 52
+midi BLE A0 2A 54
+midi BLE A0 2B 56
+wait 8
+midi BLE A0 2C 58
+midi BLE A0 2D 5A
+midi BLE A0 2E 5C
+midi BLE A0 2F 5E
+wait 8
+midi BLE A0 30 60
+midi BLE A0 31 62
+midi BLE A0 32 64
+midi BLE A0 33 66
+wait 8
+midi BLE A0 34 68
+midi BLE A0 35 6A
+midi BLE A0 36 6C
+midi BLE A0 37 6E
+wait 8
+midi BLE A0 38 70
+midi BLE A0 39 72
+midi BLE A0 3A 74
+midi BLE A0 3B 76
+wait 8
+midi BLE A0 3C 78
+midi BLE A0 3D 7A
+midi BLE A0 3E 7C
+midi BLE A0 3F 7E
+wait 8
+midi BLE B0 70 04
+midi BLE A0 00 7E
+midi BLE A0 01 7C
+midi BLE A0 02 7A
+midi BLE A0 03 78
+wait 8
+midi BLE A0 04 76
+midi BLE A0 05 74
+midi BLE A0 06 72
+midi BLE A0 07 70
+wait 8
+midi BLE A0 08 6E
+midi BLE A0 09 6C
+midi BLE A0 0A 6A
+midi BLE A0 0B 68
+wait 8
+midi BLE A0 0C 66
+midi BLE A0 0D 64
+midi BLE A0 0E 62
+midi BLE A0 0F 60
+wait 8
+midi BLE A0 10 5E
+midi BLE A0 11 5C
+midi BLE A0 12 5A
+midi BLE A0 13 58
+wait 8
+midi BLE A0 14 56
+midi BLE A0 15 54
+midi BLE A0 16 52
+midi BLE A0 17 50
+wait 8
+midi BLE A0 18 4E
+midi BLE A0 19 4C
+midi BLE A0 1A 4A
+midi BLE A0 1B 48
+wait 8
+midi BLE A0 1C 46
+midi BLE A0 1D 44
+midi BLE A0 1E 42
+midi BLE A0 1F 40
+wait 8
+midi BLE A0 20 3E
+midi BLE A0 21 3C
+midi BLE A0 22 3A
+midi BLE A0 23 38
+wait 8
+midi BLE A0 24 36
+midi BLE A0 25 34
+midi BLE A0 26 32
+midi BLE A0 27 30
+wait 8
+midi BLE A0 28 2E
+midi BLE A0 29 2C
+midi BLE A0 2A 2A
+midi BLE A0 2B 28
+wait 8
+midi BLE A0 2C 26
+midi BLE A0 2D 24
+midi BLE A0 2E 22
+midi BLE A0 2F 20
+wait 8
+midi BLE A0 30 1E
+midi BLE A0 31 1C
+midi BLE A0 32 1A
+midi BLE A0 33 18
+wait 8
+midi BLE A0 34 16
+midi BLE A0 35 14
+midi BLE A0 36 12
+midi BLE A0 37 10
+wait 8
+midi BLE A0 38 0E
+midi BLE A0 39 0C
+midi BLE A0 3A 0A
+midi BLE A0 3B 08
+wait 8
+midi BLE A0 3C 06
+midi BLE A0 3D 04
+midi BLE A0 3E 02
+midi BLE A0 3F 00
+wait 8
+wait 120
+expect p2 0
+expect draw0.0 -127
+expect draw3.0 124
+expect p102 0
+expect p103 4
+expect level >60
+midi BLE B0 70 02
+midi BLE A0 20 7F
+wait 60
+expect draw1.32 126
+expect p2 0
+midi BLE E0 00 40
+midi BLE E3 01 00
+wait 20
+midi BLE E0 00 40
+midi BLE E3 01 00
+wait 20
+midi BLE E0 00 40
+midi BLE E3 01 00
+wait 20
+midi BLE B0 71 00
+wait 80
+expect p0 1
+expect p102 1
+expect p103 4
+expect p105 2
+expect dirty 0
+wait 2500
+expect level 0
+# begun and drawn in the same moment; then begun, drawn and ended in one
+midi BLE B0 71 01
+midi BLE B0 70 02
+midi BLE A0 20 7F
+midi BLE A0 21 7F
+wait 60
+expect draw1.32 126
+midi BLE B0 71 00
+wait 80
+expect p103 4
+expect p0 1
+expect dirty 0
+midi BLE B0 71 01
+midi BLE B0 70 02
+midi BLE A0 20 00
+midi BLE B0 71 00
+wait 80
+expect p103 4
+expect p0 1
+expect dirty 0
+# points with no tone named are nobody's
+midi BLE B0 71 01
+wait 40
+midi BLE A0 05 7F
+wait 60
+expect p102 1
+midi BLE B0 70 03
+midi BLE A0 00 00
+midi BLE A0 01 02
+midi BLE A0 02 04
+midi BLE A0 03 06
+wait 8
+midi BLE A0 04 08
+midi BLE A0 05 0A
+midi BLE A0 06 0C
+midi BLE A0 07 0E
+wait 8
+midi BLE A0 08 10
+midi BLE A0 09 12
+midi BLE A0 0A 14
+midi BLE A0 0B 16
+wait 8
+midi BLE A0 0C 18
+midi BLE A0 0D 1A
+midi BLE A0 0E 1C
+midi BLE A0 0F 1E
+wait 8
+midi BLE A0 10 20
+midi BLE A0 11 22
+midi BLE A0 12 24
+midi BLE A0 13 26
+wait 8
+midi BLE A0 14 28
+midi BLE A0 15 2A
+midi BLE A0 16 2C
+midi BLE A0 17 2E
+wait 8
+midi BLE A0 18 30
+midi BLE A0 19 32
+midi BLE A0 1A 34
+midi BLE A0 1B 36
+wait 8
+midi BLE A0 1C 38
+midi BLE A0 1D 3A
+midi BLE A0 1E 3C
+midi BLE A0 1F 3E
+wait 8
+midi BLE A0 20 40
+midi BLE A0 21 42
+midi BLE A0 22 44
+midi BLE A0 23 46
+wait 8
+midi BLE A0 24 48
+midi BLE A0 25 4A
+midi BLE A0 26 4C
+midi BLE A0 27 4E
+wait 8
+midi BLE A0 28 50
+midi BLE A0 29 52
+midi BLE A0 2A 54
+midi BLE A0 2B 56
+wait 8
+midi BLE A0 2C 58
+midi BLE A0 2D 5A
+midi BLE A0 2E 5C
+midi BLE A0 2F 5E
+wait 8
+midi BLE A0 30 60
+midi BLE A0 31 62
+midi BLE A0 32 64
+midi BLE A0 33 66
+wait 8
+midi BLE A0 34 68
+midi BLE A0 35 6A
+midi BLE A0 36 6C
+midi BLE A0 37 6E
+wait 8
+midi BLE A0 38 70
+midi BLE A0 39 72
+midi BLE A0 3A 74
+midi BLE A0 3B 76
+wait 8
+midi BLE A0 3C 78
+midi BLE A0 3D 7A
+midi BLE A0 3E 7C
+midi BLE A0 3F 7E
+wait 8
+wait 60
+midi BLE B0 71 02
+wait 100
+expect draw2.0 -127
+expect p104 0
+expect p0 6
+expect p2 0
+expect dirty 1
+wait 2500
+expect level 0
+# the phone goes away in the middle
+midi BLE B0 71 01
+wait 40
+midi BLE B0 70 03
+midi BLE A0 00 7E
+midi BLE A0 01 7C
+midi BLE A0 02 7A
+midi BLE A0 03 78
+wait 8
+midi BLE A0 04 76
+midi BLE A0 05 74
+midi BLE A0 06 72
+midi BLE A0 07 70
+wait 8
+midi BLE A0 08 6E
+midi BLE A0 09 6C
+midi BLE A0 0A 6A
+midi BLE A0 0B 68
+wait 8
+midi BLE A0 0C 66
+midi BLE A0 0D 64
+midi BLE A0 0E 62
+midi BLE A0 0F 60
+wait 8
+midi BLE A0 10 5E
+midi BLE A0 11 5C
+midi BLE A0 12 5A
+midi BLE A0 13 58
+wait 8
+midi BLE A0 14 56
+midi BLE A0 15 54
+midi BLE A0 16 52
+midi BLE A0 17 50
+wait 8
+midi BLE A0 18 4E
+midi BLE A0 19 4C
+midi BLE A0 1A 4A
+midi BLE A0 1B 48
+wait 8
+midi BLE A0 1C 46
+midi BLE A0 1D 44
+midi BLE A0 1E 42
+midi BLE A0 1F 40
+wait 8
+midi BLE A0 20 3E
+midi BLE A0 21 3C
+midi BLE A0 22 3A
+midi BLE A0 23 38
+wait 8
+midi BLE A0 24 36
+midi BLE A0 25 34
+midi BLE A0 26 32
+midi BLE A0 27 30
+wait 8
+midi BLE A0 28 2E
+midi BLE A0 29 2C
+midi BLE A0 2A 2A
+midi BLE A0 2B 28
+wait 8
+midi BLE A0 2C 26
+midi BLE A0 2D 24
+midi BLE A0 2E 22
+midi BLE A0 2F 20
+wait 8
+midi BLE A0 30 1E
+midi BLE A0 31 1C
+midi BLE A0 32 1A
+midi BLE A0 33 18
+wait 8
+midi BLE A0 34 16
+midi BLE A0 35 14
+midi BLE A0 36 12
+midi BLE A0 37 10
+wait 8
+midi BLE A0 38 0E
+midi BLE A0 39 0C
+midi BLE A0 3A 0A
+midi BLE A0 3B 08
+wait 8
+midi BLE A0 3C 06
+midi BLE A0 3D 04
+midi BLE A0 3E 02
+midi BLE A0 3F 00
+wait 8
+wait 60
+expect draw2.0 124
+ble disconnect
+wait 300
+expect draw2.0 -127
+expect p104 0

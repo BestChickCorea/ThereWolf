@@ -80,7 +80,7 @@ h1 { font-size: 52px; margin: 0; }
 #shapes{flex-wrap:wrap;max-width:100%}#shapes button{padding-left:12px;padding-right:12px;min-width:44px}#shapes[hidden]{display:none}
 .ways { display: flex; gap: 6px; }
 #sideBtn[hidden] { display: none !important; }
-.ways button, #sideBtn, #holdBtn, #shakeBtn { font: 700 18px/1 "Alegreya Sans", system-ui, sans-serif; padding: 13px 18px; border: 2px solid var(--line); background: none; color: var(--ink); cursor: pointer; border-radius: 16px 3px 16px 3px; }
+.ways button, #sideBtn, #holdBtn, #shakeBtn, #scan { font: 700 18px/1 "Alegreya Sans", system-ui, sans-serif; padding: 13px 18px; border: 2px solid var(--line); background: none; color: var(--ink); cursor: pointer; border-radius: 16px 3px 16px 3px; }
 .ways button[aria-pressed="true"], #holdBtn[aria-pressed="true"] { background: var(--go); border-color: var(--go); color: var(--on-go); }
 #air { position: relative; height: 270px; background: var(--claret); color: var(--cream); border: 4px solid var(--gold); border-radius: 135px 135px 0 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 #air.on { cursor: grabbing; }
@@ -117,7 +117,7 @@ footer { margin-top: 28px; color: var(--dim); font-size: 16px; border-top: 1px s
   </header>
   <div id="stage"><div id="dev" role="application" aria-label="An FM-1 running ThereWolf"></div></div>
   </div>
-  <div class="in air" id="paintBox" hidden><div class="row"><h2>Draw</h2><p>Draw the wave here, from left to right. You hear it as you draw.</p></div><canvas id="paint" aria-label="Draw the wave here, from left to right"></canvas></div>
+  <div class="in air" id="paintBox" hidden><div class="row"><h2>Draw</h2><p id="paintSay">Draw the wave here, from left to right. You hear it as you draw.</p><button id="scan" hidden>Scan a face or a picture</button></div><canvas id="paint" aria-label="Draw the wave here, from left to right"></canvas></div>
   <div class="in air">
     <div class="row"><h2 id="air-h">The air</h2><p id="airSay">Press here and move up for higher, down for lower.</p>
       <div class="ways" role="group" aria-label="How to play"><button type="button" data-m="0" aria-pressed="true">Wand</button><button type="button" data-m="1" aria-pressed="false">Hand</button><button type="button" data-m="2" aria-pressed="false">Mini</button></div>
@@ -128,6 +128,7 @@ footer { margin-top: 28px; color: var(--dim); font-size: 16px; border-top: 1px s
   <p class="said" id="said" aria-live="polite"><span>The screen says:</span> <b id="saidText">(turn it on)</b></p>
   <p class="msg" id="msg" role="status"></p>
   </div>
+  <section class="in" id="controls" aria-labelledby="ctl-h"><h2 id="ctl-h">Controls</h2><p>Everything inside the synth, named and explained. Change it here or on the FM-1 above: each follows the other. For a real FM-1, open <a href="../controls/">its own page</a>.</p><div id="controlsPanel"></div></section>
   <div class="in">
   <div class="guide">
     <section><h2>First howl</h2><ul>
@@ -356,6 +357,7 @@ class Fm1Engine {
       case 'link': ex.tw_link(m.on); break;
       case 'phone': for (const p of m.p) ex.tw_pkt(p >>> 0); break;
       case 'hand': ex.tw_hand(m.mm | 0); break;
+      case 'sx': new Uint8Array(this.mem.buffer, ex.tw_sx_buf(), m.b.length).set(m.b); ex.tw_sx(m.b.length); break;
       case 'dump': this.post({ type: 'dump', store: this.objects() }); break;
     }
   }
@@ -372,6 +374,7 @@ class Fm1Engine {
   publish() {
     const ex = this.ex, msg = { type: 'frame', lit: ex.web_lit_buttons() >>> 0, litKeys: ex.web_lit_keys() >>> 0, dim: ex.web_dim_buttons() >>> 0, dimKeys: ex.web_dim_keys() >>> 0, mode: ex.tw_mode() };
     const transfer = []; const pw = ex.tw_paint(); if (pw || this.pw) msg.paint = { p: pw, w: Array.from({ length: pw ? 64 : 0 }, (_, i) => ex.tw_wave(i)) }; this.pw = pw;
+    const sx = ex.tw_sxo_len(); if (sx) msg.sx = new Uint8Array(this.mem.buffer, ex.tw_sxo_buf(), sx).slice();
     const said = ex.web_said_len();
     if (said) { msg.said = new Uint8Array(this.mem.buffer, ex.web_said_buf(), said).slice(); ex.web_said_clear(); transfer.push(msg.said.buffer); }
     const blits = ex.web_blits();
@@ -415,6 +418,7 @@ function onEngine(d) {
     if (d.fb) blit(d.fb);
     lights(d); air.mode(d.mode); if (d.paint) painted(d.paint);
     if (d.said) heard(d.said);
+    if (d.sx) for (let i = 0, k; i < d.sx.length; i = k + 1) { k = d.sx.indexOf(0xF7, i); if (k < 0) break; ctl.heard(d.sx.slice(i, k + 1)); }
     if (d.store) for (const [o, bytes] of Object.entries(d.store)) store.set(KEYPFX + 'obj' + o, toB64(bytes));
   }
 }
@@ -427,7 +431,10 @@ function blit(fb) {
   }
   sctx.putImageData(imgData, 0, 0);
 }
-const started = () => { send({ type: 'link', on: 1 }); air.on(); };
+const started = () => { send({ type: 'link', on: 1 }); air.on(); setTimeout(() => ctl.begin(), 300); };
+/* every control on one page (web/controls.js), on the synth above */
+/*CONTROLS*/
+const ctl = CONTROLS.panel($('controlsPanel'), { word: 'Turn the synth on', snap: {{SNAP}}, hint: 'The synth is off. Turn it on here, or by its screen.', write: b => send({ type: 'sx', b }), start: () => power() });
 function lights(d) {
   for (let i = 0; i < 14; ++i) { btnEls[i].classList.toggle('lit', !!(d.lit >>> i & 1)); btnEls[i].classList.toggle('dim', !(d.lit >>> i & 1) && !!(d.dim >>> i & 1)); }
   for (let i = 0; i < 27; ++i) { keyEls[i].classList.toggle('lit', !!(d.litKeys >>> i & 1)); keyEls[i].classList.toggle('dim', !(d.litKeys >>> i & 1) && !!(d.dimKeys >>> i & 1)); }
@@ -524,7 +531,11 @@ window.addEventListener('blur', () => { for (let i = 0; i < 14; i++) setBtn(i, f
 /*PAINT*/
 const msg3 = (st, a, b) => (st >> 4 | st << 8 | a << 16 | b << 24) >>> 0;
 const paint = PAINT.pad($('paint'), { begin: () => send({ type: 'phone', p: [msg3(0xB0, 108, 1)] }), points: () => send({ type: 'phone', p: paint.take(64).map(([i, v]) => msg3(0xA0, i, v)) }), end: () => send({ type: 'phone', p: [msg3(0xB0, 108, 0)] }) });
+$('scan').onclick = () => { power(); let live = null; const go = ms => send({ type: 'phone', p: ms.map(m => msg3(...m)) }), rest = least => { const o = []; for (let m; (m = live.next(least));) o.push(...m); return o; };
+  PAINT.scan(w => { if (live) { live.to(w); go([...(w ? rest(1) : []), [0xB0, 113, w ? 2 : 0]]); live = null; } else if (w) go(PAINT.scanned(w).flat()); $('scan').focus(); },
+    w => { if (w) { const first = !live; live ??= PAINT.follow(); live.to(w); go([...(first ? [[0xB0, 113, 1]] : []), ...rest(2)]); } else if (live) { live = null; go([[0xB0, 113, 0]]); } }); };
 function painted({ p, w }) {
+  $('scan').hidden = !p || p > 4; $('paintSay').textContent = p === 5 ? 'This is the wobble. It is not a sound: it is how the wobble moves what KNOB 1 is set to. High is more, low is less.' : 'Draw the wave here, from left to right. You hear it as you draw.';
   const cv = $('paint'); $('paintBox').hidden = !p;
   if (p && cv.width !== Math.round(cv.clientWidth * 2)) { cv.width = Math.round(cv.clientWidth * 2); cv.height = Math.round(cv.clientHeight * 2); paint.draw(); }
   if (p !== paint.place) paint.show(p);

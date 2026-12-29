@@ -23,6 +23,9 @@ app/build/host/therewolf_host app/tests/choir.txt build > build/choir.log || { g
 app/build/host/therewolf_host app/tests/fingers.txt build > build/fingers.log || { grep -v "  ok" build/fingers.log; exit 1; }
 app/build/host/therewolf_host app/tests/drums.txt build > build/drums.log || { grep -v "  ok" build/drums.log; exit 1; }
 app/build/host/therewolf_host app/tests/paint.txt build > build/paint.log || { grep -v "  ok" build/paint.log; exit 1; }
+app/build/host/therewolf_host app/tests/scan.txt build > build/scan.log || { grep -v "  ok" build/scan.log; exit 1; }
+app/build/host/therewolf_host app/tests/live.txt build > build/live.log || { grep -v "  ok" build/live.log; exit 1; }
+app/build/host/therewolf_host app/tests/face_choir.txt build > build/face_choir.log || { grep -v "  ok" build/face_choir.log; exit 1; }
 app/build/host/therewolf_host app/tests/two.txt build > build/two.log || { grep -v "  ok" build/two.log; exit 1; }
 app/build/host/therewolf_host app/tests/shake.txt build > build/shake.log || { grep -v "  ok" build/shake.log; exit 1; }
 python3 tests/midi_out.py app/build/host/therewolf_host 40 > build/midi_out.log || { cat build/midi_out.log; exit 1; }
@@ -68,6 +71,11 @@ if node -e "require('playwright')" 2>/dev/null || [ -n "$PLAYWRIGHT_FROM" ]; the
 if [ -n "$ZIG" ] || command -v zig > /dev/null || [ -x base/.toolchain/zig/zig ]; then
     python3 base/tools/build.py app --web > build/web.log 2>&1 || { tail -20 build/web.log; exit 1; }
     python3 tools/make_pages.py build/pages
+    if [ -n "$PLAYWRIGHT_FROM" ]; then
+        python3 -m http.server -d build/pages 8791 --bind 127.0.0.1 > /dev/null 2>&1 & served=$!
+        sleep 2; node tests/controls.mjs http://localhost:8791/ build/serve/build/host/therewolf_host || { kill $served; exit 1; }
+        kill $served
+    fi
     # (then, in a browser: python3 -m http.server -d build/pages 8790 and node tests/site.mjs http://localhost:8790/)
 fi
 (cd dist && (sha256sum * 2>/dev/null || shasum -a 256 *) > ../build/SHA256SUMS && mv ../build/SHA256SUMS .)

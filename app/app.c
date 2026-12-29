@@ -107,9 +107,14 @@ void app_ble_signal(uint32_t w2, uint32_t w1, uint32_t ch)
 static int testing(int what);
 /* PAINT: what the phone draws, a point at a time (the audio interrupt), until paint() takes it up */
 static struct { volatile uint32_t w[2], t; volatile uint8_t v[AIR_PTS], down; uint32_t t_made; int8_t made[5]; uint8_t again, sent, pen; int8_t told, told_pen, said; float ph, now; } pt = {.made = {-1, -1, -1, -1, -1}, .told = -1};
+/* SCAN: the phone sends all four tones, a face from top to bottom; to: which the points are for (1..4), 0 the one on the page */
+/* LIVE: they go on coming, a point here and there, as the face moves. ask: 1 it begins, 2 the last is kept, 3 it's over: what was there before comes back (keep, sh, voice) */
+static struct { volatile uint32_t w[4][2]; volatile uint8_t v[4][AIR_PTS], to, end, ask; uint8_t live, dirty, next; int8_t keep[4][AIR_PTS]; int16_t sh[4], voice; } sc;
 static void paint_point(uint32_t i, uint32_t v)
 {
-    if (i < AIR_PTS)
+    if (i < AIR_PTS && sc.to)
+        sc.v[sc.to - 1u][i] = (uint8_t)v, sc.w[sc.to - 1u][i >> 5] |= 1u << (i & 31u);
+    else if (i < AIR_PTS && !sc.live)
         pt.v[i] = (uint8_t)v, pt.w[i >> 5] |= 1u << (i & 31u);
 }
 static void phone_msg(uint32_t pkt)      /* web/wand.html's messages: docs/PROTOCOL.md */
@@ -130,11 +135,15 @@ static void phone_msg(uint32_t pkt)      /* web/wand.html's messages: docs/PROTO
     case 0xA0: paint_point(d1, d2); break;
     case 0xB0:
         if (d1 == 108u)
-            pt.down = d2 != 0u, pt.t = plat_ms() | 1u;
+            pt.down = d2 != 0u, pt.t = plat_ms() | 1u, sc.to = 0;
+        else if (d1 == 112u)
+            sc.end |= (uint8_t)(sc.to && !d2), sc.to = (uint8_t)(d2 <= 4u ? d2 : 0u);
+        else if (d1 == 113u)
+            sc.ask = (uint8_t)(d2 == 1u ? 1u : d2 ? 2u : 3u), sc.to = 0;
         else if (d1 == 64u)
             ph.away = d2 >= 64u;
         else if (d1 == 102u)
-            ph.hand = d2 != 0u, ph.talks = 1, ph.n = 0, ph.shapes = 0;
+            ph.hand = d2 != 0u, ph.talks = 1, ph.n = 0, ph.shapes = 0, sc.to = 0;
         else if (d1 == 105u)
             ph.shape = (uint8_t)(d2 & 7u), ph.shapes = 1;
         else if (d1 == 111u)             /* (its page reads the screen out: 1 from now on, 2 all of it now, 0 no more) */
@@ -819,7 +828,7 @@ static void chord_find(uint32_t scale)
         on = (uint8_t)(s ? on | 1u << k : on & ~(1u << k));
         for (a = 0; a + 1u < chord_n && chord[a] != slot[k]; a++)
             ;                            /* (its place in the chord, from below: the first finger lets in the lowest) */
-        t->held[k] = s ? (fingers() && a >= hs.n ? 0u : 0x100u) | slot[k] : t->held[k] & 0x7Fu;
+        t->held[k] = s ? 0x200u | (fingers() && a >= hs.n ? 0u : 0x100u) | slot[k] : t->held[k] & 0x7Fu;
     }
 }
 static const char *jname(uint32_t d);
@@ -1229,10 +1238,12 @@ static int32_t whose(const char *const *n)     /* the first sound's, or the seco
 }
 static int32_t vowel_of(void) { return whose(VA_NAME); }
 static int32_t size_of(void) { return whose(VB_NAME); }
+static int32_t whisp_of(void) { return whose(VC_NAME); }
+static const char *whisp_name(void) { const int32_t v = whisp_of(); return v < 0 ? "WHISPER" : VC_NAME[v]; }
 static const char *vowel_name(void) { const int32_t v = vowel_of(); return v < 0 ? "VOWEL" : VA_NAME[v]; }
 static const char *size_name(void) { const int32_t v = size_of(); return v < 0 ? "SIZE" : VB_NAME[v]; }
-static const char *pname(uint32_t p) { return ISMOD(p) ? ((p - P_M0) & 1u ? "AMOUNT" : "TO") : p == P_VOWEL ? vowel_name() : p == P_SIZE ? size_name() : PAR[p].name; }
-static const char *jname(uint32_t d) { return d == D_VOWEL ? vowel_name() : d == D_SIZE ? size_name() : D_NAME[d]; }      /* (the painted voice has no vowels: it melts from wave to wave) */
+static const char *pname(uint32_t p) { return ISMOD(p) ? ((p - P_M0) & 1u ? "AMOUNT" : "TO") : p == P_VOWEL ? vowel_name() : p == P_SIZE ? size_name() : p == P_WHISP ? whisp_name() : p == P_BLEND && P(P_VOICE) == V_PAINTED ? "PARTS" : PAR[p].name; }
+static const char *jname(uint32_t d) { return d == D_VOWEL ? vowel_name() : d == D_SIZE ? size_name() : d == D_WHISP ? whisp_name() : D_NAME[d]; }      /* (the painted voice has no vowels: it melts from wave to wave) */
 static void note_name(float n, char *t)
 {
     int32_t i = (int32_t)(n + 0.5f);
@@ -1331,7 +1342,7 @@ static const char *idle(uint32_t p)
     if (slide() && p == P_STEADY) return "NOT FOR SLIDE";
     if (slide() && (p == P_KEYS || p == P_BLEND)) return "THE KEYS ARE THE SLIDE";
     if (p == P_VOLH && P(p) == 1 && fingers() && choir()) return "YOUR FINGERS DO THAT";
-    if ((p == P_CCHD || p == P_CSPR || p == P_CHOLD) && !choir()) return "KNOB 1: CHOOSE CHOIR";
+    if ((p == P_CCHD || p == P_CSPR || p == P_CHOLD) && !choir()) return "FIRST: HOME, PLAY, KNOB 4: CHOIR";
     if (p == P_CSPR && !P(P_CCHD)) return "FOR ONE KEY CHORDS";
     if (choir()) {
         if (p == P_RANGE || p == P_MRANGE || p == P_PULL || p == P_CURVE) return "THE KEYS PLAY THE NOTES";
@@ -1362,19 +1373,21 @@ static const char *idle(uint32_t p)
         const float at = fm_clampf(PF(P_VOWEL) + mods[D_VOWEL], 0.0f, 1.0f) * 3.0f - (float)(p - P_SH0);
         if (!hears(V_PAINTED)) return "TURN ALGORITHM TO PAINTED";
         if (P(P_VOICE) != V_PAINTED && idle(P_V2)) return idle(P_V2);
-        if (fm_fabsf(at) >= 1.0f + (choir() ? PF(P_BLEND) : 0.0f)) return "MORPH IS NOT ON IT NOW";
+        if (fm_fabsf(at) >= 1.0f && !(choir() && P(P_BLEND)) && PF(P_WHISP) + mods[D_WHISP] < 0.01f) return "MORPH IS NOT ON IT NOW";
     }
     if ((p == P_WDEP || p == P_WTIME || p == P_SH0 + 4) && !P(P_WTO)) return "KNOB 1: WHAT IT MOVES";
     if ((p == P_WTIME || p == P_SH0 + 4) && !P(P_WDEP)) return "DEPTH IS OFF";
     if ((p == P_WDEP || p == P_WTIME || p == P_SH0 + 4) && dest_p((uint32_t)P(P_WTO)) != NONE && P(P_WTO) != D_VIB) return idle(dest_p((uint32_t)P(P_WTO)));
+    if (p == P_VOWEL && P(P_VOICE) == V_PAINTED && !P(P_V2) && fm_clampf(PF(P_WHISP) + mods[D_WHISP], 0.0f, 1.0f) >= 0.99f) return "ALL FOUR SOUND NOW";
+    if (p == P_VOWEL && P(P_VOICE) == V_PAINTED && !P(P_V2) && choir() && P(P_BLEND) >= 100) return "EACH NOTE HAS ITS OWN TONE";
     if (p == P_VOWEL || p == P_SIZE) {
         const int32_t v = p == P_VOWEL ? vowel_of() : size_of();
         if (v < 0) return "THIS SOUND HAS NONE";
         return v == P(P_VOICE) ? 0 : idle(P_V2);
     }
-    if ((p == P_WHISP && !hears(V_SINGER)) || (p == P_BLEND && P(P_VOICE) != V_SINGER && P(P_VOICE) != V_PAINTED && P(P_VOICE) != V_BELLS && P(P_VOICE) != V_WAVES)) return "ONLY SINGER HAS A MOUTH";
+    if ((p == P_WHISP && whisp_of() < 0) || (p == P_BLEND && P(P_VOICE) != V_SINGER && P(P_VOICE) != V_PAINTED && P(P_VOICE) != V_BELLS && P(P_VOICE) != V_WAVES)) return "ONLY SINGER HAS A MOUTH";
     if (p == P_BLEND && P(P_APAT) && choir() && !P(P_ALEAD)) return "THE ARP PLAYS THE CHORD";
-    if (p == P_WHISP && P(P_VOICE) != V_SINGER) return idle(P_V2);
+    if (p == P_WHISP && whisp_of() != P(P_VOICE)) return idle(P_V2);
     if (p == P_BRIGHT && P(P_VOICE) == V_SINE) return "A SINE HAS NO BRIGHTNESS";
     if (p == P_PULL && P(P_SCALE) == 0) return "CHOOSE A SCALE FIRST";
     if (p == P_SHIM && !P(P_SPACE)) return "NEEDS SOME SPACE";
@@ -1410,14 +1423,14 @@ static void keep(int on)                 /* what is heard now becomes the plain 
         set.p[P_WILD] = 0;               /* (it sounds as it did: turn WILD up for more) */
     set_dirty = 1;
 }
-static void turn(uint32_t p, int32_t e)
+static void set_to(uint32_t p, int32_t to)      /* by a knob, or by a computer's page of controls */
 {
-    int32_t lo, hi, s = ISMOD(p) ? ((p - P_M0) & 1u ? 5 : 1) : PAR[p].step;
+    int32_t lo, hi;
     char t[48], v[24];
     par_range(p, &lo, &hi);
-    if (ISMOD(p) && !((p - P_M0) & 1u) && P(p) == D_NONE && e > 0 && !P(p + 1u))
+    if (ISMOD(p) && !((p - P_M0) & 1u) && P(p) == D_NONE && to > 0 && !P(p + 1u))
         set.p[p + 1u] = 40;              /* a first job starts with enough to hear */
-    set.p[p] = (int16_t)clamp((P(p) / s + e) * s, lo, hi);
+    set.p[p] = (int16_t)clamp(to, lo, hi);
     if (p == P_KEPT)
         keep(P(p));
     if (p == P_PLACE && hears(V_PAINTED))
@@ -1439,6 +1452,11 @@ static void turn(uint32_t p, int32_t e)
         cat(t, v);
         say_it(t);
     }
+}
+static void turn(uint32_t p, int32_t e)
+{
+    const int32_t s = ISMOD(p) ? ((p - P_M0) & 1u ? 5 : 1) : PAR[p].step;
+    set_to(p, (P(p) / s + e) * s);
 }
 static void mode_set(uint32_t m, int tell)
 {
@@ -1527,6 +1545,15 @@ static void hold_do(uint32_t btn)        /* ARP, SEQ and GLO, held */
     set_dirty = 1;
 }
 static int32_t hold_ms(void) { return P(P_HOLD) == 0 ? 300 : P(P_HOLD) == 1 ? 500 : 1100; }      /* HOLDING: how long a button is down before it counts as held */
+static void save_it(void)
+{
+    if (testing(0))
+        app_say("BEING TESTED", "NOT SAVED");
+    else if (plat_store_save(OBJ_SET, &set, sizeof set) == 0)
+        set_dirty = 0, app_say("SAVED", "");
+    else
+        app_say("SAVE", "FAILED");
+}
 static void input(void)
 {
     const uint32_t btn = in_btn(), hit = btn & ~ui.btn, keys = in_keys();
@@ -1562,12 +1589,7 @@ static void input(void)
             app_say("NOTHING SHAKEN", "TO KEEP");
     } else if (save_t && !(btn >> B_SAVE & 1u)) {
         save_t = 0;
-        if (testing(0))
-            app_say("BEING TESTED", "NOT SAVED");
-        else if (plat_store_save(OBJ_SET, &set, sizeof set) == 0)
-            set_dirty = 0, app_say("SAVED", "");
-        else
-            app_say("SAVE", "FAILED");
+        save_it();
     }
     for (k = 0; k < NB; k++) {
         if (!(hit >> k & 1u))
@@ -2000,7 +2022,31 @@ static uint32_t txn;
 static void p1(uint32_t v) { if (txn < sizeof tx - 1u) tx[txn++] = (uint8_t)(v & 127u); }
 static void p2(uint32_t v) { p1(v), p1(v >> 7); }
 static void begin(uint32_t c) { static const uint8_t H[4] = {0xF0, 0x7D, 0x54, 0x57}; for (txn = 0; txn < 4u; txn++) tx[txn] = H[txn]; p1(c); }
+#ifdef PLAT_WEB
+/* the emulator's page of controls: it puts a frame's bytes (between F0 and F7) in tw_sx_buf and calls tw_sx; the answers wait in tw_sxo_buf */
+static uint8_t wx_in[360], wx_out[16384];
+static uint32_t wx_n;
+uint8_t *tw_sx_buf(void), *tw_sxo_buf(void);
+uint32_t tw_sxo_len(void);
+void tw_sx(uint32_t n);
+int app_sysex(const uint8_t *p, uint32_t n);
+uint8_t *tw_sx_buf(void) { return wx_in; }
+uint8_t *tw_sxo_buf(void) { return wx_out; }
+uint32_t tw_sxo_len(void) { const uint32_t n = wx_n; wx_n = 0; return n; }
+void tw_sx(uint32_t n) { app_sysex(wx_in, n > sizeof wx_in ? sizeof wx_in : n); }
+static int end(void)
+{
+    uint32_t i;
+    tx[txn++] = 0xF7;
+    if (tx[4] == 0x40u || wx_n + txn > sizeof wx_out)
+        return -1;
+    for (i = 0; i < txn; i++)
+        wx_out[wx_n++] = tx[i];
+    return 0;
+}
+#else
 static int end(void) { tx[txn++] = 0xF7; return plat_sysex_send(tx, txn); }
+#endif
 static void stream(void)
 {
     static uint32_t t_last;
@@ -2084,7 +2130,7 @@ void app_frame(void)
     link_fast(now);
     if (phone_on()) {          /* who we are, every 2 s until the page has said its mode */
         if (!ph.talks && (int32_t)(now - t_hi) >= 1000)
-            t_hi = now, to_phone(103u, 1u);
+            t_hi = now, to_phone(103u, 3u);        /* (2: it takes SCAN's four tones; 3: LIVE too) */
         if (ph.talks && was_hand != ph.hand && !testing(0)) {
             if (!(set.mode == M_MINI && was_hand == 2u))   /* (linking a phone doesn't end MINI; its buttons do) */
                 mode_set(ph.hand ? M_HAND : M_WAND, 0);

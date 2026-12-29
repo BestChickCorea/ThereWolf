@@ -1,0 +1,255 @@
+# FACE CHOIR: the four drawn tones a note each (PARTS, on the CHOIR page), and TOGETHER, on the SOUND page: all four at once; an opening hand brings it; the drawings stay
+# (the first part is choir.txt's)
+wait 3500
+ble connect
+midi BLE B0 66 01
+wait 200
+expect mode 1
+expect chord 0
+turn PRESET 21
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 01 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 02 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 03 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 04 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 05 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 06 00
+wait 50
+expect sound 21
+expect bykeys 1
+expect level 0
+tap HOME
+wait 50
+tap HOME
+wait 50
+tap HOME
+wait 50
+key 4 down
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 07 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 08 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 09 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 0A 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 0B 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 0C 00
+wait 50
+expect chord 4
+expect level >20
+key 4 up
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 0D 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 0E 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 0F 00
+wait 50
+midi BLE E0 7C 2A
+midi BLE E1 4C 59
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 10 00
+wait 50
+expect chord 4
+expect p0 6
+expect p70 100
+expect p69 0
+expect level >20
+shot screen-parts.png
+tap HOME
+wait 40
+tap HOME
+wait 40
+tap HOME
+wait 40
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 01 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 01 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 01 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 01 00
+wait 50
+shot q-together0.png
+turn K4 60
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 01 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 01 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 01 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 01 00
+wait 50
+expect p69 100
+expect level >20
+shot screen-together.png
+turn K2 1
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 01 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 01 00
+wait 50
+shot q-morph.png
+tap HOME
+wait 40
+tap HOME
+wait 40
+tap HOME
+wait 40
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 01 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 01 00
+wait 50
+midi BLE E0 08 27
+midi BLE E1 65 4C
+midi BLE E2 00 40
+midi BLE E7 00 40
+midi BLE E8 00 40
+midi BLE E3 01 00
+wait 50
+shot q-paint-tog.png
+turn PRESET -1
+wait 100
+expect p69 0
+expect p70 30

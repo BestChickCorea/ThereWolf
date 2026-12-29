@@ -9,7 +9,7 @@ const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--
 const errors = [];
 const open = async (path, o = {}) => { const p = await b.newPage({ viewport: { width: 1280, height: 900 }, ...o }); p.on('pageerror', e => errors.push(`${path}: ${e.message}`)); p.on('response', r => { if (r.status() >= 400 && !r.url().endsWith('favicon.ico')) errors.push(`${path}: ${r.status()} ${r.url()}`); }); await p.goto(at + path); await p.waitForTimeout(400); return p; };
 const seen = new Set();
-for (const path of ['', 'manual/', 'install/', 'emu/', 'phone/', 'shapes/']) {
+for (const path of ['', 'manual/', 'install/', 'emu/', 'phone/', 'shapes/', 'controls/']) {
   const p = await open(path);
   for (const u of await p.$$eval('a[href]', a => a.map(x => x.href))) if (u.startsWith(at)) seen.add(u.split('#')[0]);
   const broken = await p.$$eval('a[href^="#"]', a => a.map(x => x.getAttribute('href').slice(1)).filter(i => i && !document.getElementById(i))); assert.deepEqual(broken, [], path);

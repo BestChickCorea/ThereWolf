@@ -47,6 +47,9 @@ const SCAN = (() => {
     a.forEach((w, r) => { const x = L(w), y = L(b[r]); for (let h = 1; h < 16; h++) if (Math.max(x[h], y[h]) > 0.02) { s += Math.abs(20 * Math.log10((x[h] + 0.005) / (y[h] + 0.005))); n++; } });
     return n ? s / n : 0;
   }
-  return { ROWS, N, ready, relief, light, tones, unlike };
+  /* the four lines that become PAINT's tones: a face's forehead, eyes, nose and mouth; a picture's quarters. As PAINT's points, 0..127 */
+  const LINES = { shape: [1, 4, 8, 11], light: [2, 6, 10, 14] };
+  const four = (raw, kind, detail) => LINES[kind].map(r => ready(raw[r], detail).map(y => Math.max(0, Math.min(127, Math.round(64 + 63 * y)))));
+  return { ROWS, N, LINES, four, ready, relief, light, tones, unlike };
 })();
 if (typeof module !== 'undefined') module.exports = SCAN;

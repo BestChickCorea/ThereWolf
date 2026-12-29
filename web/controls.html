@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MPL-2.0. Every control of a real FM-1 on one page, over USB (Web MIDI). The panel is web/controls.js, the emulator's too; tools/make_pages.py puts it together. -->
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ThereWolf Controls</title>
+<meta name="description" content="Every control of ThereWolf on one page, named and explained, live on your FM-1 over USB.">
+<style>
+/*WOLF*/
+main { max-width: 1240px; margin: 0 auto; padding: 22px 20px 40px; } h1 { font-size: 46px; margin: 0 0 6px; } .lead { max-width: 62ch; margin: 0 0 8px; }
+footer { margin-top: 28px; color: var(--dim); font-size: 16px; border-top: 1px solid var(--line); padding-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+<p class="crumb"><a href="../">ThereWolf</a></p>
+<h1>Controls</h1>
+<p class="lead">Everything inside ThereWolf on one page, live on your FM-1. Plug it in with a USB cable and press Connect, in Chrome or Edge on a computer. No FM-1? <a href="../emu/#controls">The browser version</a> has the same controls.</p>
+<div id="panel"></div>
+<footer>Nothing is saved on the FM-1 until you press Save changes. This page talks only to your FM-1. Version {{VERSION}}. <a href="../manual/">Guide</a> · <a href="../install/">Install</a></footer>
+</main>
+<script>
+/*CONTROLS*/
+const SNAP = {{SNAP}};
+let access = null, link = null;
+const panel = CONTROLS.panel(document.getElementById('panel'), { word: 'Connect', snap: SNAP, hint: 'Not connected. These are the settings a new ThereWolf starts with.', write: b => { try { link?.o.send([0xF0, ...b, 0xF7]); } catch (e) { /* unplugged: it stops answering */ } }, start: connect, lost: drop });
+function drop() { if (link) { link.i.onmidimessage = null; link = null; } }
+async function connect() {
+  if (!navigator.requestMIDIAccess) return panel.say('This browser cannot reach the FM-1. Open this page in Chrome or Edge on a computer.', true);
+  try { access ??= await navigator.requestMIDIAccess({ sysex: true }); } catch (e) { return panel.say('The browser was not allowed to use MIDI. Allow it for this site, and press Connect again.', true); }
+  panel.say('Looking for the FM-1…'); drop();
+  const bare = s => (s || '').replace(/\s+\d+$/, '').toLowerCase(), like = s => /therewolf/i.test(s) ? 0 : /fm-?1|usb-?midi/i.test(s) ? 1 : 9, outs = [...access.outputs.values()];
+  const pairs = [...access.inputs.values()].map(i => ({ i, o: outs.find(o => o.name === i.name) ?? outs.find(o => bare(o.name) === bare(i.name)) })).filter(p => p.o && like(p.i.name) < 9 && !/bluetooth/i.test(p.i.name)).sort((a, b) => like(a.i.name) - like(b.i.name));
+  for (const p of pairs) {
+    let hi = null; const said = new Promise(r => { hi = r; setTimeout(() => r(''), 700); });
+    p.i.onmidimessage = e => { const d = e.data; if (d[0] !== 0xF0) return; if (d[1] === 0x7D && d[2] === 0x54 && d[3] === 0x57 && d[4] === 0x41) hi(String.fromCharCode(...d.slice(6, -1))); if (link === p) panel.heard(d); };
+    try { await p.i.open(); await p.o.open(); p.o.send([0xF0, 0x7D, 0x54, 0x57, 1, 0xF7]); } catch (e) { p.i.onmidimessage = null; continue; }
+    if (await said) { link = p; if (!await panel.begin()) drop(); return; }
+    p.i.onmidimessage = null;
+  }
+  panel.say(pairs.length ? 'An FM-1 is there, but ThereWolf did not answer. Close other programs that use it, and check that ThereWolf is installed.' : 'No FM-1 found. Is it plugged in by USB and switched on?', true);
+}
+</script>
+</body>
+</html>

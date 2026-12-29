@@ -14,7 +14,7 @@ static const char *const PAGE_SAY[PG_N] = {
     "DRAW ON THE PHONE. IN HAND, HOLD REC AND DRAW IN THE AIR WITH ONE FINGER.",
     "HOW YOUR HAND'S PLACE, LEFT TO RIGHT, BECOMES A NOTE.", "HOW FAR YOU REACH. REC TEACHES IT: YOUR LOWEST NOTE, THEN HIGHEST.",
     "HOW THE SOUND COMES IN AND GOES AWAY.", "RAISE FINGERS OVER THE PHONE. A PINCH IS ALL FINGERTIPS TO THE THUMB, NOT A FIST.",
-    "A WAVER IN THE PITCH. PRESS LFO AGAIN FOR THE MOD MATRIX.", "", "A SLOW SHAPE THAT REPEATS IN TIME. DRAW IT ON THE PHONE, OR CHOOSE ONE.",
+    "A WAVER IN THE PITCH. PRESS LFO AGAIN FOR THE MOD MATRIX.", "", "NOT A SOUND: A SLOW MOVE THAT REPEATS. DRAW IT ON THE PHONE, OR CHOOSE.",
     "ECHO REPEATS, SPACE RINGS. SHIMMER MAKES THE SPACE CLIMB.", "DRIVE GROWLS. PUNCH HOLDS LOUD SOUNDS BACK AND BRINGS QUIET ONES FORWARD.",
     "HOLD ARP TO START OR STOP IT. A TAP TURNS THE PAGE.", "HOW ITS NOTES FALL: LONG OR SHORT, WITH RESTS, RINGING ON.", "HOW LOUD THE ARPEGGIO IS, AND WHAT YOUR HAND DOES WITH IT.",
     "A TUNE THAT REWRITES ITSELF. CHANGE OFF LOCKS IT. SO DOES A PINCH THAT HOLDS.",
@@ -251,7 +251,8 @@ static void path(int fx)                 /* the sound's way through: SOUND light
     cv_rect(206, 35, 6, 2, C_GRAY);
     cv_text(214, 30, &FONT_T, "OUT", C_GRAY);
 }
-static void curve(int32_t x0, int32_t y0, int32_t x1, int32_t y1) { cv_line(x0, y0, x1, y1, C_HI), cv_line(x0, y0 + 1, x1, y1 + 1, C_HI); }
+static void curve_c(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t c) { cv_line(x0, y0, x1, y1, c), cv_line(x0, y0 + 1, x1, y1 + 1, c); }
+static void curve(int32_t x0, int32_t y0, int32_t x1, int32_t y1) { curve_c(x0, y0, x1, y1, C_HI); }
 static void picture(int32_t H)
 {
     const float W = 224.0f;
@@ -466,7 +467,7 @@ static void picture(int32_t H)
         if (vowel_of() != V_SINGER) {    /* any other sound: the controls it has, and where the hand has them now */
             const air_ctl_t *c = &ctl[ctl_i];
             const struct { const char *n; float at; } B_[4] = {{"BRIGHT", c->bright}, {vowel_of() < 0 ? 0 : VA_NAME[vowel_of()], c->vowel},
-                {size_of() < 0 ? 0 : VB_NAME[size_of()], c->size}, {idle(P_WHISP) ? 0 : "WHISPER", c->whisper}};
+                {size_of() < 0 ? 0 : VB_NAME[size_of()], c->size}, {idle(P_WHISP) ? 0 : whisp_name(), c->whisper}};
             for (y = 0, i = 0; i < 4; i++)
                 y += B_[i].n != 0;
             for (y = H / 2 - y * 9, i = 0; i < 4; i++) {
@@ -599,7 +600,8 @@ static void picture(int32_t H)
             const float m = fm_clampf(ctl[ctl_i].vowel, 0.0f, 1.0f) * 3.0f;
             const uint32_t a = m >= 3.0f ? 2u : (uint32_t)m;
             for (i = 0; i < 64; i++) {
-                const float q = shape_at(a, (float)i * (1.0f / 64.0f)), z = q + (shape_at(a + 1u, (float)i * (1.0f / 64.0f)) - q) * (m - (float)a);
+                const float at = (float)i * (1.0f / 64.0f), q = shape_at(a, at), o = q + (shape_at(a + 1u, at) - q) * (m - (float)a), all = fm_clampf(ctl[ctl_i].whisper, 0.0f, 1.0f),
+                    z = all > 0.0f ? o + (0.25f * (shape_at(0u, at) + shape_at(1u, at) + shape_at(2u, at) + shape_at(3u, at)) - o) * all : o;
                 x = 8 + i * 224 / 63, y = 8 + half - (int32_t)(z * (float)half);
                 if (i)
                     cv_line(px, py, x, y, C_AMB);
@@ -609,12 +611,16 @@ static void picture(int32_t H)
         for (i = 0; i < 64; i++) {
             x = 8 + i * 224 / 63, y = 8 + half - (int32_t)(shape_at(w, (float)i * (1.0f / 64.0f)) * (float)half);
             if (i)
-                curve(px, py, x, y);
+                curve_c(px, py, x, y, w == 4u ? C_WHITE : C_HI);       /* (a movement is white, a sound is not) */
             px = x, py = y;
         }
         if (w == 4u && on)
-            x = 8 + (int32_t)(pt.ph * 224.0f), cv_rect(x - 3, 5 + half - (int32_t)(pt.now * (float)half), 7, 7, C_WHITE);
-        cv_text(8, H - 12, &FONT_T, pt.pen || pt.down ? "DRAWING" : PLACE_NAME[w], pt.pen || pt.down ? C_WHITE : C_GRAY);
+            x = 8 + (int32_t)(pt.ph * 224.0f), cv_rect(x - 3, 5 + half - (int32_t)(pt.now * (float)half), 7, 7, C_HI);
+        cv_text(8, H - 12, &FONT_T, sc.live && w < 4u ? "LIVE" : pt.pen || pt.down ? "DRAWING" : w < 4u ? PLACE_NAME[w] : on ? "IT MOVES" : "IT MOVES NOTHING YET", pt.pen || pt.down ? C_WHITE : C_GRAY);
+        if (w == 4u && on && !pt.pen && !pt.down)
+            cv_text(8 + text_w(&FONT_T, "IT MOVES "), H - 12, &FONT_T, jname((uint32_t)P(P_WTO)), C_WHITE);
+        if (w < 4u && on)
+            cv_text(120 - text_w(&FONT_T, "THIN: HEARD NOW") / 2, H - 12, &FONT_T, "THIN: HEARD NOW", C_AMB);
         cv_text(232 - text_w(&FONT_T, SHAPE_NAME[P(P_SH0 + w)]), H - 12, &FONT_T, SHAPE_NAME[P(P_SH0 + w)], C_GRAY);
         break;
     }
@@ -701,6 +707,7 @@ static void help(void)                   /* what was just turned, or what the pa
         s = no ? no : ISMOD(p) ? s : p == P_VOWEL && vowel_of() >= V_ANALOG ? A_SAY[vowel_of() - V_ANALOG] : p == P_SIZE && size_of() >= V_ANALOG ? B_SAY[size_of() - V_ANALOG] :
             p == P_VOWEL && vowel_of() == V_BELLS ? "FROM WOOD THROUGH GLASS AND BELL TO GONG. IT GOES WELL ON YOUR ROLL." : p == P_VOWEL && vowel_of() == V_PLUCK ? "FROM RINGING ON TO A SHORT, MUTED PLUCK." :
             p == P_BY && slide() ? "DRAW A FINGER ALONG THE KEYS. TO LEAVE, HOLD SEL FOR A SECOND." :
+            p == P_WHISP && whisp_of() == V_PAINTED ? "BRINGS IN THE OTHER THREE TONES: AT 100% ALL FOUR SOUND AS ONE." : p == P_BLEND && P(P_VOICE) == V_PAINTED ? "AT 100% EACH NOTE HAS A TONE OF ITS OWN: THE LOWEST TONE 4, THE HIGHEST TONE 1." :
             p == P_VOWEL && vowel_of() == V_PAINTED ? "MELTS ONE WAVE INTO THE NEXT, 1 TO 4. IT GOES WELL ON YOUR ROLL." : SAY_[p] ? SAY_[p] : s, c = C_AMB;
         if (by >= 0 && !no) {
             int32_t from, to;

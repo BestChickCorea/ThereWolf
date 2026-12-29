@@ -27,15 +27,58 @@ static float shape_at(uint32_t w, float t)       /* place w's shape at t 0..1, -
     return (a + (b - a) * (q - (float)i)) * (1.0f / 127.0f);
 }
 static int paint_page(void);             /* which one the phone draws: 1..5; 0 none */
-static int painting(void) { return pt.t && paint_page() && (pt.down || plat_ms() - pt.t < 1200u) && plat_ms() - pt.t < 20000u; }
+static int painting(void) { return sc.live || (pt.t && paint_page() && (pt.down || plat_ms() - pt.t < 1200u) && plat_ms() - pt.t < 20000u); }
 static void paint_hear(uint32_t place)   /* MORPH to it: the one you draw is the one you hear */
 {
     if (place < 4u)
         set.p[P_VOWEL] = (int16_t)((place * 100u + 1u) / 3u);
 }
+static void paint_put(uint32_t place, const uint32_t *got, const volatile uint8_t *v)     /* the points that came, into a place: from now on it is YOURS */
+{
+    uint32_t i;
+    if (P(P_SH0 + place) != SH_YOURS) {
+        for (i = 0; i < AIR_PTS; i++)
+            set.draw[place][i] = shape_pt(place, i);
+        set.p[P_SH0 + place] = SH_YOURS;
+    }
+    for (i = 0; i < AIR_PTS; i++)
+        if (got[i >> 5] >> (i & 31u) & 1u)
+            set.draw[place][i] = (int8_t)(((int32_t)v[i] - 64) * 2 < -127 ? -127 : ((int32_t)v[i] - 64) * 2);
+    pt.again |= (uint8_t)(1u << place), set_dirty = 1;
+    if (place < 4u && sc.live)
+        return;                          /* (MORPH, and whose voice it is, stay the player's) */
+    pt.t = plat_ms() | 1u;
+    if (place < 4u && !hears(V_PAINTED))
+        set.p[P_VOICE] = V_PAINTED, app_say("ALGORITHM", "PAINTED");
+    paint_hear(place);
+}
+static void live_ask(uint32_t ask)       /* LIVE begins, or ends */
+{
+    uint32_t i, k;
+    if (ask == 1u && !sc.live) {
+        for (i = 0; i < 4u; i++)
+            for (sc.sh[i] = set.p[P_SH0 + i], k = 0; k < AIR_PTS; k++)
+                sc.keep[i][k] = set.draw[i][k];
+        sc.voice = -1, sc.dirty = set_dirty, sc.live = 1;
+        if (!hears(V_PAINTED))
+            sc.voice = set.p[P_VOICE], set.p[P_VOICE] = V_PAINTED;
+        app_say("SCAN", "LIVE");
+    } else if (ask > 1u && sc.live) {
+        sc.live = 0, pt.said = -1;       /* (the phone's pad gets what is there now) */
+        if (ask == 3u) {
+            for (i = 0; i < 4u; i++)
+                for (set.p[P_SH0 + i] = sc.sh[i], k = 0; k < AIR_PTS; k++)
+                    set.draw[i][k] = sc.keep[i][k];
+            if (sc.voice >= 0 && P(P_VOICE) == V_PAINTED)
+                set.p[P_VOICE] = sc.voice;
+            pt.again |= 15u, set_dirty = sc.dirty;
+        }
+        app_say("SCAN", ask == 2u ? "KEPT" : "AS BEFORE");
+    }
+}
 static void paint(float dt)
 {
-    const uint32_t now = plat_ms();
+    const uint32_t now = plat_ms(), ask = sc.ask;       /* (read before the points: those sent ahead of it are all here) */
     const float beats = (float)(1u << P(P_WTIME)) * 0.25f, at = air_beat();
     uint32_t i, got[2], place = (uint32_t)paint_page();
     /* the wobble's place in its turn: on the drums' beat or a clock's, or by itself */
@@ -52,32 +95,41 @@ static void paint(float dt)
         plat_unlock(f);
         if (place) {
             place--;
-            if (P(P_SH0 + place) != SH_YOURS) {
-                for (i = 0; i < AIR_PTS; i++)
-                    set.draw[place][i] = shape_pt(place, i);
-                set.p[P_SH0 + place] = SH_YOURS;
-            }
-            for (i = 0; i < AIR_PTS; i++)
-                if (got[i >> 5] >> (i & 31u) & 1u)
-                    set.draw[place][i] = (int8_t)(((int32_t)pt.v[i] - 64) * 2 < -127 ? -127 : ((int32_t)pt.v[i] - 64) * 2);
-            pt.again |= (uint8_t)(1u << place), pt.t = now | 1u, set_dirty = 1;
-            if (place < 4u && !hears(V_PAINTED))
-                set.p[P_VOICE] = V_PAINTED, app_say("ALGORITHM", "PAINTED");
-            paint_hear(place);
+            paint_put(place, got, pt.v);
             if (place == 4u && !P(P_WTO))
                 set.p[P_WTO] = D_BRIGHT, app_say("IT MOVES", jname(D_BRIGHT));
         }
     }
-    for (i = 0; i < 4u; i++)             /* a wave the engine hasn't got yet: made here, one at a time, and while drawing 12 a second at most */
-        if (pt.made[i] != P(P_SH0 + i) || (pt.again >> i & 1u && now - pt.t_made >= 80u)) {
+    if (ask == 1u)                       /* (the copy is made before the first of its points goes in) */
+        sc.ask = 0, live_ask(1u);
+    if (ask == 3u)                       /* (what came just before the end is not wanted) */
+        for (i = 0; i < 4u; i++)
+            sc.w[i][0] = sc.w[i][1] = 0u;
+    for (i = 0; i < 4u; i++)             /* SCAN's tones, each as it comes: heard from the top of the face to the bottom */
+        if ((sc.w[i][0] | sc.w[i][1]) != 0u) {
+            const uint32_t f = plat_lock();
+            got[0] = sc.w[i][0], got[1] = sc.w[i][1], sc.w[i][0] = sc.w[i][1] = 0u;
+            plat_unlock(f);
+            paint_put(i, got, sc.v[i]);
+        }
+    if (ask > 1u)
+        sc.ask = 0, live_ask(ask);
+    else if (sc.live && !testing(0) && !phone_on())
+        live_ask(3u);                    /* the phone is gone */
+    if (sc.end)
+        sc.end = 0, pt.said = -1, set.p[P_VOWEL] = 0, app_say("SCAN", "KEPT");       /* (the phone's pad gets the new one; MORPH at the first, with room above it for a hand) */
+    for (uint32_t j = 0; j < 4u; j++) {  /* a wave the engine hasn't got yet: made here, one at a time, in turn, and while drawing 12 a second at most, LIVE 40 */
+        i = (sc.next + j) & 3u;
+        if (pt.made[i] != P(P_SH0 + i) || (pt.again >> i & 1u && now - pt.t_made >= (sc.live ? 25u : 80u))) {
             int8_t w[AIR_PTS];
             uint32_t k;
             for (k = 0; k < AIR_PTS; k++)
                 w[k] = shape_pt(i, k);
             if (air_wave(i, w))
-                pt.made[i] = (int8_t)P(P_SH0 + i), pt.again &= (uint8_t)~(1u << i), pt.t_made = now;
+                pt.made[i] = (int8_t)P(P_SH0 + i), pt.again &= (uint8_t)~(1u << i), pt.t_made = now, sc.next = (uint8_t)(i + 1u);
             break;
         }
+    }
 }
 static void paint_tell(void)             /* to the phone, each frame: which one it draws, the wave as it is, and whether REC is held */
 {

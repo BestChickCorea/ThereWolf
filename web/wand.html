@@ -8,8 +8,8 @@
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#3a0d1e;color:#f8ead0;font:18px/1.4 system-ui,sans-serif;overscroll-behavior:none}
-body{display:flex;flex-direction:column;gap:12px;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+html,body{margin:0;min-height:100%;background:#3a0d1e;color:#f8ead0;font:18px/1.4 system-ui,sans-serif;overscroll-behavior:none}
+body{min-height:100dvh;display:flex;flex-direction:column;gap:12px;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
 h1{font-size:22px;margin:0}
 #say{min-height:3em;margin:0}
 button{font:600 20px/1 system-ui,sans-serif;padding:18px;border-radius:20px 4px 20px 4px;border:2px solid #d9a441;background:#d9a441;color:#3a0d1e;width:100%}
@@ -23,8 +23,8 @@ dt{color:#e0c2ae}dd{margin:0}
 .modes button{padding:14px;background:none;color:#f8ead0;border-color:#8a4a60}
 .modes button[aria-pressed=true]{background:#d9a441;color:#3a0d1e;border-color:#d9a441}
 [hidden]{display:none!important}
-#cam{flex:1;min-height:200px;position:relative;border:2px solid #8a4a60;border-radius:18px;overflow:hidden;background:#000}
-#cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
+#cam{--ar:.75;width:min(100%,calc(62dvh*var(--ar)));aspect-ratio:var(--ar);flex:none;align-self:center;position:relative;border:2px solid #8a4a60;border-radius:18px;overflow:hidden;background:#000}
+#cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 #shape{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:clamp(34px,12vw,64px);line-height:1.05;font-weight:700;color:#ffcf6b;text-shadow:0 0 10px #000,0 0 4px #000}
 #kept{position:absolute;left:0;right:0;top:0;padding:12px 8px;background:#ffcf6b;color:#3a0d1e;text-align:center;font-size:30px;line-height:1.1;font-weight:700}
 #kept small{display:block;font-size:19px;font-weight:600}
@@ -48,6 +48,8 @@ dt{color:#e0c2ae}dd{margin:0}
 <div id="pad">Thumb pad</div>
 <div id="cam" hidden><video id="vid" playsinline muted></video><canvas id="ink"></canvas><div id="big" aria-live="off">–</div><div id="shape" aria-live="off"></div><div id="kept" role="status" hidden></div></div>
 <div class="ends" id="ends" hidden><button id="low">Lowest note here</button><button id="high">Highest note here</button></div>
+<div class="ends" id="scanBox" hidden><button id="scan">Scan a face</button></div>
+<p id="hint" hidden>To draw a sound, press HOME on the FM-1 until it says PAINT.</p>
 <div class="ends" id="airPen" hidden><button id="penBtn">Hold to draw in the air</button></div>
 <div id="told" aria-live="polite" hidden></div>
 <div class="ends"><button id="buzz" aria-pressed="true">Buzz: on</button><button id="read">Read the FM-1: off</button></div>
@@ -204,7 +206,7 @@ const paint = typeof PAINT === 'undefined' ? null : PAINT.pad($('paint'), { begi
 function paintFit() {
   if (!paint) return;
   const cv = $('paint'), on = paint.place > 0, h = mode === 'hand';
-  cv.hidden = !on; $('paintBox').hidden = !on || h; $('pad').hidden = h || on; $('airPen').hidden = !on || !h;
+  cv.hidden = !on; $('paintBox').hidden = !on || h; $('pad').hidden = h || on; $('airPen').hidden = !on || !h; $('scanBox').hidden = !on || paint.place > 4 || fw < 2; $('hint').hidden = on || !fw;
   $('cam').classList.toggle('paints', on);
   if (!on) return;
   $(h ? 'cam' : 'paintBox').append(cv);
@@ -214,8 +216,23 @@ function paintShow(p) {
   if (!paint || p === paint.place) return;
   if (!p) airPen = false;
   paint.show(p); paintFit();
-  if (p) say(mode === 'hand' ? 'Draw with a finger on the picture. Or hold REC on the FM-1, and draw in the air with one finger.' : 'Draw the wave with your finger, left to right. You hear it as you draw.');
+  if (p === 5) say('This is the wobble. It is not a sound: it is how the wobble moves what you chose on the FM-1. High is more, low is less.');
+  else if (p) say(mode === 'hand' ? 'Draw with a finger on the picture. Or hold REC on the FM-1, and draw in the air with one finger.' : 'Draw the wave with your finger, left to right. You hear it as you draw.');
 }
+/* SCAN: all four tones at once, from a face. HAND lets the camera go meanwhile */
+let tones = [], after = '', live = null;       /* live: LIVE's, while it is on (PAINT.follow) */
+$('scan').onclick = () => {
+  const was = mode === 'hand'; if (was) { handOff(); faceDown = true; }
+  PAINT.scan(w => {
+    if (live) { if (w) { live.to(w); for (let m; (m = live.next(1));) tones.push(m); } tones.push([[0xB0, 113, w ? 2 : 0]]); live = null; } else if (w) tones = PAINT.scanned(w);
+    if (w) tick([30, 40, 30]);
+    pose(); say(after = w ? 'Kept: tones 1 to 4 go from the top to the bottom. MORPH, on the SOUND page, moves between them. SAVE on the FM-1 keeps them.' : 'Nothing was changed.');
+    if (was && mode === 'hand') handOn().catch(e => { handOff(); say(`HAND didn't start: ${e.message}`); }); else after = '';
+  }, fw < 3 ? null : w => {
+    if (w && !live) { live = PAINT.follow(); tones = [[[0xB0, 113, 1]]]; } else if (!w && live) { live = null; tones = [[[0xB0, 113, 0]]]; }
+    live?.to(w); pose();
+  });
+};
 addEventListener('resize', () => paintFit());
 { const b = $('penBtn'); b.onpointerdown = e => { b.setPointerCapture?.(e.pointerId); airPen = true; }; b.onpointerup = b.onpointercancel = () => { airPen = false; paint?.up(true); }; b.oncontextmenu = e => e.preventDefault(); }
 /* a fingertip, 0..1 of the picture, as a place on the drawing: the picture is mirrored and fitted into its box, and its middle is stretched, since
@@ -225,9 +242,11 @@ function airTip(q, w, h) {
   return [cv.width / 2 - (q.x - 0.5) * w * s * k, cv.height / 2 + (q.y - 0.5) * h * s * k];
 }
 const script = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.crossOrigin = 'anonymous'; e.onload = ok; e.onerror = () => no(new Error('the hand tracker did not load. Is the phone online?')); document.head.append(e); });
+/* the frame has the camera picture's own shape: upright on a phone held upright, and it turns with it */
+for (const t of ['loadedmetadata', 'resize']) $('vid').addEventListener(t, () => { const { videoWidth: w, videoHeight: h } = $('vid'); if (w && h) { $('cam').style.setProperty('--ar', (w / h).toFixed(4)); paintFit(); } });
 async function handOn() {
   say('Starting the camera…');
-  stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } });
+  stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, resizeMode: 'none', frameRate: { ideal: 30 } } });
   if (mode !== 'hand') return handOff();
   $('vid').srcObject = stream; await $('vid').play();
   if (!hands) {
@@ -238,7 +257,7 @@ async function handOn() {
     h.onResults(found); await h.initialize(); hands = h;
   }
   if (mode !== 'hand') return handOff();
-  running = true; say('Lay the phone face up and hold your hand over it. Raise it and the pitch goes up.'); keepAwake();
+  running = true; say(after || 'Lay the phone face up and hold your hand over it. Raise it and the pitch goes up.'); after = ''; keepAwake();
   while (running) {
     const t = performance.now();
     if ($('vid').readyState >= 2 && !document.hidden) await hands.send({ image: $('vid') });
@@ -296,8 +315,11 @@ async function pose() {
       : [bend(0, u14(((tilt ?? 0) + 90) / 180 * 16383)), bend(1, u14((roll + 180) / 360 * 16383)), bend(2, u14(shake * 100)), bend(3, s)]));
     sent++;
     for (let k = 0; k < 3 && paint?.left; k++) await chr.writeValueWithoutResponse(packet(paint.take(4).map(([i, v]) => [0xA0, i, v])));
-    if (paint?.left) again = true; else if (ended) { ended = false; await chr.writeValueWithoutResponse(packet([[0xB0, 108, 0]])); }
-  } catch (_) { skipped++; }
+    for (let k = 0; k < 3 && tones.length && !paint.left; k++) { await chr.writeValueWithoutResponse(packet(tones[0])); tones.shift(); }
+    /* (as many as fit in about 30 ms: then a pose again, and the face as it is by then) */
+    for (const t = performance.now(); live && !tones.length && performance.now() - t < 30;) { const m = live.next(); if (!m) break; await chr.writeValueWithoutResponse(packet(m)); }
+    if (paint?.left || tones.length || live?.left) again = true; else if (ended) { ended = false; await chr.writeValueWithoutResponse(packet([[0xB0, 108, 0]])); }
+  } catch (_) { skipped++; live?.lost(); }
   busy = false;
   if (again) { skipped++; pose(); }
 }
@@ -314,7 +336,7 @@ function heard(e) {
     if (st === 0xEE && i + 1 < d.length) told(d[i], d[i + 1]);
     if (st === 0xAF && i + 1 < d.length && paint) { paint.set(d[i], d[i + 1]); if (!inkAt) inkAt = setTimeout(() => { inkAt = 0; paint.draw(); }, 60); }
     if (st === 0xBF && i + 1 < d.length) {              // (the FM-1: 103 it is 0.1 or later, 102 its SEL switched)
-      if (d[i] === 103 && !fw) { fw = d[i + 1]; ask.push([0xB0, 102, mode === 'hand' ? 1 : 0]); if (read) reads(1); }
+      if (d[i] === 103 && !fw) { fw = d[i + 1]; paintFit(); ask.push([0xB0, 102, mode === 'hand' ? 1 : 0]); if (read) reads(1); }
       if (d[i] === 102) choose(d[i + 1] ? 'hand' : 'wand');
       if (d[i] === 105) uses = d[i + 1];               /* (105: whether shapes count, 1 fingers, 2 a pinch; 106: a new note, 2 the key's own) */
       if (d[i] === 107) kept(d[i + 1]);
@@ -327,7 +349,7 @@ function heard(e) {
 }
 async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch (_) { /* not allowed: it may dim */ } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && chr) keepAwake(); });
-function gone() { chr = null; fw = uses = 0; kept(0); paintShow(0); clearInterval(timer); $('go').textContent = 'Connect'; say('The FM-1 let go. Press Connect to link again.'); wake?.release?.(); }
+function gone() { chr = null; fw = uses = 0; tones = []; live = null; kept(0); paintShow(0); paintFit(); clearInterval(timer); $('go').textContent = 'Connect'; say('The FM-1 let go. Press Connect to link again.'); wake?.release?.(); }
 $('go').onclick = async () => {
   if (chr) { dev.gatt.disconnect(); return; }
   if (!navigator.bluetooth) return say('This browser has no Web Bluetooth. Use Chrome on Android.');

@@ -8,11 +8,11 @@ const OF = { HOME: [0, 1, 2, 3, 4], EDIT: [5, 6], ENV: [7, 8], LFO: [9, 10, 11],
 const [CTL, MODE] = [10, ['WAND', 'HAND', 'MINI']];
 const P = { VOICE: 0, BRIGHT: 1, VOWEL: 2, RANGE: 4, KEY: 5, OCT: 6, SCALE: 7, PULL: 8, BY: 13, VMODE: 14, VOLW: 18, VOLH: 19, FALL: 21, ECHO: 22, SPACE: 24, SHIM: 25, M0: 27, APAT: 49, ASPD: 50, AOCT: 52, ATMP: 53, ALEV: 57, PRINT: 62, COLOR: 63, PUNCH: 64, CCHD: 65, CSPR: 66, CHOLD: 67, SIZE: 68, WHISP: 69, BLEND: 70, FING: 71, PINCH: 72, DRON: 73, BUSY: 74, DLEV: 75, D0: 79, TCHG: 91, TLOOP: 92, WILD: 93, THROW: 94, SHWHAT: 95, KEPT: 96, MOUT: 97, MCH: 98, MOWN: 99, MSOLO: 100, PLACE: 101, SH0: 102, WTO: 107, WDEP: 108, WTIME: 109, V2: 110, V2TO: 111, V2LV: 112, V2BR: 113, STEADY: 114, MOTION: 115, HOLD: 116 };
 const SRC = ['MAIN', 'ROLL', 'PHONE NEAR', 'THUMB ACROSS', 'THUMB UP', 'SHAKE', 'HAND OPEN', 'HAND SLIDE', 'KEYS HAND'], JOB = ['NOTHING', 'VOLUME', 'BRIGHT', 'VOWEL', 'VIBRATO', 'BEND', 'ECHO', 'SPACE', 'SHIMMER', 'ARP SPEED', 'ARP LENGTH', 'SIZE', 'WHISPER', 'BUSY', 'CHANGE', 'WILD'];
-const VOICES = ['SINE', 'VALVE', 'STRINGS', 'SINGER', 'GLASS', 'REED', 'PAINTED', 'BELLS', 'PLUCK', 'ANALOG', 'WAVES', 'FM', 'ORGAN', 'SCANNED', 'SWARM', 'WIND'], SOUNDS = 21;
+const VOICES = ['SINE', 'VALVE', 'STRINGS', 'SINGER', 'GLASS', 'REED', 'PAINTED', 'BELLS', 'PLUCK', 'ANALOG', 'WAVES', 'FM', 'ORGAN', 'SCANNED', 'SWARM', 'WIND'], SOUNDS_ = 22;
 const lo14 = v => { v = Math.max(0, Math.min(16383, Math.round(v))); return [v & 127, v >> 7]; };
 
 export class Tester {
-  constructor(link) { this.l = link; this.ans = new Map(); this.n = 0; const was = link.heard.bind(link); this.was = was; link.heard = d => { if (d[0] < 0xF0) { this.midi?.push(d); return; } if (d[4] >= 0x50 && d[4] <= 0x5E && d[1] === 0x7D && d[2] === 0x54) this.ans.set(d[4], d.slice(5, -1)); else was(d); }; }
+  constructor(link) { this.l = link; this.ans = new Map(); this.n = 0; const was = link.heard.bind(link); this.was = was; link.heard = d => { if (d[0] < 0xF0) { this.midi?.push(d); return; } if (d[4] >= 0x50 && d[4] <= 0x5F && d[1] === 0x7D && d[2] === 0x54) this.ans.set(d[4], d.slice(5, -1)); else was(d); }; }
   done() { delete this.l.heard; }
   async ask(cmd, ...b) {
     for (let k = 0; k < 4; k++) {
@@ -42,10 +42,11 @@ export class Tester {
 export async function checkEverything(link, say = () => {}) {
   const t = new Tester(link), bad = [], info = []; let n = 0;
   const ok = (c, what) => { n++; if (!c) bad.push(what); return c; }, part = async (name, f) => { const b = bad.length, k = n; try { await f(); } catch (e) { bad.push(`${name}: stopped: ${e.message}`); } info.push(`${bad.length === b ? 'ok  ' : 'BAD '} ${name}: ${n - k} checks${bad.length > b ? `, ${bad.length - b} wrong` : ''}`); say(info.at(-1)); };
-  let before = null, st0 = null;
+  let before = null, st0 = null; const to4 = async () => { for (let k = 0; k < 8 && (await t.state()).page !== 4; k++) await t.tap(B.HOME); };
   try {
     st0 = await t.state(); before = await t.dump();
     const on = await t.ask(0x10, 1); if (!on[0]) throw new Error('it would not start a test');
+    const SOUNDS = st0.build >= 26 ? SOUNDS_ : 21;                /* (FACE CHOIR came with 0.9.0's 26) */
     info.push(`ThereWolf ${link.version}, build ${st0.build}. ${MODE[st0.mode]}, ${st0.phone ? `phone linked, every ${st0.link} ms` : 'no phone linked'}, engine ${st0.cpu}% as it was.`);
     if (!st0.playing) await t.tap(B.PLAY);
     await t.set(P.APAT, 0);
@@ -74,7 +75,7 @@ export async function checkEverything(link, say = () => {}) {
         for (let k = 0; k < 4; k++) {
           const b = s.boxes[k]; if (b.p === 127) continue;
           const q = await t.param(b.p), a = await t.dump(); await t.turn(E.K1 + k, a[b.p] >= q.hi ? -1 : 1);
-          const z = await t.dump(), ch = z.flatMap((v, i) => (v !== a[i] ? [i] : [])).filter(i => i !== b.p && !(b.p === P.KEPT && i === P.WILD) && !(b.p === P.BY && (i === P.M0 || i === P.M0 + 1)) && !(b.p >= P.M0 && b.p < P.M0 + 18 && i === b.p + 1));
+          const z = await t.dump(), ch = z.flatMap((v, i) => (v !== a[i] ? [i] : [])).filter(i => i !== b.p && !(b.p === P.KEPT && i === P.WILD) && !(b.p === P.PLACE && i === P.VOWEL) /* (with PAINTED on, MORPH goes to the tone you choose) */ && !(b.p === P.BY && (i === P.M0 || i === P.M0 + 1)) && !(b.p >= P.M0 && b.p < P.M0 + 18 && i === b.p + 1));
           ok(z[b.p] !== a[b.p], `${MODE[m]} ${PAGES[pg]}: KNOB ${k + 1} doesn't turn ${b.name}`); ok(!ch.length, `${MODE[m]} ${PAGES[pg]}: KNOB ${k + 1} (${b.name}) also changes ${ch.join(', ')}`);
           await t.set(b.p, a[b.p]); if (b.p === P.BY) { await t.set(P.M0, a[P.M0]); await t.set(P.M0 + 1, a[P.M0 + 1]); } if (b.p >= P.M0 && b.p < P.M0 + 18) await t.set(b.p + 1, a[b.p + 1]);
         }
@@ -151,6 +152,20 @@ export async function checkEverything(link, say = () => {}) {
       const c = []; await t.hold({ away: 0, tilt: 10 }, 300); for (const v of [0, 50, 100]) { await t.set(P.VOWEL, v); await t.hold({}, 400); const z = await t.state(); ok(z.level > 0.9, 'PAINTED is silent'); c.push(z.cpu); } info.push(`      engine with PAINTED: ${c.join(', ')}%`);
       await to(B.LFO, 11); for (const [i, v] of [[P.SH0 + 4, 3], [P.WTO, 2], [P.WDEP, 100], [P.WTIME, 3], [P.ATMP, 60]]) await t.set(i, v); let lo = 9, hi = -9, bl = 9, bh = -9; for (let k = 0; k < 30; k++) { await t.hold({}, 90); const w = (await draw()).wobble, b = (await t.live()).bright; lo = Math.min(lo, w); hi = Math.max(hi, w); bl = Math.min(bl, b); bh = Math.max(bh, b); } ok(lo < -0.9 && hi > 0.9 && bh - bl > 0.8, `the wobble goes ${lo.toFixed(2)} to ${hi.toFixed(2)}, and BRIGHT ${bl.toFixed(2)} to ${bh.toFixed(2)}`);
       await t.set(P.WTO, 0); await t.set(P.VOWEL, 0);
+      if (st0.build >= 24) {                                   /* SCAN: four ramps at once, up, down, up, down, each in its own place */
+        await to(B.HOME, 4); for (let k = 1; k < 5; k++) { await draw(126, k); for (let i = 0; i < 64; i += 8) await draw(...Array.from({ length: 8 }, (_, j) => [i + j, Math.round(k % 2 ? 1 + (i + j) * 2 : 127 - (i + j) * 2)]).flat()); } await draw(126, 0); await link.wait(300);
+        for (let k = 0; k < 4; k++) { await t.set(P.PLACE, k); await link.wait(60); const z = await draw(); ok(z.place === k + 1 && z.kind === 0 && (k % 2 ? z.start > 0.8 : z.start < -0.8), `SCAN's tone ${k + 1}: place ${z.place}, shape ${z.kind}, starts at ${z.start.toFixed(2)}`); }
+      }
+    });
+    if (st0.build >= 28) await part('A live face', async () => {     /* the tones follow, twenty changes a second; off, they are as before; MORPH stays put */
+      await t.mode(0); await to4(); await t.set(P.PLACE, 1); await link.wait(60); await t.set(P.VOWEL, 40); const d = async (...b) => { const q = await t.ask(0x1E, ...b); return { kind: q[1], start: (q[2] - 64) / 63, on: !!q[5] }; };
+      const was = await d(); await d(125, 1); let m = 0; for (let k = 0; k < 30; k++) { await d(126, 1 + k % 4, ...Array.from({ length: 6 }, (_, i) => [i, k % 8 < 4 ? 127 : 1]).flat()); await t.hold({}, 40); if (k % 6 === 5) m = Math.max(m, (await t.state()).cpu); }
+      await d(126, 2, 0, 127); await link.wait(80); const z = await d(); ok(z.kind === 0 && z.start > 0.9 && z.on, `live: shape ${z.kind}, starts at ${z.start.toFixed(2)}`); ok((await t.dump())[P.VOWEL] === 40, 'a live face moves MORPH');
+      await d(125, 0); await link.wait(120); const q = await d(); ok(q.kind === was.kind && Math.abs(q.start - was.start) < 0.04 && !q.on, `after it: shape ${q.kind}, not ${was.kind}; ${q.start.toFixed(2)}, not ${was.start.toFixed(2)}`); info.push(`      engine with a live face: ${m}%`); await t.set(P.PLACE, 0); await t.set(P.VOWEL, 0);
+    });
+    if (st0.build >= 29) await part('The page of controls', async () => {     /* what web/controls.js asks: the choices by name, and no change while it is tested */
+      const names = (await t.ask(0x1F, 7)).slice(2).filter(x => !x).length, jobs = (await t.ask(0x1F, 6, P.M0)).slice(3).filter(x => !x).length, was = (await t.dump())[P.ECHO], r = await t.ask(0x1F, 0, P.ECHO, ...lo14(8192 + (was > 50 ? 10 : 90)));
+      ok(names === SOUNDS, `${names} sounds by name`); ok(jobs === JOB.length, `${jobs} jobs by name`); ok(!r[1] && (await t.dump())[P.ECHO] === was, 'a page changed it during the test');
     });
     await part('MIDI OUT', async () => {
       const heard = () => { const on = new Set(); let odd = 0, starts = 0; for (const [s, a, v] of t.midi) { const k = s >> 4, id = (s & 15) << 8 | a; if (k === 9 && v) { odd += on.has(id); on.add(id); starts++; } else if (k === 8 || k === 9) odd += !on.delete(id); } return { on: on.size, odd, starts, ch: [...on].map(x => (x >> 8) + 1).join(' ') }; }, count = async on => { const d = await t.ask(0x1D, on); return d[1] | d[2] << 7; };
@@ -170,15 +185,24 @@ export async function checkEverything(link, say = () => {}) {
     });
     await part('Every sound', async () => {
       await t.mode(0); await t.turn(E.PRESETS, -1); for (let k = 0; k < SOUNDS + 1 && (await t.state()).sound; k++) await t.turn(E.PRESETS, -1);
-      const c = []; for (let k = 0; k < SOUNDS; k++) { const s = await t.state(); ok(s.sound === k, `PRESETS: at ${s.sound}, not ${k}`); await t.hold({ tilt: 10 }, 700); const z = await t.state(); ok(z.level > 0.9 || k > 6 && k < 10 || [10, 11, 18, 19].includes(k) && z.level < 0.05 || k === 12 || k === 15, `sound ${k + 1} is silent`); c.push(z.cpu); await t.turn(E.PRESETS, 1); } await t.set(P.BY, 0); info.push(`      engine per sound: ${c.join(', ')}%`);
+      const c = []; for (let k = 0; k < SOUNDS; k++) { const s = await t.state(); ok(s.sound === k, `PRESETS: at ${s.sound}, not ${k}`); await t.hold({ tilt: 10 }, 700); const z = await t.state(); ok(z.level > 0.9 || k > 6 && k < 10 || [10, 11, 18, 19, 21].includes(k) && z.level < 0.05 || k === 12 || k === 15, `sound ${k + 1} is silent`); c.push(z.cpu); await t.turn(E.PRESETS, 1); } await t.set(P.BY, 0); info.push(`      engine per sound: ${c.join(', ')}%`);
     });
     await part('The hardest work', async () => {
       await t.mode(1); const c = [];
       for (let v = 0; v < VOICES.length; v++) { for (const [i, x] of [[P.BY, 0], [P.VOICE, v], [P.BRIGHT, 80], [3, 50], [P.ECHO, 80], [P.SPACE, 90], [P.SHIM, 80], [P.APAT, 6], [P.ASPD, 5], [P.AOCT, 3], [P.ATMP, 240], [P.ALEV, 100], [58, 100], [59, 3000], [P.DRON, 1], [P.BUSY, 100], [P.DLEV, 100], [P.WILD, 100]]) await t.set(i, x); await t.keys(0, 5, 9, 14); await t.hold({ cm: 60, open: 1 }, 1400); let m = 0; for (let k = 0; k < 4; k++) { await t.keys(0, 5, 9, 14); await t.hold({}, 300); m = Math.max(m, (await t.state()).cpu); } c.push(m); ok(m < 90, `${VOICES[v]} with everything on takes ${m}% of the FM-1`); }
       { for (const [i, x] of [[P.VOICE, 2], [P.V2, 14], [P.V2TO, 0], [P.V2LV, 100], [P.CCHD, 2], [P.BY, 2]]) await t.set(i, x); let m = 0; await t.keys(0, 5, 9, 14); for (let k = 0; k < 6; k++) { await t.keys(0, 5, 9, 14); await t.hold({}, 300); m = Math.max(m, (await t.state()).cpu); } ok(m < 90, `a choir of STRINGS and SWARM with everything on takes ${m}%`); info.push(`      a choir of STRINGS and SWARM together, with all of that: ${m}%`); await t.set(P.BY, 0); await t.set(P.V2, 0); }
+      if (st0.build >= 26) {                                  /* the face choir: four notes, a drawn tone each, and all four on every note; alone, then with SWARM along with it */
+        const c4 = async () => { let m = 0; for (let k = 0; k < 6; k++) { await t.keys(0, 5, 9, 14); await t.hold({}, 300); const z = await t.state(); m = Math.max(m, z.cpu); const n = (await t.live()).chord; ok(z.level > 0.5 && n === 4, `the face choir: ${n} notes at ${z.level.toFixed(2)}`); } return m; }, got = [];
+        await t.keys(); await t.hold({}, 200);                /* (CHOIR waits for a new chord) */
+        for (const [i, x] of [[P.VOICE, 6], [P.V2, 0], [P.V2TO, 0], [P.V2LV, 100], [P.CCHD, 2], [P.BY, 2], [P.BLEND, 100], [P.WHISP, 0]]) await t.set(i, x);
+        for (const [w, v2] of [[0, 0], [100, 0], [100, 15]]) { await t.set(P.WHISP, w); await t.set(P.V2, v2); got.push(await c4()); } ok(Math.max(...got) < 90, `the face choir with everything on takes ${got.join(', ')}%`);
+        info.push(`      a face choir with all of that: ${got[0]}%, TOGETHER ${got[1]}%, and SWARM along with it ${got[2]}%`); for (const [i, x] of [[P.BY, 0], [P.V2, 0], [P.WHISP, 0], [P.BLEND, 30]]) await t.set(i, x);
+      }
       await t.keys(); info.push(`      engine with four keys, a full arpeggio, the drums at their busiest and every effect: ${VOICES.map((x, i) => `${x} ${c[i]}%`).join(', ')}`);
     });
   } finally {
+    /* (up to 0.9.0's 26, a drawn tone came back but was not heard again: another shape first, and it is made afresh) */
+    try { if (st0 && st0.build < 27) { for (let k = 0; k < 4; k++) await t.set(P.SH0 + k, 1); await t.hold({}, 600); } } catch (_) { /* the end says it */ }
     try { await t.keys(); await t.press(); await t.ask(0x10, 0); await link.wait(300); const z = await t.dump(), s = await t.state(); ok(!s.test && before && z.every((v, i) => v === before[i]) && s.mode === st0.mode && s.page === st0.page && s.playing === st0.playing, 'the settings did not come back as they were'); if (st0.phone) info.push(`Phone link after: every ${s.link} ms.`); } catch (e) { bad.push('ending the test: ' + e.message + ' (the FM-1 puts its settings back by itself after 5 s)'); }
     t.done();
   }

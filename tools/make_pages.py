@@ -8,9 +8,12 @@ It goes on the gh-pages branch: tools/publish_pages.sh. Needs segno (pip) for th
 import base64
 import hashlib
 import io
+import json
 import re
 import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import segno
@@ -35,7 +38,7 @@ def screen(name):
 
 
 def put(path, html):
-    left = re.findall(r"\{\{[A-Z_0-9]+\}\}|/\*WOLF\*/|<!--QR-->|/\*FINGERS\*/|/\*PAINT\*/|/\*SCAN\*/", html)
+    left = re.findall(r"\{\{[A-Z_0-9]+\}\}|/\*WOLF\*/|<!--QR-->|/\*FINGERS\*/|/\*PAINT\*/|/\*SCAN\*/|/\*CONTROLS\*/|/\*PARAMS\*/", html)
     if left:
         raise SystemExit(f"{path}: not filled in: {sorted(set(left))}")
     (out / path).parent.mkdir(parents=True, exist_ok=True)
@@ -51,8 +54,39 @@ segno.make(SITE + "phone/", error="m").save(q, kind="svg", xmldecl=False, svgns=
 put("index.html", fill(read("web/landing.html")).replace("<!--QR-->", q.getvalue().decode()))
 sounds = re.findall(r'^\s*\{"([A-Z ]+)",', read("app/params.inc")[read("app/params.inc").index("SOUND["):], re.M)
 put("manual/index.html", re.sub(r'src="img/screen-([a-z]+)\.png"', lambda m: f'src="data:image/png;base64,{b64(screen(m.group(1)))}"', fill(read("docs/guide.html")).replace("{{SOUNDS}}", ", ".join(s.capitalize() for s in sounds))))
+
+
+def controls():
+    """web/controls.js with the parameters' places (params.inc's enum), and what a new ThereWolf starts with, asked of the simulator as the page asks an FM-1"""
+    src, n, at = re.sub(r"/\*.*?\*/", "", read("app/params.inc"), flags=re.S), {}, 0
+    for item in re.search(r"enum \{\s*(P_VOICE.*?)\}", src, re.S).group(1).split(","):
+        name, _, val = (x.strip() for x in item.partition("="))
+        at = eval(val, {"__builtins__": {}}, n) if val else at
+        n[name] = at
+        at += 1
+    want = [[0x11], [0x12], [0x1F, 7]] + [[0x14, p] for p in range(n["P_N"])] + [[0x1F, 6, p] for p in range(n["P_N"])]
+    sx = "".join("sx F07D5457" + bytes(w).hex() + "F7\nrun 20\n" for w in want)
+    with tempfile.TemporaryDirectory() as d:
+        said = subprocess.run([root / "build/serve/build/host/therewolf_host", "--serve", d], input="run 900\n" + sx + "quit\n", capture_output=True, text=True, timeout=60).stdout
+    got = [bytes.fromhex(line[3:])[4:-1] for line in said.splitlines() if line.startswith("sx ")]
+    strings = lambda b: [x.decode() for x in b.split(b"\0")[:-1]]
+    s14 = lambda b: [(b[i] | b[i + 1] << 7) - 8192 for i in range(0, len(b) - 1, 2)]
+    one = lambda c: next(g[1:] for g in got if g[0] == c)
+    st = one(0x51)
+    snap = {"state": list(st), "vals": s14(one(0x52)), "sounds": strings(next(g[3:] for g in got if g[:2] == b"\x5F\x07")),
+            "texts": {g[1]: list(g[1:]) for g in got if g[0] == 0x54}, "lists": {g[3]: strings(g[4:]) for g in got if g[:2] == b"\x5F\x06" and len(g) > 4}}
+    if len(snap["vals"]) != n["P_N"] or len(snap["texts"]) != n["P_N"] or len(snap["sounds"]) != len(sounds):
+        raise SystemExit("the simulator did not say all its controls")
+    js = read("web/controls.js")
+    assert js.count("/*PARAMS*/{}") == 1
+    return js.replace("/*PARAMS*/{}", json.dumps({k[2:]: v for k, v in n.items()})), json.dumps(snap, separators=(",", ":"))
+
+
+CONTROLS, SNAP = controls()
+withc = lambda s: s.replace("/*CONTROLS*/", CONTROLS).replace("{{SNAP}}", SNAP)
+put("controls/index.html", withc(fill(read("web/controls.html"))))
 wasm = (root / "app/build/emu/app.wasm").read_bytes()
-put("emu/index.html", fill(read("web/emulator.html")).replace("/*PAINT*/", read("web/paint.js")).replace("{{WASM_B64}}", b64(wasm)).replace("{{BUILD}}", f"Firmware {version}.").replace('<span id="hash"></span>', f'<span id="hash">app.wasm SHA-256 {hashlib.sha256(wasm).hexdigest()[:16]}…</span>').replace("<h1>", '<p class="crumb"><a href="../">ThereWolf home</a></p>\n      <h1>', 1))
+put("emu/index.html", withc(fill(read("web/emulator.html"))).replace("/*PAINT*/", read("web/paint.js")).replace("{{WASM_B64}}", b64(wasm)).replace("{{BUILD}}", f"Firmware {version}.").replace('<span id="hash"></span>', f'<span id="hash">app.wasm SHA-256 {hashlib.sha256(wasm).hexdigest()[:16]}…</span>').replace("<h1>", '<p class="crumb"><a href="../">ThereWolf home</a></p>\n      <h1>', 1))
 page = read("dist/ThereWolf Installer.html")
 if page.count("<h1>Install ThereWolf</h1>") != 1 or f">ThereWolf {version}<" not in page:
     raise SystemExit("dist/ThereWolf Installer.html: not this version's (./build.sh first)")
@@ -63,6 +97,7 @@ put("phone/index.html", read("web/wand.html").replace("/*FINGERS*/", read("web/f
 put("shapes/index.html", read("web/shapes.html").replace("/*FINGERS*/", read("web/fingers.js")).replace("</head>", HEADS % "h1{font-size:34px!important}", 1))
 # SCAN's test: whether a face can be heard, before any firmware for it
 put("scan/index.html", read("web/scan.html").replace("/*SCAN*/", read("web/scan.js")).replace("</head>", HEADS % "h1{font-size:34px!important}", 1))
+put("scan/keep.html", read("web/scankeep.html").replace("/*SCAN*/", read("web/scan.js")).replace("</head>", HEADS % "h1{font-size:30px!important}", 1))
 (out / "firmware").mkdir()
 shutil.copy(root / "dist/therewolf.fwsc", out / "firmware" / pkg)
 (out / "img").mkdir()

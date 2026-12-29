@@ -29,7 +29,7 @@ typedef struct {
     float up_s, down_s, rise_s, fall_s;  /* glide and swell, seconds */
     float vib_st, vib_hz, bend;          /* semitones */
     float bright, vowel, drive;          /* 0..1 */
-    float size, whisper, blend;          /* the singer's: 0 small, 0.5 as sung, 1 a giant; from voice to breath; how differently the keys' four sing */
+    float size, whisper, blend;          /* (PAINTED: whisper is TOGETHER, how much of the other three waves sounds along; blend, in a choir, gives each note a wave of its own) the singer's: 0 small, 0.5 as sung, 1 a giant; from voice to breath; how differently the keys' four sing */
     float echo, echo_s, space, shimmer, keys;
     float punch;                         /* the hold: 0 off, 0.5 loud sounds only, 1 quiet ones come up too */
     int32_t freeze;                      /* the space holds what it has just heard, for as long as this is on */
@@ -57,7 +57,7 @@ typedef struct {
         int32_t what;                    /* 0 both, 1 the arpeggio, 2 the drums */
         uint32_t kept[16];               /* what was kept, a step each: its seed | its wildness (0..255) << 16; 0 plain */
     } shake;
-    uint32_t held[AIR_KEYS];             /* a key voice: its MIDI note | 0x100 while held */
+    uint32_t held[AIR_KEYS];             /* a key voice: its MIDI note | 0x100 while held | 0x200 in the choir's chord, let in or not */
 } air_ctl_t;
 void air_init(void);
 void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c);   /* n: a multiple of 32 */
