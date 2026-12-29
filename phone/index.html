@@ -168,14 +168,33 @@ const PAINT = (() => {
     };
   }
   /* SCAN (web/scankeep.html): a frame over the page, until it hands over its four waves, or none */
-  function scan(done) {
-    const f = document.createElement('iframe'); f.src = '../scan/keep.html'; f.allow = 'camera'; f.title = 'Scan a face'; f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99;background:#3a0d1e';
-    const got = e => { if (e.origin !== location.origin || e.source !== f.contentWindow || e.data?.therewolf !== 'scan') return; removeEventListener('message', got); f.remove(); const w = e.data.waves; done(Array.isArray(w) && w.length === 4 && w.every(x => x.length === N && x.every(v => Number.isInteger(v) && v >= 0 && v < 128)) ? w : null); };
+  const four = w => Array.isArray(w) && w.length === 4 && w.every(x => x.length === N && x.every(v => Number.isInteger(v) && v >= 0 && v < 128));
+  function scan(done, live) {
+    const f = document.createElement('iframe'); f.src = '../scan/keep.html' + (live ? '?live' : ''); f.allow = 'camera'; f.title = 'Scan a face'; f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99;background:#3a0d1e';
+    const got = e => { if (e.origin !== location.origin || e.source !== f.contentWindow || e.data?.therewolf !== 'scan') return; if ('live' in e.data) { if (live && (!e.data.live || four(e.data.live))) live(e.data.live || null); return; } removeEventListener('message', got); f.remove(); const w = e.data.waves; done(four(w) ? w : null); };
     addEventListener('message', got); document.body.append(f); f.focus();
   }
   /* its messages: CC 112 says which tone the points are for, 0 the end */
   const scanned = waves => [...waves.flatMap((w, k) => [[[0xB0, 112, k + 1]], ...Array.from({ length: N / 4 }, (_, i) => [0, 1, 2, 3].map(j => [0xA0, 4 * i + j, w[4 * i + j]]))]), [[0xB0, 112, 0]]];
-  return { N, NAMES, pad, scan, scanned };
+  /* LIVE: the newest four waves in, and out of next() a packet's worth at a time, of where they differ most from what was sent. Nothing queues up: what
+   * is old by its turn is never sent. CC 113: 1 it begins, 2 what is there is kept, 0 what was there before comes back */
+  function follow() {
+    let want = null; const sent = Array.from({ length: 4 }, () => new Int16Array(N).fill(-1000)); let at = 0;
+    const gap = (k, i) => Math.abs(want[k][i] - sent[k][i]);
+    return {
+      to(w) { want = w; },
+      get left() { return !!want && want.some((w, k) => w.some((_, i) => gap(k, i) >= 2)); },
+      lost() { at = 0; for (const s of sent) s.fill(-1000); },      /* (a packet didn't go: all of it again) */
+      next(least = 2) {
+        if (!want) return null; let k = -1, most = 0;
+        for (let q = 0; q < 4; q++) { let s = 0; for (let i = 0; i < N; i++) { const g = gap(q, i); if (g >= least) s += Math.min(g, 127); } if (s > most * (k + 1 === at ? 1.5 : 1)) { most = s; k = q; } }
+        if (k < 0) return null; const o = []; if (at !== k + 1) o.push([0xB0, 112, at = k + 1]);
+        const far = Array.from({ length: N }, (_, i) => i).filter(i => gap(k, i) >= least).sort((a, b) => gap(k, b) - gap(k, a));
+        for (const i of far.slice(0, 4 - o.length)) { sent[k][i] = want[k][i]; o.push([0xA0, i, want[k][i]]); } return o;
+      },
+    };
+  }
+  return { N, NAMES, pad, scan, scanned, follow };
 })();
 if (typeof module !== 'undefined') module.exports = PAINT;
 
@@ -341,13 +360,17 @@ function paintShow(p) {
   else if (p) say(mode === 'hand' ? 'Draw with a finger on the picture. Or hold REC on the FM-1, and draw in the air with one finger.' : 'Draw the wave with your finger, left to right. You hear it as you draw.');
 }
 /* SCAN: all four tones at once, from a face. HAND lets the camera go meanwhile */
-let tones = [], after = '';
+let tones = [], after = '', live = null;       /* live: LIVE's, while it is on (PAINT.follow) */
 $('scan').onclick = () => {
   const was = mode === 'hand'; if (was) { handOff(); faceDown = true; }
   PAINT.scan(w => {
-    if (w) { tones = PAINT.scanned(w); tick([30, 40, 30]); pose(); }
-    say(after = w ? 'Kept: tones 1 to 4 go from the top to the bottom. MORPH, on the SOUND page, moves between them. SAVE on the FM-1 keeps them.' : 'Nothing was changed.');
+    if (live) { if (w) { live.to(w); for (let m; (m = live.next(1));) tones.push(m); } tones.push([[0xB0, 113, w ? 2 : 0]]); live = null; } else if (w) tones = PAINT.scanned(w);
+    if (w) tick([30, 40, 30]);
+    pose(); say(after = w ? 'Kept: tones 1 to 4 go from the top to the bottom. MORPH, on the SOUND page, moves between them. SAVE on the FM-1 keeps them.' : 'Nothing was changed.');
     if (was && mode === 'hand') handOn().catch(e => { handOff(); say(`HAND didn't start: ${e.message}`); }); else after = '';
+  }, fw < 3 ? null : w => {
+    if (w && !live) { live = PAINT.follow(); tones = [[[0xB0, 113, 1]]]; } else if (!w && live) { live = null; tones = [[[0xB0, 113, 0]]]; }
+    live?.to(w); pose();
   });
 };
 addEventListener('resize', () => paintFit());
@@ -433,8 +456,10 @@ async function pose() {
     sent++;
     for (let k = 0; k < 3 && paint?.left; k++) await chr.writeValueWithoutResponse(packet(paint.take(4).map(([i, v]) => [0xA0, i, v])));
     for (let k = 0; k < 3 && tones.length && !paint.left; k++) { await chr.writeValueWithoutResponse(packet(tones[0])); tones.shift(); }
-    if (paint?.left || tones.length) again = true; else if (ended) { ended = false; await chr.writeValueWithoutResponse(packet([[0xB0, 108, 0]])); }
-  } catch (_) { skipped++; }
+    /* (as many as fit in about 30 ms: then a pose again, and the face as it is by then) */
+    for (const t = performance.now(); live && !tones.length && performance.now() - t < 30;) { const m = live.next(); if (!m) break; await chr.writeValueWithoutResponse(packet(m)); }
+    if (paint?.left || tones.length || live?.left) again = true; else if (ended) { ended = false; await chr.writeValueWithoutResponse(packet([[0xB0, 108, 0]])); }
+  } catch (_) { skipped++; live?.lost(); }
   busy = false;
   if (again) { skipped++; pose(); }
 }
@@ -464,7 +489,7 @@ function heard(e) {
 }
 async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch (_) { /* not allowed: it may dim */ } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && chr) keepAwake(); });
-function gone() { chr = null; fw = uses = 0; tones = []; kept(0); paintShow(0); paintFit(); clearInterval(timer); $('go').textContent = 'Connect'; say('The FM-1 let go. Press Connect to link again.'); wake?.release?.(); }
+function gone() { chr = null; fw = uses = 0; tones = []; live = null; kept(0); paintShow(0); paintFit(); clearInterval(timer); $('go').textContent = 'Connect'; say('The FM-1 let go. Press Connect to link again.'); wake?.release?.(); }
 $('go').onclick = async () => {
   if (chr) { dev.gatt.disconnect(); return; }
   if (!navigator.bluetooth) return say('This browser has no Web Bluetooth. Use Chrome on Android.');

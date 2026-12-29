@@ -41,6 +41,7 @@ h1{font-size:30px!important}</style>
 <div class="row" role="group" aria-label="What it reads"><button id="shape" aria-pressed="true">Face</button><button id="light" aria-pressed="false">Light and dark</button></div>
 <label>Detail: how much is only this one’s<input id="detail" type="range" min="0" max="100" value="100"></label>
 <div class="row"><label class="file">Use a picture<input id="file" type="file" accept="image/*"></label><button id="own">Use a drawing</button></div>
+<button id="live" aria-pressed="false" hidden>Live: off</button>
 <button id="keep" disabled>Keep this</button>
 <button id="close">Close</button>
 <script>
@@ -124,7 +125,7 @@ function found(res) {
   const p = res.multiFaceLandmarks?.[0], v = $('vid'), w = v.videoWidth, h = v.videoHeight; if (mode !== 'shape' || still) return;
   if (p) {
     const q = p.map(a => ({ x: a.x * w, y: a.y * h, z: a.z * w })), L = Math.min(q[234].x, q[454].x), R = Math.max(q[234].x, q[454].x), t = q[10].y, d = q[152].y - t; seen = performance.now(); raw = SCAN.relief(q); box = { x: L, y: t + d * 0.14, w: R - L, h: d * 0.75 };
-    say('Smile, open your mouth, or bring a friend. Press Keep this when you like the lines.');
+    if (live) say(HOW); else if (performance.now() > hush) say('Smile, open your mouth, or bring a friend. Press Keep this when you like the lines.');
   } else if (performance.now() - seen > 400) { raw = box = null; say('No face yet. Look at the phone.'); }
   lines(w, h, true); show();
 }
@@ -133,6 +134,16 @@ function lit(from, w, h, flip) {
   if (!w || !h) return; const s = Math.min(w, h) * (still ? 1 : 0.8), g = small.getContext('2d', { willReadFrequently: true }); box = { x: (w - s) / 2, y: (h - s) / 2, w: s, h: s };
   g.save(); if (flip) { g.translate(192, 0); g.scale(-1, 1); } g.drawImage(from, box.x, box.y, s, s, 0, 0, 192, 192); g.restore(); raw = SCAN.light(g.getImageData(0, 0, 192, 192).data, 192, 192); lines(w, h, flip); show();
 }
+/* LIVE: the waves go out as the face moves, eased over a few pictures so that a trembling line doesn't buzz */
+let live = false, eased = null, liveAt = 0;
+function follow() {
+  if (!live || !raw || performance.now() - liveAt < 40) return; liveAt = performance.now();
+  const w = four(); eased = eased ? w.map((a, k) => a.map((v, i) => eased[k][i] + (v - eased[k][i]) * 0.6)) : w; parent.postMessage({ therewolf: 'scan', live: eased.map(a => a.map(Math.round)) }, location.origin);
+}
+const HOW = 'It is live: the sound follows your face. Keep this holds the face you have now. Live off, or Close, puts your own tones back.';
+$('live').hidden = !new URLSearchParams(location.search).has('live');
+$('live').onclick = () => { live = !live; eased = null; liveAt = 0; $('live').setAttribute('aria-pressed', String(live)); $('live').textContent = live ? 'Live: on' : 'Live: off'; if (live) { say(HOW); follow(); } else { parent.postMessage({ therewolf: 'scan', live: null }, location.origin); say('Your own tones are back.'); hush = performance.now() + 3000; } };
+let hush = 0;                            /* (a word that stays a while) */
 const press = () => { for (const k of ['shape', 'light']) $(k).setAttribute('aria-pressed', String(k === mode)); };
 function picture(cv) { still = true; mode = 'light'; press(); const s = $('still'), k = Math.min(1, 640 / Math.max(cv.width, cv.height)); s.width = Math.max(1, Math.round(cv.width * k)); s.height = Math.max(1, Math.round(cv.height * k)); s.getContext('2d').drawImage(cv, 0, 0, s.width, s.height); s.hidden = false; $('vid').hidden = true; frame(s.width, s.height); lit(s, s.width, s.height, false); say('It reads four lines of this picture, light and dark. Press Keep this to play it.'); }
 const DRAWN = [
@@ -145,8 +156,9 @@ $('file').onchange = async () => { const f = $('file').files[0]; if (!f) return;
 const read = m => () => { still = false; mode = m; raw = box = null; press(); $('still').hidden = true; $('vid').hidden = false; frame($('vid').videoWidth, $('vid').videoHeight); lines(1, 1); show(); say(!camera ? 'There is no camera here. Use a picture, or a drawing.' : m === 'light' ? 'Point it at anything: leaves, a sweater, a drawing on paper.' : mesh ? 'Look at the phone.' : 'Loading the face tracker…'); };
 $('shape').onclick = read('shape'); $('light').onclick = read('light');
 $('detail').oninput = () => { detail = $('detail').value / 100; show(); };
+setInterval(follow, 40);
 const tell = m => { over = true; $('vid').srcObject?.getTracks().forEach(t => t.stop()); parent.postMessage({ therewolf: 'scan', ...m }, location.origin); };
-$('keep').onclick = () => { if (raw) tell({ waves: four() }); }; $('close').onclick = () => tell({}); addEventListener('keydown', e => { if (e.key === 'Escape') tell({}); });
+$('keep').onclick = () => { if (raw) tell({ waves: live && eased ? eased.map(a => a.map(Math.round)) : four() }); }; $('close').onclick = () => tell({}); addEventListener('keydown', e => { if (e.key === 'Escape') tell({}); });
 const script = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.crossOrigin = 'anonymous'; e.onload = ok; e.onerror = () => no(new Error('is it online?')); document.head.append(e); });
 async function faces() {
   try { await script(MP + 'face_mesh.js'); const f = new window.FaceMesh({ locateFile: x => MP + x }); f.setOptions({ maxNumFaces: 1, refineLandmarks: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 }); f.onResults(found); await f.initialize(); mesh = f; if (mode === 'shape' && !still) say('Look at the phone.'); }
