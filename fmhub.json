@@ -8,5 +8,6 @@
   "cheat": "https://bestchickcorea.github.io/ThereWolf/manual/",
   "image": "docs/img/screen-wand.png",
   "color": "#F2C56B",
-  "sounds": "none"
+  "sounds": "none",
+  "verify": "hub-864b755b"
 }
