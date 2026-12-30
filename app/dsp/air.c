@@ -683,27 +683,31 @@ static const uint32_t DL[4] = {2129, 2647, 3203, 3881}, AP[2] = {347, 911};
 LOOP int16_t s16(float x) { x = fm_clampf(x, -1.0f, 1.0f) * 32000.0f; return (int16_t)(int32_t)x; }
 
 /* ----------------------------------------------------------------------------------------- the output --- */
-/* Three things, one after another, and PUNCH is how much of them.
- * The evener (from Ohmblobs', same author, MPL-2.0: two sides, each brought towards the other): what your hand plays is brought to one loudness,
- * whichever sound it has, and a track's or a genre's music to a little under it. Loudness as an ear has it, about: less of the lowest, more of the
- * highs. It is measured against how far your hand lets it out, so a hand that fades still fades, and while the hand is shut nothing is learnt.
- * The hold (from Pleroma's): over THR what is loud for longer is turned down, gently at first, and some of that is given back to all.
- * The limiter (Pleroma's too): each 32 frames wait 0.7 ms while the next are looked at, so its gain is down before the peak comes. Between two
- * marks it goes in a line, and each mark is low enough for the frames on both its sides: nothing passes CEIL. The sharpest peaks are rounded
+/* The mix. Three sides: what you play, a track's or a genre's music, and the drums.
+ *  - Balance (the evener is from Ohmblobs', same author, MPL-2.0). What you play is brought to one loudness, whichever sound it has, and the music
+ *    to its own; HAND LEVEL is how loud you are beside it. Loudness as an ear has it, about: less of the lowest, more of the highs. It is measured
+ *    against how far your hand lets it out: whatever moves your volume, a hand, a fade, the matrix, comes first and is never fought. The drums are
+ *    as loud as they are set. None of the three turns another down.
+ *  - Room. Only the kick makes it: the music, the echo and the space dip under it and swell back within the beat; what you play dips a little.
+ *  - Glue (from Pleroma's), as much as PUNCH says: over THR all is turned down together, slowly enough to let a hit through first, and some is
+ *    given back. With music on it listens to the music and the drums and not to you, so that you never push them down.
+ * Then the limiter (Pleroma's too): each 32 frames wait 0.7 ms while the next are looked at, so its gain is down before the peak comes. Between
+ * two marks it goes in a line, and each mark is low enough for the frames on both its sides: nothing passes CEIL. The sharpest peaks are rounded
  * before it, so that a drum doesn't pull all the rest down with it */
 #define STEP 32u                         /* (a render's length is a multiple of it) */
 #define THR (-2.8f)                      /* log2: -17 dB */
 #define CEIL 0.89f
 #define LD_N 256u
 #ifndef HAND_MS
-#define HAND_MS 0.12f                    /* how loud your hand is brought to, fully open; and the music (a mean square) */
-#define BED_MS 0.068f
-#define OUT_MS 0.075f
-#define MIX_MS 0.095f
+#define HAND_MS 0.12f                    /* how loud what you play is brought to, fully open (a mean square); beside music; and the music */
+#define SOLO_MS 0.045f
+#define BED_MS 0.048f
+#define OUT_MS 0.075f                    /* what you play alone, with its echo and its space */
 #endif
 typedef struct { float lo, hi, ms, g; } ear_t;
-static ear_t ea_hand = {.g = 1.0f}, ea_bed = {.g = 1.0f}, ea_out = {.g = 1.0f}, ea_all;
-static float fresh, heard;               /* seconds left of learning a new sound; how loud the last block was, before the hold */
+static ear_t ea_hand = {.g = 1.0f}, ea_bed = {.g = 1.0f}, ea_out = {.g = 1.0f}, ea_all, ea_side, ea_wet;
+static float fresh, side = -1.0f;        /* seconds left of learning a new sound; how loud the music and the drums are now, -1: there are none */
+static float g_you = 1.0f, g_bed = 1.0f, g_set = 1.0f, dp[LD_N];     /* the gains of the sides now; HAND LEVEL, gliding; the dip under the kick, a sample each */
 static float ld[LD_N], wl[STEP], wr[STEP], c_env, c_gain = 1.0f, lim = 1.0f, l_need = 1.0f, l_low = 1.0f;
 float air_held_back(void) { const float x = l_low; l_low = 1.0f; return x; }
 float air_hold_now(void) { return c_gain; }
@@ -725,16 +729,19 @@ float air_hold(float in, float punch)    /* what the hold adds to a sound this l
     x = x <= -0.5f ? 0.0f : x < 0.5f ? 0.5f * (x + 0.5f) * (x + 0.5f) : x;     /* (a soft corner, 3 dB each side) */
     return punch * (0.30f + 0.90f * punch - 0.8f * x);       /* (what it takes from the loudest, it gives to all) */
 }
-static float level(float *l, float *r, float punch)      /* how loud it came in */
+static void level(float *l, float *r, float punch)
 {
-    float ms = 0.0f, top = 0.0f, to, d, need, in, g;
+    float ms = 0.0f, top = 0.0f, to, d, need, g;
     uint32_t i;
-    for (i = 0; i < STEP; i += EAR)
-        ms += ear(&ea_all, 0.5f * (l[i] + r[i]));
-    in = ms *= (float)EAR / (float)STEP;
-    ms *= ea_out.g * ea_out.g;
-    c_env += (ms > c_env ? 0.12f : 0.004f) * (ms - c_env);           /* 6 ms up, 180 ms down */
-    to = fm_exp2f(air_hold(0.5f * fm_log2f(c_env + 1e-9f), punch)) * ea_out.g;
+    if (side >= 0.0f) {
+        ms = side;
+    } else {
+        for (i = 0; i < STEP; i += EAR)
+            ms += ear(&ea_all, 0.5f * (l[i] + r[i]));
+        ms *= (float)EAR / (float)STEP;
+    }
+    c_env += (ms > c_env ? (side >= 0.0f ? 0.03f : 0.12f) : 0.003f) * (ms - c_env);  /* 24 ms up beside drums, so that a hit gets through, else 6; a quarter of a second down */
+    to = fm_exp2f(air_hold(0.5f * fm_log2f(c_env + 1e-9f), punch));
     d = (to - c_gain) * (1.0f / (float)STEP);
     for (g = c_gain, i = 0; i < STEP; i++) {
         const float x = l[i] * (g += d), y = r[i] * g;
@@ -757,7 +764,6 @@ static float level(float *l, float *r, float punch)      /* how loud it came in 
         wl[i] = x, wr[i] = y;
     }
     lim = to, l_need = need, l_low = fm_minf(l_low, lim);
-    return in;
 }
 
 /* ------------------------------------------------------------------------------------- the arpeggio --- */
@@ -1119,7 +1125,7 @@ void air_hush(void)
         wl[i] = wr[i] = 0.0f;
     fz = fz_in = 0.0f, fz_t = 0;
     c_env = 0.0f, c_gain = lim = l_need = 1.0f;
-    ea_hand = ea_bed = ea_out = ea_all = (ear_t){.g = 1.0f}, heard = 0.0f;
+    ea_hand = ea_bed = ea_out = ea_all = ea_side = ea_wet = (ear_t){.g = 1.0f}, side = -1.0f, g_you = g_bed = g_set = 1.0f;
 }
 
 /* ms: how loud it is now, for a hand fully open; e->ms follows it, quickly up and slowly down, so a string that rings away isn't chased */
@@ -1128,53 +1134,70 @@ static float even_to(ear_t *e, float ms, float want, float by, float lo, float h
     e->ms += (ms - e->ms) * (dt / ((ms > e->ms ? up_s : down_s) + dt));
     return fm_exp2f(by * fm_clampf(0.5f * fm_log2f(want / (e->ms + 1e-7f)), lo, hi));
 }
-static void even(float *l, uint32_t n, const air_ctl_t *c, float open, int split, float dt)
+/* split: what you play is in ld, and l has the rest: a track's music (bed), or your own keys and arpeggio */
+static void even(float *l, uint32_t n, const air_ctl_t *c, float open, int split, int bed, float dt)
 {
     static uint8_t voice = 255;
-    const float by = fm_clampf(c->punch * 2.0f, 0.0f, 1.0f);
     const int struck = V_STRUCK(c->voice) || c->strum;       /* (a string: known by its blow, not by how it rings away) */
-    float a = 0.0f, b = 0.0f, to, d, e;
+    const float under = c->drum.on && c->drum.duck > 0.0f ? 0.95f * fm_exp2f(0.7f * fm_log2f(c->drum.duck)) : 0.0f, mine = c->choir ? 0.6f : 0.3f;
+    float a = 0.0f, b = 0.0f, to, d, e, q;
     uint32_t i;
     if (voice != c->voice)
         voice = (uint8_t)c->voice, fresh = 0.5f;    /* another sound: it is learnt anew, and quickly */
-    if (split) {
+    if (bed) {
         for (i = 0; i < n; i += EAR)
-            a += ear(&ea_hand, ld[i]), b += ear(&ea_bed, l[i] + dbuf[i]);
+            a += ear(&ea_hand, ld[i]), b += ear(&ea_bed, l[i]);
     } else {
         for (i = 0; i < n; i += EAR)
-            a += ear(&ea_hand, l[i]);
+            a += ear(&ea_hand, split ? l[i] + ld[i] : l[i]);
     }
     a *= (float)EAR / (float)n, b *= (float)EAR / (float)n;
     to = ea_hand.g;
-    if (by <= 0.0f)
+    if (c->raw)
         to = 1.0f;
     else if (open > 0.12f && a > 1e-7f)
-        to = even_to(&ea_hand, a / (open * open), HAND_MS, by, -1.7f, struck ? 1.0f : 2.0f, struck ? 0.01f : fresh > 0.0f ? 0.03f : 0.2f, struck ? 4.0f : fresh > 0.0f ? 0.06f : 0.7f, dt), fresh -= dt;
-    d = (step(ea_hand.g, to, to < ea_hand.g ? 0.015f : fresh > 0.0f ? 0.04f : 0.2f, dt) - ea_hand.g) / (float)n;     /* (down at once, up in its own time) */
-    if (!split) {
-        for (e = ea_hand.g, i = 0; i < n; i++)
-            e += d, l[i] *= e;
-        ea_hand.g = e;
-        ea_bed.g = step(ea_bed.g, 1.0f, 0.2f, dt), ea_bed.ms = 0.0f;
-        return;
+        to = even_to(&ea_hand, a / (open * open), bed ? SOLO_MS : HAND_MS, 1.0f, -2.2f, struck ? 1.0f : 2.0f, struck ? 0.01f : fresh > 0.0f ? 0.03f : 0.2f, struck ? 4.0f : fresh > 0.0f ? 0.06f : 0.7f, dt), fresh -= dt;
+    ea_hand.g = step(ea_hand.g, to, to < ea_hand.g ? 0.015f : fresh > 0.0f ? 0.04f : 0.2f, dt);      /* (down at once, up in its own time) */
+    if (bed)
+        ea_bed.g = step(ea_bed.g, c->raw ? 1.0f : b > 1e-7f && c->pluck > 0.12f ? even_to(&ea_bed, b / (c->pluck * c->pluck), BED_MS, 1.0f, -1.8f, 2.0f, 0.3f, 3.0f, dt) : ea_bed.g, 0.4f, dt);
+    g_set = step(g_set, c->hand, 0.02f, dt);
+    a = ea_hand.g * g_set, d = (a - g_you) / (float)n;
+    e = (step(g_bed, bed ? ea_bed.g : a, 0.01f, dt) - g_bed) / (float)n;
+    q = dr.duck * under, b = 0.0f, a = g_bed;
+    if (split) {
+        for (i = 0; i < n; i++) {
+            const float k = dk_ += (q - dk_) * 0.012f;       /* (without a click) */
+            g_you += d, a += e, dp[i] = 1.0f - k;
+            l[i] *= a * (1.0f - k);
+            if (!(i & (EAR - 1u)))
+                b += ear(&ea_side, 0.82f * l[i] + dbuf[i]);
+            l[i] += ld[i] * g_you * (1.0f - mine * k);
+        }
+    } else {
+        for (i = 0; i < n; i++) {
+            const float k = dk_ += (q - dk_) * 0.012f;
+            g_you += d, dp[i] = 1.0f - k;
+            l[i] *= g_you * (1.0f - mine * k);
+            if (!(i & (EAR - 1u)) && c->drum.on)
+                b += ear(&ea_side, dbuf[i]);
+        }
+        a = g_you;
     }
-    to = by <= 0.0f ? 1.0f : b > 1e-7f && c->pluck > 0.12f ? even_to(&ea_bed, b / (c->pluck * c->pluck), BED_MS, by * 0.75f, -1.2f, 1.5f, 0.3f, 3.0f, dt) : ea_bed.g;
-    e = (step(ea_bed.g, to, 0.4f, dt) - ea_bed.g) / (float)n;
-    for (a = ea_hand.g, b = ea_bed.g, i = 0; i < n; i++) {
-        a += d, b += e;
-        l[i] = l[i] * b + ld[i] * a, dbuf[i] *= b;
-    }
-    ea_hand.g = a, ea_bed.g = b;
+    g_bed = a;
+    side = bed || c->drum.on ? b * (float)EAR / (float)n : -1.0f;
 }
 
 void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
 {
     const float dt = (float)n / AIR_SR;
     static float lev, blow = -1.0f, blow_on = -1.0f, lev2;       /* blow: the note struck last, -1 none; lev2: lev, up at once, for what is struck */
+    static float wet, t_out = 1.0f;                              /* how loud all but the drums was in the last block; its trim now */
+    float t_by;
     static uint8_t was[AIR_KEYS], last2;                         /* last2: the second sound along with the hand, while it fades */
     const int32_t with = c->two.voice && c->two.to == TWO_HAND && c->two.voice - 1 != c->voice, own = c->two.voice && c->two.to == TWO_KEYS && !c->choir;
     const int32_t kv = own ? c->two.voice - 1 : c->voice;
     float hz, v, h1, h2;
+    const int bed_ = c->bed.on && !c->choir;
     int struck = 0, split;
     tone_t t;
     uint32_t i, k;
@@ -1217,7 +1240,7 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
         tone_set(&t, c, hz, 4u, last2, c->two.bright);
         vox_run(&lx[0], &t, hz / AIR_SR, with ? h2 : 0.0f, l, n);
     }
-    split = c->bed.on && !c->choir && n <= LD_N;
+    split = (c->bed.on || c->drum.on || dk_ > 0.001f) && !c->choir;
     if (split && !c->strum) {
         for (i = 0; i < n; i++)
             ld[i] = l[i], l[i] = 0.0f;
@@ -1255,9 +1278,19 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
         }
     }
     drums(c, n);
-    even(l, n, c, c->strum ? c->pluck : V_STRUCK(c->voice) ? lev2 : lev, split, dt);
+    even(l, n, c, c->strum ? c->pluck : V_STRUCK(c->voice) ? lev2 : lev, split, bed_, dt);
     if (ck.ext || ck.own)
         ck.pos += (uint32_t)((float)n * (float)BEAT20 / beat_now() + 0.5f);
+    {   /* what the echo, the space and the drive make of what you play alone: brought back, slowly. Beside music all is as it was mixed */
+        const float open = c->strum ? c->pluck : V_STRUCK(c->voice) ? lev2 : lev;
+        float to = ea_out.g;
+        if (c->raw || bed_)
+            to = 1.0f;
+        else if (open > 0.12f && wet > 1e-7f && g_set > 0.05f && dk_ < 0.05f)
+            to = even_to(&ea_out, wet / (open * open * g_set * g_set), OUT_MS, 1.0f, -1.3f, 1.0f, fresh > 0.0f ? 0.1f : 0.8f, fresh > 0.0f ? 0.15f : V_STRUCK(c->voice) || c->strum ? 4.0f : 1.2f, dt);
+        ea_out.g = step(ea_out.g, to, fresh > 0.0f ? 0.08f : 0.4f, dt);
+        t_by = (ea_out.g - t_out) / (float)n, wet = 0.0f;
+    }
     {   /* drive, echo, space */
         const float dg = 1.0f + 7.0f * c->drive * c->drive, dk = 1.0f / (1.0f + 1.6f * c->drive);
         const float e1 = c->echo, tt = fm_clampf(c->echo_s, 0.04f, 0.70f) * AIR_SR, fb = 0.25f + 0.45f * c->echo;
@@ -1267,7 +1300,7 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
         const float fz_to = c->freeze ? fz_t < 11000u ? 0.55f : 1.0f : 0.0f, fi_to = c->freeze ? fz_t < 14000u ? 0.50f : 0.0f : 0.0f;
         fz_t = c->freeze ? fz_t + (fz_t < 1000000u ? n : 0u) : 0u;
         for (i = 0; i < n; i++) {
-            float x = l[i], a, b, eL, eR, w, d[4], in, s1, s2, f, dip;
+            float x = l[i], a, b, eL, eR, w, d[4], in, s1, s2, f;
             uint32_t j;
             if (c->drive > 0.001f)
                 x = soft(x * dg) * dk;
@@ -1317,21 +1350,15 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
             sh[dw & 4095u] = 0.5f * (d[0] + d[2]);
             dw++;
             w = 0.9f - 0.36f * fz;           /* (frozen, a little under what is played over it) */
-            dk_ += (c->drum.duck * dr.duck - dk_) * 0.012f, dip = 1.0f - 0.8f * dk_;     /* (the rest dips under the kick, without a click) */
-            l[i] = 0.82f * dip * (x + 0.8f * eL + w * (d[0] + d[2])) + dbuf[i];
-            r[i] = 0.82f * dip * (x + 0.8f * eR + w * (d[1] + d[3])) + dbuf[i];
+            t_out += t_by, w *= dp[i], f = 0.8f * dp[i];     /* (the echo and the space dip under the kick as the music does) */
+            a = 0.82f * (x + f * eL + w * (d[0] + d[2])), b = 0.82f * (x + f * eR + w * (d[1] + d[3]));
+            if (!(i & (EAR - 1u)))
+                wet += ear(&ea_wet, 0.5f * (a + b));
+            l[i] = t_out * a + dbuf[i];
+            r[i] = t_out * b + dbuf[i];
         }
+        wet *= (float)EAR / (float)n;
     }
-    {   /* what the echo, the space and the drive made of it: brought back, slowly. (Measured in the hold, which hears it anyway: from the last time) */
-        const float open = split || c->strum ? c->pluck : V_STRUCK(c->voice) ? lev2 : lev, by = fm_clampf(c->punch * 2.0f, 0.0f, 1.0f);
-        float to = ea_out.g;
-        if (by <= 0.0f)
-            to = 1.0f;
-        else if (open > 0.12f && heard > 1e-7f)
-            to = even_to(&ea_out, heard / (open * open), split ? MIX_MS : OUT_MS, by, -1.3f, 1.0f, fresh > 0.0f ? 0.1f : 0.8f, fresh > 0.0f ? 0.15f : V_STRUCK(c->voice) || c->strum ? 4.0f : 1.2f, dt);
-        ea_out.g = step(ea_out.g, to, fresh > 0.0f ? 0.08f : 0.4f, dt);
-    }
-    heard = 0.0f;
     for (i = 0; i + STEP <= n; i += STEP)
-        heard += level(l + i, r + i, c->punch) * ((float)STEP / (float)n);
+        level(l + i, r + i, c->punch);
 }

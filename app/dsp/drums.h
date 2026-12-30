@@ -21,7 +21,7 @@ static void drum_run(const air_ctl_t *c, float *o, uint32_t n)
     const uint32_t kit = (uint32_t)c->drum.kit % 3u;
     const float fall = -9.966f / AIR_SR;     /* log2(0.001) */
     const float ka = fm_exp2f(fall / KIT[kit].kick_t), kf = fm_exp2f(fall / 0.16f), sa = fm_exp2f(fall / (KIT[kit].snare_t * 0.6f)), sn = fm_exp2f(fall / KIT[kit].snare_t);
-    const float ha = fm_exp2f(fall / (dv[2].f > 1.5f ? KIT[kit].open_t : KIT[kit].hat_t)), pa = fm_exp2f(fall / KIT[kit].perc_t), kn = fm_exp2f(fall / 0.02f), kd = fm_exp2f(fall / 0.28f);
+    const float ha = fm_exp2f(fall / (dv[2].f > 1.5f ? KIT[kit].open_t : KIT[kit].hat_t)), pa = fm_exp2f(fall / KIT[kit].perc_t), kn = fm_exp2f(fall / 0.02f), kd = fm_exp2f(fall / fm_clampf(5.0f * c->drum.step_s, 0.3f, 1.0f));     /* (kd: the rest swells back within a beat) */
     const float pf = 440.0f * fm_exp2f((c->drum.key - 69.0f) / 12.0f) / AIR_SR, g = c->drum.level, dust = KIT[kit].grit;
     uint32_t i, rnd = dr.rnd;
     for (i = 0; i < n; i++) {

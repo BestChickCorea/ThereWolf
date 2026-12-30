@@ -32,7 +32,9 @@ typedef struct {
     float bright, vowel, drive;          /* 0..1 */
     float size, whisper, blend;          /* (PAINTED: whisper is TOGETHER, how much of the other three waves sounds along; blend, in a choir, gives each note a wave of its own) the singer's: 0 small, 0.5 as sung, 1 a giant; from voice to breath; how differently the keys' four sing */
     float echo, echo_s, space, shimmer, keys;
-    float punch;                         /* how much it is evened out and held: 0 not at all, 0.5 evened and held gently, 1 held hard */
+    float punch;                         /* the glue: 0 none, 0.5 gentle, 1 hard */
+    float hand;                          /* how loud what you play is beside the music and the drums: 1 as it is brought to */
+    int32_t raw;                         /* (the tests' own: every voice as it is, nothing brought to one loudness) */
     int32_t freeze;                      /* the space holds what it has just heard, for as long as this is on */
     int32_t choir;                       /* the keys' voices are the choir: `level` is their breath, and they glide */
     int32_t voice;

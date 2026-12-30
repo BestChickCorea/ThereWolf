@@ -12,7 +12,7 @@ const CONTROLS = (() => {
       ['Second sound', 'Another voice along with the first.', [['V2', 'Which voice it is.'], ['V2TO', 'Who plays it.'], ['V2LV', 'How loud it is.'], ['V2BR', 'How bright it is.']]],
       ['Painted tones', 'What the voice Painted sings with. Draw or scan them on the phone, or start from a ready shape.', [['PLACE', 'Which one a drawing goes to.'], ['SH0', 'The first tone.', 'Tone 1'], ['SH0+1', 'The second.', 'Tone 2'], ['SH0+2', 'The third.', 'Tone 3'], ['SH0+3', 'The fourth.', 'Tone 4']]],
       ['Echo and space', 'The room around it.', [['ECHO', 'How much comes back.'], ['ETIME', 'How long until it does.'], ['SPACE', 'A big, slow room.'], ['SHIM', 'The room sings an octave up.']]],
-      ['Drive and punch', 'How hard it is pushed.', [['DRIVE', 'Rough and growling.'], ['PUNCH', 'Keeps soft and loud closer together.'], ['DSEND', 'How much the drums ring in the room.']]],
+      ['Drive and mix', 'How hard it is pushed, and how it sits together.', [['DRIVE', 'Rough and growling.'], ['PUNCH', 'Glues everything together. Off leaves only the balance.'], ['HAND', 'How loud you are beside the music. It never turns the music down.'], ['DSEND', 'How much the drums ring in the room.']]],
     ]],
     ['The notes', [
       ['Notes', 'Which notes you can reach.', [['BY', 'Who chooses the notes.'], ['KEY', 'The note a scale starts from.'], ['SCALE', 'Free glides everywhere.'], ['PULL', 'How strongly the scale’s notes pull you in.'], ['OCT', 'Where the lowest note is.'], ['RANGE', 'From your lowest reach to your highest.', 'Range, wand and hand'], ['MRANGE', 'The same, over the keys.', 'Range, mini'], ['SRANGE', 'The same, along the keys.', 'Range, slide']]],

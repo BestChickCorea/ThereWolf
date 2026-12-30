@@ -22,7 +22,7 @@ for (const path of ['', 'manual/', 'install/', 'emu/', 'phone/', 'shapes/', 'con
     await m.close();
   }
 }
-for (const u of seen) { const r = await fetch(u); assert(r.ok, `${u}: ${r.status}`); }
+for (const u of seen) { const r = await fetch(u); await r.arrayBuffer(); /* (left unread, it can crash Node 22) */ assert(r.ok, `${u}: ${r.status}`); }
 /* the emulator: listen at the audio's end */
 const p = await b.newPage({ viewport: { width: 1280, height: 1050 } }); p.on('pageerror', e => errors.push(`emu: ${e.message}`));
 await p.addInitScript(() => { const c = AudioNode.prototype.connect; AudioNode.prototype.connect = function (d, ...r) { if (d === this.context.destination) { const a = this.context.createAnalyser(); a.fftSize = 8192; window.__a = a; c.call(this, a); } return c.call(this, d, ...r); }; });

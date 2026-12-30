@@ -12,7 +12,7 @@ enum { P_VOICE, P_BRIGHT, P_VOWEL, P_DRIVE, P_RANGE, P_KEY, P_OCT, P_SCALE, P_PU
        P_PLACE, P_SH0, P_WTO = P_SH0 + 5, P_WDEP, P_WTIME,
        P_V2, P_V2TO, P_V2LV, P_V2BR,
        P_STEADY, P_MOTION, P_HOLD, P_SRANGE,
-       P_STRUM, P_SONG, P_SNXT, P_SORD, P_CPL, P_CRT, P_CKD, P_CLN, P_TRACK, P_N };  /* P_CRT, KD, LN: the chord P_CPL is on, as set.song has it (song.inc) */
+       P_STRUM, P_SONG, P_SNXT, P_SORD, P_CPL, P_CRT, P_CKD, P_CLN, P_TRACK, P_HAND, P_N };  /* P_CRT, KD, LN: the chord P_CPL is on, as set.song has it (song.inc) */
         /* P_SH0: the shape in each of the four places, and the wobble's */    /* from P_D0: each drum's hits, steps and turn */          /* from P_M0: each control's job and how much, SRC_N pairs. MRANGE, MLO, MHI: MINI's own range and ends (x 100) */
 #define ISMOD(p) ((p) >= P_M0 && (p) < P_RESP)
 enum { SRC_MAIN, SRC_ROLL, SRC_DIST, SRC_TX, SRC_TY, SRC_SHAKE, SRC_OPEN, SRC_SIDE, SRC_KEYS, SRC_N };
@@ -109,7 +109,7 @@ static const par_t PAR[P_N] = {
     [P_STRUM] = {"STRUM", STRUM_NAME, 0, 6, 0, F_LIST, 1}, [P_SONG] = {"SONG", SONG_NAME, 0, SONG_N - 1, 0, F_LIST, 1}, [P_SNXT] = {"NEXT CHORD", SNXT_NAME, 0, 6, 3, F_LIST, 1}, [P_SORD] = {"ORDER", SORD_NAME, 0, 4, 0, F_LIST, 1},
     [P_CPL] = {"CHORD NO.", 0, 1, 8, 1, F_INT, 1}, [P_CRT] = {"ROOT", NOTE, 0, 11, 9, F_LIST, 1}, [P_CKD] = {"KIND", KIND_NAME, 0, K_N - 1, 0, F_LIST, 1}, [P_CLN] = {"LASTS", 0, 1, 8, 1, F_INT, 1},
     [P_TRACK] = {"TRACK", TRACK_NAME, 0, TRACK_N - 1, 0, F_LIST, 1},
-    [P_PUNCH] = {"PUNCH", 0, 0, 100, 50, F_PCT, 5}, [P_CCHD] = {"ONE KEY", CCHD_NAME, 0, 5, 1, F_LIST, 1}, [P_CSPR] = {"SPREAD", CSPR_NAME, 0, 2, 1, F_LIST, 1}, [P_CHOLD] = {"KEYS UP", CHOLD_NAME, 0, 1, 1, F_LIST, 1},
+    [P_PUNCH] = {"PUNCH", 0, 0, 100, 50, F_PCT, 5}, [P_HAND] = {"HAND LEVEL", 0, 0, 100, 50, F_PCT, 2}, [P_CCHD] = {"ONE KEY", CCHD_NAME, 0, 5, 1, F_LIST, 1}, [P_CSPR] = {"SPREAD", CSPR_NAME, 0, 2, 1, F_LIST, 1}, [P_CHOLD] = {"KEYS UP", CHOLD_NAME, 0, 1, 1, F_LIST, 1},
 };
 static const int16_t MOD_DEF[SRC_N][2] = {{D_NONE, 0}, {D_BRIGHT, 40}, {D_NONE, 0}, {D_NONE, 0}, {D_NONE, 0}, {D_NONE, 0}, {D_VOL, 100}, {D_NONE, 0}, {D_NONE, 0}};
 

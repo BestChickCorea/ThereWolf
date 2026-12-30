@@ -1,12 +1,15 @@
 An air theremin for the M-VAVE FM-1. Still very new.
 
-### New in 0.11.1: evener sounds, and STOP leaves your hand playing
+### New in 0.11.2: a mix that holds together, and STOP leaves your hand playing
 
 - **PLAY stops only the music.** With the drums, a track or a genre on, a tap stops it and another starts it, and your hand plays on. Hold PLAY for silence; a tap brings everything back. With no music on, PLAY switches the sound off and on, as before.
-- **The sounds are evened out.** Each is brought to about the same loudness, and the music to a little under your hand. Your own fades stay fades.
-- **A better compressor and limiter.** It holds loud sounds back sooner and more gently, and a drum hit no longer pulls the rest down as much. PUNCH (FX, twice) sets how much of all this there is; OFF is as you play it.
-- Less work for the chip: SWARM most of all. The hardest combination took 81% of it, where 0.11.0 took 89%.
-- Tested on a real FM-1: all 1,228 checks passed.
+- **The kick makes the room.** The music, the echo and the space dip under it and swell back within the beat, deeper than before; your hand dips a little. DUCK (SEQ, DRUMS) sets how far.
+- **HAND LEVEL** (FX, twice, knob 4) is how loud you are beside the music. Playing never turns the music or the drums down.
+- **The sounds are evened out.** Each is brought to about the same loudness. Your own fades stay fades.
+- **PUNCH is the glue:** it holds everything together, slowly enough to let the drum hits through. OFF leaves only the balance.
+- Less work for the chip, SWARM most of all.
+- Tested on a real FM-1: its 1,235 checks passed. The hardest combination takes 88% of the chip.
+- 0.11.1 was never released: its changes are in this one.
 
 ### New in 0.11.0: a clearer layout
 
@@ -166,10 +169,10 @@ WAND and HAND need https://bestchickcorea.github.io/ThereWolf/phone/ open in Chr
 
 ### Tested on an FM-1
 
-With 0.11.1, build 37, on one FM-1 on a USB cable, without a phone:
+With 0.11.2, build 38, on one FM-1 on a USB cable, with a phone linked:
 
-- 1,228 checks run over USB, all passed: every button and knob on every page in WAND, HAND and MINI, a made-up phone and hand sent to every job in the mod matrix, CHOIR in every voice, two sounds at once, PAINT, a live face, the page of controls, fingers and pinches, the drums, SHAKE, STRUM, songs, the eight tracks, three songs of every genre, and MIDI OUT: 66 notes reached the computer.
-- The engine takes 12 to 55 % of the chip with the built-in sounds and tracks as they start, up to 73 % with every layer of a track in, and at most 77 % (ORGAN) with four keys, a full arpeggio, the drums at their busiest and every effect. The hardest is a face choir with SWARM along as a second sound, 81 %; sixteen strings of SWARM with everything on take 68 %: if it crackles, turn the second sound off first.
+- 1,235 checks run over USB, passed (17 of them in a second run, after the check itself was corrected: it had not expected a genre to be on at its start): every button and knob on every page in WAND, HAND and MINI, a made-up phone and hand sent to every job in the mod matrix, CHOIR in every voice, two sounds at once, PAINT, a live face, the page of controls, fingers and pinches, the drums, SHAKE, STRUM, songs, the eight tracks, three songs of every genre, and MIDI OUT: 53 notes reached the computer.
+- The engine takes 13 to 57 % of the chip with the built-in sounds and tracks as they start, up to 77 % with every layer of a track in, and at most 79 % (ORGAN) with four keys, a full arpeggio, the drums at their busiest and every effect. The hardest is a face choir with SWARM along as a second sound, 88 %; sixteen strings of SWARM with everything on take 69 %: if it crackles, turn the second sound off first.
 
 By hand, with 0.9.0 and an Android phone:
 
@@ -178,7 +181,7 @@ By hand, with 0.9.0 and an Android phone:
 - The page of controls, in Chrome on a Mac over USB: it connects, a change is on the FM-1 at once, and Undo takes it back.
 - SLIDE played by hand, with SEL and FX used from it. It was built from readings of that FM-1: what each row of keys feels of a finger, in `docs/MEASUREMENTS.md`, which is new and open to yours.
 
-This release is build 37 (GLO shows it). In the simulator, all its tests pass, among them 1,222 checks over a simulated USB cable. For 0.9.0, 8,559 comparisons of the sound found no lit control that does nothing, and no dim one that does something.
+This release is build 38 (GLO shows it). In the simulator, all its tests pass, among them 1,228 checks over a simulated USB cable. For 0.9.0, 8,559 comparisons of the sound found no lit control that does nothing, and no dim one that does something.
 
 Checked over USB, but with no report yet of playing them by hand with a phone: STRUM, songs, tracks and genres. Not tried yet: MIDI OUT with a synth made for MPE, and, on an FM-1, MINI's hover on battery since 0.2.2.
 
@@ -193,7 +196,7 @@ Checked over USB, but with no report yet of playing them by hand with a phone: S
 
 ### Files
 
-- `therewolf-0.11.1.fwsc`: the firmware, for the installer page or M-Flasher.
+- `therewolf-0.11.2.fwsc`: the firmware, for the installer page or M-Flasher.
 - `ThereWolf.Installer.html`: the installer page with the firmware inside. It opens from disk in Chrome or Edge.
 - `licences.zip`, `compiler.txt`, `firmware.json`, `SHA256SUMS`: the licences, what built it, what firmware hubs read, and each file's hash.
 

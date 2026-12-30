@@ -54,7 +54,7 @@ export async function checkEverything(link, say = () => {}) {
     await t.set(P.APAT, 0);
     await part('Buttons and pages', async () => {
       await t.set(P.HOLD, 1); await t.set(P.APAT, 0); await t.set(P.DRON, 0);
-      if (NEW) { for (const [i, v] of [[P.BY, 0], [P.SONG, 0], [P.TRACK, 0]]) await t.set(i, v); }
+      if (NEW) { for (const [i, v] of [[P.BY, 0], [P.SONG, 0], [P.TRACK, 0]]) await t.set(i, v); await link.wait(200); await t.set(P.APAT, 0); await t.set(P.DRON, 0); await t.set(P.OCT, 2); }      /* (a track or a genre left gives back the drums and the arpeggio there were before it) */
       const v0 = await t.dump(), mm = (await t.state()).mode;
       for (const [name, all] of Object.entries(OF)) { const ps = all.filter(x => x < PAGES_ && (!NEW || there(x, mm, v0))), b = B[name]; await t.tap(b); for (let k = 0; k < 7 && (await t.state()).page !== ps[0]; k++) await t.tap(b); for (let k = 0; k < ps.length + 1; k++) { const s = await t.state(), w = ps[k % ps.length]; ok(s.page === w, `${name} press ${k + 1}: page ${NAME(s.page)}, not ${NAME(w)}`); await t.tap(b); } }
       { const p0 = (await t.dump())[P.PRINT], g = (await t.state()).page; await t.press(B.GLO); await link.wait(700); await t.press(); ok((await t.dump())[P.PRINT] === p0 && (await t.state()).page === g, 'holding GLO for a look in large print changes the page or the setting'); }
@@ -78,7 +78,7 @@ export async function checkEverything(link, say = () => {}) {
         for (let k = 0; k < 8 && (await t.state()).page !== pg; k++) await t.tap(btn);
         const s = await t.boxes(); if (!ok(s.page === pg, `${NAME(pg)} can't be reached`)) continue;
         for (let k = 0; k < 4; k++) {
-          const b = s.boxes[k]; if (b.p === 127) continue;
+          const b = s.boxes[k]; if (b.p === 127 && !b.name.startsWith("HAND")) continue;
           const q = await t.param(b.p), a = await t.dump(); await t.turn(E.K1 + k, a[b.p] >= q.hi ? -1 : 1);
           const z = await t.dump(), ch = z.flatMap((v, i) => (v !== a[i] ? [i] : [])).filter(i => i !== b.p && !(b.p === P.KEPT && i === P.WILD) && !(b.p === P.PLACE && i === P.VOWEL) /* (with PAINTED on, MORPH goes to the tone you choose) */ && !(b.p === P.BY && (i === P.M0 || i === P.M0 + 1)) && !(b.p >= P.M0 && b.p < P.M0 + 18 && i === b.p + 1) && !([P.SONG, P.CPL, P.TRACK].includes(b.p) && i >= P.CRT && i <= P.CLN) /* (they show the chord chosen) */ && !([P.CRT, P.CKD, P.CLN].includes(b.p) && i === P.SONG) /* (a ready song becomes yours) */ && !(b.p === P.KEY && i === P.CRT));
           ok(z[b.p] !== a[b.p], `${MODE[m]} ${NAME(pg)}: KNOB ${k + 1} doesn't turn ${b.name}`); ok(!ch.length, `${MODE[m]} ${NAME(pg)}: KNOB ${k + 1} (${b.name}) also changes ${ch.join(', ')}`);
@@ -256,7 +256,7 @@ export async function checkEverything(link, say = () => {}) {
   } finally {
     /* (up to 0.9.0's 26, a drawn tone came back but was not heard again: another shape first, and it is made afresh) */
     try { if (st0 && st0.build < 27) { for (let k = 0; k < 4; k++) await t.set(P.SH0 + k, 1); await t.hold({}, 600); } } catch (_) { /* the end says it */ }
-    try { await t.keys(); await t.press(); await t.ask(0x10, 0); await link.wait(300); const z = await t.dump(), s = await t.state(); ok(!s.test && before && z.every((v, i) => v === before[i]) && s.mode === st0.mode && s.page === st0.page && s.playing === st0.playing, 'the settings did not come back as they were'); if (st0.phone) info.push(`Phone link after: every ${s.link} ms.`); } catch (e) { bad.push('ending the test: ' + e.message + ' (the FM-1 puts its settings back by itself after 5 s)'); }
+    try { await t.keys(); await t.press(); await t.ask(0x10, 0); await link.wait(300); const z = await t.dump(), s = await t.state(); ok(!s.test && before && z.every((v, i) => v === before[i] || (before[P.TRACK] > 0 && i >= P.CRT && i <= P.CLN) /* (the chord shown moves on with the music) */) && s.mode === st0.mode && s.page === st0.page && s.playing === st0.playing, 'the settings did not come back as they were'); if (st0.phone) info.push(`Phone link after: every ${s.link} ms.`); } catch (e) { bad.push('ending the test: ' + e.message + ' (the FM-1 puts its settings back by itself after 5 s)'); }
     t.done();
   }
   return `${bad.length ? `${bad.length} of ${n} checks WRONG` : `All ${n} checks passed`}.\n${info.join('\n')}${bad.length ? `\n\nWrong:\n- ${bad.join('\n- ')}` : ''}`;

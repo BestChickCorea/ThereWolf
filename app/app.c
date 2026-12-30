@@ -957,10 +957,10 @@ static void notes(float dt)
         for (s = 0; s < 16u; s++)
             c->shake.kept[s] = set.kept[s];
         c->drum.on = playing && band && P(P_DRON), c->drum.kit = P(P_KIT), c->drum.mask = P(P_FING) == 2 && set.mode == M_HAND ? (1u << hs.n) - 1u : 15u;
-        c->drum.level = PF(P_DLEV) * PF(P_DLEV) * 1.3f, c->drum.duck = PF(P_DUCK), c->drum.send = PF(P_DSEND);
+        c->drum.level = PF(P_DLEV) * PF(P_DLEV) * 1.45f, c->drum.duck = PF(P_DUCK), c->drum.send = PF(P_DSEND);
         c->drum.swing = PF(P_ASWG) * 0.34f, c->drum.key = (float)(57 + (r + 120 - 57) % 12), c->drum.step_s = 15.0f / (float)P(P_ATMP);
     }
-    c->choir = choir(), c->punch = PF(P_PUNCH);
+    c->choir = choir(), c->punch = PF(P_PUNCH), c->hand = 2.0f * PF(P_HAND);
     track_run(dt);
     song_run(dt, c->level > 0.01f || tr.now);
     if (P(P_SCALE) == SCALE_N - 1 && song_on())
@@ -1197,12 +1197,12 @@ void app_init(void)
 {
     uint32_t p;
     int32_t lo, hi;
-    _Static_assert(P_N <= 127, "set.p has 128 places, and USB counts them in 7 bits");
+    _Static_assert(P_N <= 128, "set.p has 128 places, and USB counts them in 7 bits: this was the last");
     air_init();
     const int got = plat_store_load(OBJ_SET, &set, sizeof set);
     if (got != (int)sizeof set || set.magic != SET_MAGIC || set.ver != SET_VER || set.n > P_N || set.mode >= M_N || set.sound >= NSOUND || set.build != TW_BUILD) {
         /* none, or another build's: every build starts afresh. What makes it easier to read or to play stays, for whoever needs it */
-        const int old = got >= 24 + 2 * (P_COLOR + 1) && set.magic == SET_MAGIC && set.n > P_COLOR && set.n <= 127u;
+        const int old = got >= 24 + 2 * (P_COLOR + 1) && set.magic == SET_MAGIC && set.n > P_COLOR && set.n <= 128u;
         const uint16_t set_was = got > 0 ? set.ver : 0u;    /* (drawings are kept too, from build to build: SHAPE, YOURS) */
         static const uint8_t STAY[6] = {P_PRINT, P_COLOR, P_STEADY, P_MOTION, P_HOLD, P_SHWHAT};
         const uint32_t had = old ? set.n : 0u;
@@ -1246,7 +1246,7 @@ static const page_t PAGE[PG_N] = {
     {"GLIDE", B_ENV, {P_GLUP, P_GLDN, NONE, NONE}}, {"REACH", B_HOME, {P_CURVE, P_DIR, P_RESP, P_STEADY}},
     {"FADE", B_ENV, {P_VOLW, P_RISE, P_FALL, P_KEYS}}, {"FINGERS", B_HOME, {P_FING, P_PINCH, NONE, NONE}},
     {"VIBRATO", B_LFO, {P_VMODE, P_VDEPTH, P_VRATE, P_VWAIT}}, {"MOD MATRIX", B_LFO, {NONE, NONE, NONE, NONE}}, {"WOBBLE", B_LFO, {P_WTO, P_WDEP, P_WTIME, P_SH0 + 4}},
-    {"ECHO + SPACE", B_FX, {P_ECHO, P_ETIME, P_SPACE, P_SHIM}}, {"DRIVE + PUNCH", B_FX, {P_DRIVE, P_PUNCH, P_DSEND, NONE}},
+    {"ECHO + SPACE", B_FX, {P_ECHO, P_ETIME, P_SPACE, P_SHIM}}, {"DRIVE + PUNCH", B_FX, {P_DRIVE, P_PUNCH, P_DSEND, P_HAND}},
     {"ARPEGGIO", B_ARP, {P_APAT, P_ASPD, P_ACHD, P_AOCT}}, {"ARP FEEL", B_ARP, {P_ALEN, P_ARHY, P_ARING, P_AACC}}, {"ARP MIX", B_ARP, {P_ALEV, P_ALEAD, P_AAIR, NONE}}, {"TURING", B_ARP, {P_TCHG, P_TLOOP, NONE, NONE}},
     {"DRUMS", B_SEQ, {P_BUSY, P_DLEV, P_DUCK, P_KIT}}, {"DRUM PATTERN", B_SEQ, {NONE, P_D0, P_D0 + 1, P_D0 + 2}}, {"SHAKE", B_SEQ, {P_WILD, P_THROW, P_SHWHAT, P_KEPT}}, {"TRACK + TIME", B_SEQ, {P_TRACK, NONE, P_ATMP, P_ASWG}},
     {"PHONE + SCREEN", B_GLO, {P_PRINT, P_COLOR, P_MOTION, P_HOLD}}, {"MIDI OUT", B_GLO, {P_MOUT, P_MCH, P_MOWN, P_MSOLO}},
@@ -1584,6 +1584,7 @@ static const char *idle(uint32_t p)
     if (p == P_ATMP && song_on() && P(P_SNXT) > 1 && P(P_SNXT) < 6) return 0;
     if (p > P_APAT && p <= P_ARHY && !P(P_APAT)) return "THE ARP IS OFF";
     if (p >= P_BUSY && p < P_TCHG && !P(P_DRON)) return "DRUMS ARE OFF: PRESS SEQ";
+    if (p == P_HAND && P(P_TRACK) && by_keys() && !choir() && !strings() && !P(P_APAT)) return "THE KEYS STEER THE TRACK";
     if (p >= P_BUSY && p < P_TCHG && p != P_DLEV && !P(P_DLEV)) return "DRUM LEVEL IS OFF";
     if ((p == P_MCH || p == P_MOWN || p == P_MSOLO) && !P(P_MOUT)) return "MIDI OUT IS OFF";
     if (p == P_MCH && P(P_MOUT) == 2) return "MPE USES 1 TO 8";
