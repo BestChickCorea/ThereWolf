@@ -52,7 +52,7 @@ static const char *const SAY_[P_N] = {
     [P_TRACK] = "EIGHT TRACKS, THEN TWELVE GENRES. EACH SHAKE WRITES A GENRE'S NEXT SONG.",
     [P_STRUM] = "HOW MANY STRINGS YOUR THUMB HAS. MORE GO HIGHER.", [P_SONG] = "READY ONES FOLLOW YOUR KEY. CHANGE A CHORD, AND THE SONG BECOMES YOURS.", [P_SNXT] = "WHAT BRINGS THE NEXT CHORD. A KEY OR THE PHONE CAN ALWAYS CHOOSE ONE.", [P_SORD] = "THE WAY THROUGH THE CHORDS. WANDERING MOSTLY GOES ON, SOMETIMES BACK.",
     [P_CPL] = "WHICH OF THE EIGHT CHORDS YOU ARE CHANGING.", [P_CRT] = "THE NOTE THE CHORD STANDS ON. IT MOVES ALONG WITH KEY.", [P_CKD] = "FROM SCALE FITS THE SCALE YOU CHOSE. LEFT OUT SKIPS IT.", [P_CLN] = "HOW MANY TURNS IT LASTS: STRUMS, OR BARS.",
-    [P_PUNCH] = "50% KEEPS LOUD SOUNDS EVEN. MORE LIFTS QUIET ONES. OFF IS AS PLAYED.", [P_CCHD] = "WHAT ONE KEY SINGS, FROM YOUR SCALE. TWO KEYS OR MORE SING THEMSELVES.",
+    [P_PUNCH] = "50% EVENS THE SOUNDS OUT. MORE BRINGS UP THE QUIET. OFF IS AS PLAYED.", [P_CCHD] = "WHAT ONE KEY SINGS, FROM YOUR SCALE. TWO KEYS OR MORE SING THEMSELVES.",
     [P_CSPR] = "THE CHORD'S NOTES CLOSE TOGETHER, OR FAR APART.", [P_CHOLD] = "IT STAYS: LET GO OF THE KEYS, AND THE CHORD IS KEPT FOR YOUR HAND."};
 static const char *const SRC_SAY[SRC_N] = {"", "TURN YOUR WRIST, LEFT OR RIGHT.", "BRING THE PHONE NEAR THE FM-1. IT'S A ROUGH GUESS.", "YOUR THUMB, LEFT TO RIGHT ON THE PAD.", "YOUR THUMB, DOWN TO UP ON THE PAD.",
     "SHAKE THE PHONE.", "OPEN YOUR HAND, OR CLOSE IT.", "SLIDE YOUR HAND, LEFT TO RIGHT.", "YOUR OTHER HAND, RESTING ON THE FM-1'S KEYS."};
@@ -709,10 +709,9 @@ static void picture(int32_t H)
         break;
     }
     case PG_OUT: {                       /* what goes in, left to right; what comes out */
-        const float k_ = PF(P_PUNCH), by_ = 0.9f * fm_clampf(k_ * 1.111f, 0.0f, 1.0f), th = -1.83f - (k_ > 0.5f ? (k_ - 0.5f) * 4.0f : 0.0f);
         cv_line(8, H - 4, 132, 4, C_DIM);
         for (i = 0; i <= 31; i++) {      /* 36 dB up to full */
-            const float in = -6.0f + (float)i * 6.0f / 31.0f, out = fm_clampf(in + by_ * ((-1.83f - th) - (in > th ? in - th : 0.0f)), -6.0f, 0.0f);
+            const float in = -6.0f + (float)i * 6.0f / 31.0f, out = fm_clampf(in + air_hold(in, PF(P_PUNCH)), -6.0f, 0.0f);
             x = 8 + i * 4, y = H - 4 - (int32_t)((out + 6.0f) / 6.0f * (float)(H - 8));
             if (i)
                 curve(px, py, x, y);
@@ -884,7 +883,7 @@ static void draw_page(uint32_t part)     /* one strip a frame */
             num((int32_t)(pl.raw + (pl.raw < 0.0f ? -0.5f : 0.5f)), t), cat(t, set.mode ? " CM" : " DEG");
         cv_text(choir() ? 96 : 72, 18, &FONT_T, t, C_GRAY);
         t[0] = 0;
-        cat(t, !playing ? "SOUND OFF: PRESS PLAY" : pl.field && set.mode != M_MINI ? "11 KEYS REST" : hs.held ? "HELD" : hs.frozen ? "FROZEN" : !mo_own() ? "OWN SOUND OFF" : P(P_APAT) ? "ARP ON" : set_dirty ? "NOT SAVED" : "");
+        cat(t, !playing ? "SOUND OFF: PRESS PLAY" : !band && music() ? "MUSIC STOPPED" : pl.field && set.mode != M_MINI ? "11 KEYS REST" : hs.held ? "HELD" : hs.frozen ? "FROZEN" : !mo_own() ? "OWN SOUND OFF" : P(P_APAT) ? "ARP ON" : set_dirty ? "NOT SAVED" : "");
         cv_text(choir() ? 136 : 120, 18, &FONT_T, t, !playing ? C_AMB : C_GRAY);
         t[0] = 0;
         cat(t, "CPU "), num((int32_t)plat_cpu_pct(), t), cat(t, "%");

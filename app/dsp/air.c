@@ -504,6 +504,31 @@ static void vox_run(vox_t *x, const tone_t *t, float inc, float lv, float *out, 
     } else {
         x->was.n = 0;
     }
+    if (t->voice == V_SWARM) {           /* six saws: four about the note, one an octave under, one over. (By far the most work: a loop of its own, nothing fetched twice) */
+        const float w = 0.0008f + 0.022f * t->a * t->a, d0 = 1.0f + -1.0f * w, d1 = 1.0f + -0.37f * w, d2 = 1.0f + 0.45f * w, d3 = 1.0f + 0.93f * w;
+        const float b = t->b, a1 = t->a1, a2 = t->a2, a3 = t->a3;
+        float q0 = x->q[0], q1 = x->q[1], q2 = x->q[2], q3 = x->q[3], q4 = x->q[4], q5 = x->q[5];
+        for (i = 0; i < n; i++) {
+            float s, g, v1, v2, v3;
+            ic += di;
+            l += dl;
+            p = wrap(p + ic);
+            g = ic * d0, q0 = wrap(q0 + g), s = saw(q0, g);
+            g = ic * d1, q1 = wrap(q1 + g), s += saw(q1, g);
+            g = ic * d2, q2 = wrap(q2 + g), s += saw(q2, g);
+            g = ic * d3, q3 = wrap(q3 + g), s += saw(q3, g);
+            g = ic * 0.5f, q4 = wrap(q4 + g), v1 = 0.50f * saw(q4, g);
+            g = ic * 2.004f, q5 = wrap(q5 + g), v1 += 0.26f * saw(q5, g);
+            s = 0.34f * s + b * v1;
+            v3 = s - z2, v1 = a1 * z1 + a2 * v3, v2 = z2 + a2 * z1 + a3 * v3;
+            z1 = 2.0f * v1 - z1;
+            z2 = 2.0f * v2 - z2;
+            out[i] += v2 * l;
+        }
+        x->q[0] = q0, x->q[1] = q1, x->q[2] = q2, x->q[3] = q3, x->q[4] = q4, x->q[5] = q5;
+        x->p = p, x->inc = inc, x->lv = to, x->lp1 = z1, x->lp2 = z2;
+        return;
+    }
     for (i = 0; i < n; i++) {
         float s;
         ic += di;
@@ -587,16 +612,6 @@ static void vox_run(vox_t *x, const tone_t *t, float inc, float lv, float *out, 
                 x->soft = 0, ring_step(me, t);
             break;
         }
-        case V_SWARM: {                  /* six saws: four about the note, one an octave under, one over */
-            static const float D[4] = {-1.0f, -0.37f, 0.45f, 0.93f};
-            for (s = 0.0f, k = 0; k < 4; k++) {
-                const float g = ic * (1.0f + D[k] * (0.0008f + 0.022f * t->a * t->a));
-                x->q[k] = wrap(x->q[k] + g), s += saw(x->q[k], g);
-            }
-            x->q[4] = wrap(x->q[4] + ic * 0.5f), x->q[5] = wrap(x->q[5] + ic * 2.004f);
-            s = 0.34f * s + t->b * (0.50f * saw(x->q[4], ic * 0.5f) + 0.26f * saw(x->q[5], ic * 2.004f));
-            break;
-        }
         case V_WIND: {
             const float u = (float)i * dn, g = x->a[0] + (t->fg[0] - x->a[0]) * u, r = x->a[1] + (t->fk[0] - x->a[1]) * u, h = 1.0f / (1.0f + g * (g + r));
             float v3, v1, v2, w;
@@ -636,7 +651,7 @@ static void vox_run(vox_t *x, const tone_t *t, float inc, float lv, float *out, 
                 y += v1 * r * t->fl[k] * 3.2f;
             }
             s = y;
-        } else if (t->voice == V_STRINGS || t->voice == V_REED || paint || t->voice == V_ANALOG || t->voice == V_SCAN || t->voice == V_SWARM) {
+        } else if (t->voice == V_STRINGS || t->voice == V_REED || paint || t->voice == V_ANALOG || t->voice == V_SCAN) {
             const float v3 = s - z2, v1 = t->a1 * z1 + t->a2 * v3, v2 = z2 + t->a2 * z1 + t->a3 * v3;
             z1 = 2.0f * v1 - z1;
             z2 = 2.0f * v2 - z2;
@@ -668,43 +683,81 @@ static const uint32_t DL[4] = {2129, 2647, 3203, 3881}, AP[2] = {347, 911};
 LOOP int16_t s16(float x) { x = fm_clampf(x, -1.0f, 1.0f) * 32000.0f; return (int16_t)(int32_t)x; }
 
 /* ----------------------------------------------------------------------------------------- the output --- */
-/* From Pleroma's engine (same author, MPL-2.0). The hold: over THR what is loud for longer is turned down, so a chord with its echo and
- * space sits beside a single note. The limiter: each 32 frames wait 0.7 ms while the next are looked at, so its gain is down before the
- * peak comes. Between two marks it goes in a line, and each mark is low enough for the frames on both its sides: nothing passes CEIL */
+/* Three things, one after another, and PUNCH is how much of them.
+ * The evener (from Ohmblobs', same author, MPL-2.0: two sides, each brought towards the other): what your hand plays is brought to one loudness,
+ * whichever sound it has, and a track's or a genre's music to a little under it. Loudness as an ear has it, about: less of the lowest, more of the
+ * highs. It is measured against how far your hand lets it out, so a hand that fades still fades, and while the hand is shut nothing is learnt.
+ * The hold (from Pleroma's): over THR what is loud for longer is turned down, gently at first, and some of that is given back to all.
+ * The limiter (Pleroma's too): each 32 frames wait 0.7 ms while the next are looked at, so its gain is down before the peak comes. Between two
+ * marks it goes in a line, and each mark is low enough for the frames on both its sides: nothing passes CEIL. The sharpest peaks are rounded
+ * before it, so that a drum doesn't pull all the rest down with it */
 #define STEP 32u                         /* (a render's length is a multiple of it) */
-#define THR (-1.83f)                     /* log2: -11 dB */
+#define THR (-2.8f)                      /* log2: -17 dB */
 #define CEIL 0.89f
-static float wl[STEP], wr[STEP], c_env, c_gain = 1.0f, lim = 1.0f, l_need = 1.0f, l_low = 1.0f;
+#define LD_N 256u
+#ifndef HAND_MS
+#define HAND_MS 0.12f                    /* how loud your hand is brought to, fully open; and the music (a mean square) */
+#define BED_MS 0.068f
+#define OUT_MS 0.075f
+#define MIX_MS 0.095f
+#endif
+typedef struct { float lo, hi, ms, g; } ear_t;
+static ear_t ea_hand = {.g = 1.0f}, ea_bed = {.g = 1.0f}, ea_out = {.g = 1.0f}, ea_all;
+static float fresh, heard;               /* seconds left of learning a new sound; how loud the last block was, before the hold */
+static float ld[LD_N], wl[STEP], wr[STEP], c_env, c_gain = 1.0f, lim = 1.0f, l_need = 1.0f, l_low = 1.0f;
 float air_held_back(void) { const float x = l_low; l_low = 1.0f; return x; }
 float air_hold_now(void) { return c_gain; }
-static void level(float *l, float *r, float punch)
+#define EAR 4u                           /* one sample in four says how loud it is, as well as all of them would */
+LOOP float ear(ear_t *e, float x)        /* a sample as an ear weighs it, squared */
 {
-    const float by = 0.9f * fm_clampf(punch * 1.111f, 0.0f, 1.0f), thr = THR - (punch > 0.5f ? (punch - 0.5f) * 4.0f : 0.0f);
-    float ms = 0.0f, top = 0.0f, to, d, need;
+    e->lo += 0.039f * (x - e->lo), x -= e->lo;
+    e->hi += 0.575f * (x - e->hi), x += 0.58f * (x - e->hi);
+    return x * x;
+}
+LOOP float rounded(float x)              /* as it is up to 0.7, then ever less */
+{
+    const float a = fm_fabsf(x) - 0.7f;
+    return a <= 0.0f ? x : x > 0.0f ? 0.7f + a / (1.0f + 1.4f * a) : -0.7f - a / (1.0f + 1.4f * a);
+}
+float air_hold(float in, float punch)    /* what the hold adds to a sound this loud (log2). PUNCH half way: 1.7 to 1. All of it: 5 to 1 */
+{
+    float x = in - THR;
+    x = x <= -0.5f ? 0.0f : x < 0.5f ? 0.5f * (x + 0.5f) * (x + 0.5f) : x;     /* (a soft corner, 3 dB each side) */
+    return punch * (0.30f + 0.90f * punch - 0.8f * x);       /* (what it takes from the loudest, it gives to all) */
+}
+static float level(float *l, float *r, float punch)      /* how loud it came in */
+{
+    float ms = 0.0f, top = 0.0f, to, d, need, in, g;
     uint32_t i;
-    for (i = 0; i < STEP; i++)
-        ms += l[i] * l[i] + r[i] * r[i];
-    ms *= 0.5f / (float)STEP;
-    c_env += (ms > c_env ? 0.06f : 0.004f) * (ms - c_env);           /* 12 ms up, 180 ms down */
-    to = 0.5f * fm_log2f(c_env + 1e-9f) - thr;       /* over thr it is turned down; what that takes at THR is given back to all */
-    to = fm_exp2f(by * ((THR - thr) - (to > 0.0f ? to : 0.0f)));
+    for (i = 0; i < STEP; i += EAR)
+        ms += ear(&ea_all, 0.5f * (l[i] + r[i]));
+    in = ms *= (float)EAR / (float)STEP;
+    ms *= ea_out.g * ea_out.g;
+    c_env += (ms > c_env ? 0.12f : 0.004f) * (ms - c_env);           /* 6 ms up, 180 ms down */
+    to = fm_exp2f(air_hold(0.5f * fm_log2f(c_env + 1e-9f), punch)) * ea_out.g;
     d = (to - c_gain) * (1.0f / (float)STEP);
-    for (i = 0; i < STEP; i++) {
-        c_gain += d;
-        l[i] *= c_gain, r[i] *= c_gain;
-        top = fm_maxf(top, fm_maxf(fm_fabsf(l[i]), fm_fabsf(r[i])));
+    for (g = c_gain, i = 0; i < STEP; i++) {
+        const float x = l[i] * (g += d), y = r[i] * g;
+        l[i] = x, r[i] = y;
+        top = fm_maxf(top, fm_maxf(fm_fabsf(x), fm_fabsf(y)));
     }
     c_gain = to;
+    if (top > 0.7f && punch > 0.0f) {    /* (seldom) */
+        for (i = 0; i < STEP; i++)
+            l[i] = rounded(l[i]), r[i] = rounded(r[i]);
+        top = rounded(top);
+    }
     need = top > CEIL ? CEIL / top : 1.0f;           /* what these frames need; l_need: what the waiting ones do */
     to = fm_minf(fm_minf(l_need, need), lim + (1.0f - lim) * 0.012f);
     d = (to - lim) * (1.0f / (float)STEP);
-    for (i = 0; i < STEP; i++) {
+    for (g = lim, i = 0; i < STEP; i++) {
         const float x = l[i], y = r[i];
-        lim += d;
-        l[i] = wl[i] * lim, r[i] = wr[i] * lim;
+        g += d;
+        l[i] = wl[i] * g, r[i] = wr[i] * g;
         wl[i] = x, wr[i] = y;
     }
     lim = to, l_need = need, l_low = fm_minf(l_low, lim);
+    return in;
 }
 
 /* ------------------------------------------------------------------------------------- the arpeggio --- */
@@ -1066,6 +1119,52 @@ void air_hush(void)
         wl[i] = wr[i] = 0.0f;
     fz = fz_in = 0.0f, fz_t = 0;
     c_env = 0.0f, c_gain = lim = l_need = 1.0f;
+    ea_hand = ea_bed = ea_out = ea_all = (ear_t){.g = 1.0f}, heard = 0.0f;
+}
+
+/* ms: how loud it is now, for a hand fully open; e->ms follows it, quickly up and slowly down, so a string that rings away isn't chased */
+static float even_to(ear_t *e, float ms, float want, float by, float lo, float hi, float up_s, float down_s, float dt)
+{
+    e->ms += (ms - e->ms) * (dt / ((ms > e->ms ? up_s : down_s) + dt));
+    return fm_exp2f(by * fm_clampf(0.5f * fm_log2f(want / (e->ms + 1e-7f)), lo, hi));
+}
+static void even(float *l, uint32_t n, const air_ctl_t *c, float open, int split, float dt)
+{
+    static uint8_t voice = 255;
+    const float by = fm_clampf(c->punch * 2.0f, 0.0f, 1.0f);
+    const int struck = V_STRUCK(c->voice) || c->strum;       /* (a string: known by its blow, not by how it rings away) */
+    float a = 0.0f, b = 0.0f, to, d, e;
+    uint32_t i;
+    if (voice != c->voice)
+        voice = (uint8_t)c->voice, fresh = 0.5f;    /* another sound: it is learnt anew, and quickly */
+    if (split) {
+        for (i = 0; i < n; i += EAR)
+            a += ear(&ea_hand, ld[i]), b += ear(&ea_bed, l[i] + dbuf[i]);
+    } else {
+        for (i = 0; i < n; i += EAR)
+            a += ear(&ea_hand, l[i]);
+    }
+    a *= (float)EAR / (float)n, b *= (float)EAR / (float)n;
+    to = ea_hand.g;
+    if (by <= 0.0f)
+        to = 1.0f;
+    else if (open > 0.12f && a > 1e-7f)
+        to = even_to(&ea_hand, a / (open * open), HAND_MS, by, -1.7f, struck ? 1.0f : 2.0f, struck ? 0.01f : fresh > 0.0f ? 0.03f : 0.2f, struck ? 4.0f : fresh > 0.0f ? 0.06f : 0.7f, dt), fresh -= dt;
+    d = (step(ea_hand.g, to, to < ea_hand.g ? 0.015f : fresh > 0.0f ? 0.04f : 0.2f, dt) - ea_hand.g) / (float)n;     /* (down at once, up in its own time) */
+    if (!split) {
+        for (e = ea_hand.g, i = 0; i < n; i++)
+            e += d, l[i] *= e;
+        ea_hand.g = e;
+        ea_bed.g = step(ea_bed.g, 1.0f, 0.2f, dt), ea_bed.ms = 0.0f;
+        return;
+    }
+    to = by <= 0.0f ? 1.0f : b > 1e-7f && c->pluck > 0.12f ? even_to(&ea_bed, b / (c->pluck * c->pluck), BED_MS, by * 0.75f, -1.2f, 1.5f, 0.3f, 3.0f, dt) : ea_bed.g;
+    e = (step(ea_bed.g, to, 0.4f, dt) - ea_bed.g) / (float)n;
+    for (a = ea_hand.g, b = ea_bed.g, i = 0; i < n; i++) {
+        a += d, b += e;
+        l[i] = l[i] * b + ld[i] * a, dbuf[i] *= b;
+    }
+    ea_hand.g = a, ea_bed.g = b;
 }
 
 void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
@@ -1076,7 +1175,7 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
     const int32_t with = c->two.voice && c->two.to == TWO_HAND && c->two.voice - 1 != c->voice, own = c->two.voice && c->two.to == TWO_KEYS && !c->choir;
     const int32_t kv = own ? c->two.voice - 1 : c->voice;
     float hz, v, h1, h2;
-    int struck = 0;
+    int struck = 0, split;
     tone_t t;
     uint32_t i, k;
     for (i = 0; i < n; i++)
@@ -1118,7 +1217,16 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
         tone_set(&t, c, hz, 4u, last2, c->two.bright);
         vox_run(&lx[0], &t, hz / AIR_SR, with ? h2 : 0.0f, l, n);
     }
+    split = c->bed.on && !c->choir && n <= LD_N;
+    if (split && !c->strum) {
+        for (i = 0; i < n; i++)
+            ld[i] = l[i], l[i] = 0.0f;
+    }
     arp_run(l, n, c, v, c->bed.on ? c->bed.arp : lev);
+    if (split && c->strum) {             /* (your strings are your hand) */
+        for (i = 0; i < n; i++)
+            ld[i] = l[i], l[i] = 0.0f;
+    }
     parts_run(c, dt);
     for (k = 0; k < AIR_KEYS; k++) {
         const uint32_t h = c->held[k], on = h >> 8 & 1u;
@@ -1147,6 +1255,7 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
         }
     }
     drums(c, n);
+    even(l, n, c, c->strum ? c->pluck : V_STRUCK(c->voice) ? lev2 : lev, split, dt);
     if (ck.ext || ck.own)
         ck.pos += (uint32_t)((float)n * (float)BEAT20 / beat_now() + 0.5f);
     {   /* drive, echo, space */
@@ -1213,6 +1322,16 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
             r[i] = 0.82f * dip * (x + 0.8f * eR + w * (d[1] + d[3])) + dbuf[i];
         }
     }
+    {   /* what the echo, the space and the drive made of it: brought back, slowly. (Measured in the hold, which hears it anyway: from the last time) */
+        const float open = split || c->strum ? c->pluck : V_STRUCK(c->voice) ? lev2 : lev, by = fm_clampf(c->punch * 2.0f, 0.0f, 1.0f);
+        float to = ea_out.g;
+        if (by <= 0.0f)
+            to = 1.0f;
+        else if (open > 0.12f && heard > 1e-7f)
+            to = even_to(&ea_out, heard / (open * open), split ? MIX_MS : OUT_MS, by, -1.3f, 1.0f, fresh > 0.0f ? 0.1f : 0.8f, fresh > 0.0f ? 0.15f : V_STRUCK(c->voice) || c->strum ? 4.0f : 1.2f, dt);
+        ea_out.g = step(ea_out.g, to, fresh > 0.0f ? 0.08f : 0.4f, dt);
+    }
+    heard = 0.0f;
     for (i = 0; i + STEP <= n; i += STEP)
-        level(l + i, r + i, c->punch);
+        heard += level(l + i, r + i, c->punch) * ((float)STEP / (float)n);
 }

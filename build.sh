@@ -31,6 +31,7 @@ app/build/host/therewolf_host app/tests/shake.txt build > build/shake.log || { g
 app/build/host/therewolf_host app/tests/strum.txt build > build/strum.log || { grep -v "  ok" build/strum.log; exit 1; }
 app/build/host/therewolf_host app/tests/track.txt build > build/track.log || { grep -v "  ok" build/track.log; exit 1; }
 app/build/host/therewolf_host app/tests/genre.txt build > build/genre.log || { grep -v "  ok" build/genre.log; exit 1; }
+app/build/host/therewolf_host app/tests/play.txt build > build/play.log || { grep -v "  ok" build/play.log; exit 1; }
 app/build/host/therewolf_host app/tests/pages.txt build > build/pages.log || { grep -v "  ok" build/pages.log; exit 1; }
 python3 tests/midi_out.py app/build/host/therewolf_host 40 > build/midi_out.log || { cat build/midi_out.log; exit 1; }
 app/build/host/therewolf_host app/tests/midi_page.txt build > build/midi_page.log || { grep -v "  ok" build/midi_page.log; exit 1; }

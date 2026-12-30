@@ -90,6 +90,7 @@ def main():
     built = datetime.datetime.now(datetime.timezone.utc).strftime("%-d %b %Y, %H:%M UTC")
     box = (f'<div class="fwbox" role="note" aria-label="The firmware in this page"><p class="fwname">{NAME} {version}</p>'
            f'<p>An air theremin. Play it with an Android phone as a wand, a bare hand over the phone’s camera, or a hand close over the keys.</p>'
+           f'<p><b>New in 0.11.1:</b> the sounds are evened out, so none jumps out or gets lost, and STOP stops the music while your hand plays on.</p>'
            f'<p><b>New in 0.11:</b> twelve genres, from ambient to funk, that write their own songs while you play the lead; shake for another one. And a clearer page layout, where each button asks one thing.</p>'
            f'<p><b>Also in it:</b> tracks that write themselves, strumming and songs, a choir, arpeggios, drums, two sounds at once, sounds you draw or scan from a face, large print, and MIDI out over USB.</p>'
            f'<p><b>Before you update:</b> press SAVE on the FM-1. Your drawn waves, your own songs and what makes it easier to read and play are kept. The other settings start fresh.</p>'

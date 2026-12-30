@@ -5,7 +5,7 @@
 static struct {
     uint32_t btn, keys, until;           /* held by the computer; let go by themselves */
     int8_t enc[NE];
-    uint8_t on, pose, page, dirty, playing, src;
+    uint8_t on, pose, page, dirty, playing, band, src;
     uint8_t hand;
     __typeof__(set) keep;
     __typeof__(gn) gn;                   /* the genre's song, and what was yours before a genre or a track */
@@ -41,12 +41,12 @@ static void test_set(int on)
     if (on) {
         tst.keep = set, tst.hand = ph.hand;
         tst.gn = gn, tst.gen_had = gen_had, tst.have = have, memcpy(tst.gen_was, gen_was, sizeof gen_was), memcpy(tst.yours, yours, sizeof yours);
-        tst.page = ui.page, tst.dirty = set_dirty, tst.playing = playing, tst.src = ui.src;
+        tst.page = ui.page, tst.dirty = set_dirty, tst.playing = playing, tst.band = band, tst.src = ui.src;
     } else {
         set = tst.keep, ph.hand = tst.hand;
         gn = tst.gn, gen_had = tst.gen_had, have = tst.have, memcpy(gen_was, tst.gen_was, sizeof gen_was), memcpy(yours, tst.yours, sizeof yours);
         tr.now = 0;                      /* (a track begins again) */
-        ui.page = tst.page, set_dirty = tst.dirty, playing = tst.playing, ui.src = tst.src, ui.teach = 0;
+        ui.page = tst.page, set_dirty = tst.dirty, playing = tst.playing, band = tst.band, ui.src = tst.src, ui.teach = 0;
         pt.again |= 15u;                 /* the drawn tones are the owner's again: to be heard as such too */
         ph.n = 0, ph.away = 0, ph.thumb = 0;     /* the real phone's next word counts again */
     }

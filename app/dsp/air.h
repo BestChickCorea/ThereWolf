@@ -32,7 +32,7 @@ typedef struct {
     float bright, vowel, drive;          /* 0..1 */
     float size, whisper, blend;          /* (PAINTED: whisper is TOGETHER, how much of the other three waves sounds along; blend, in a choir, gives each note a wave of its own) the singer's: 0 small, 0.5 as sung, 1 a giant; from voice to breath; how differently the keys' four sing */
     float echo, echo_s, space, shimmer, keys;
-    float punch;                         /* the hold: 0 off, 0.5 loud sounds only, 1 quiet ones come up too */
+    float punch;                         /* how much it is evened out and held: 0 not at all, 0.5 evened and held gently, 1 held hard */
     int32_t freeze;                      /* the space holds what it has just heard, for as long as this is on */
     int32_t choir;                       /* the keys' voices are the choir: `level` is their breath, and they glide */
     int32_t voice;
@@ -74,6 +74,7 @@ void air_init(void);
 void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c);   /* n: a multiple of 32 */
 void air_pluck(float note, float amp, int tune);   /* a string, in the next block. The render's own: before air_render, two a block at most */
 float air_hold_now(void);                /* what the hold does now: a gain */
+float air_hold(float in, float punch);   /* the hold's curve, for the screen */
 float air_held_back(void);               /* the limiter's lowest gain since the last call: 1, it had nothing to do */
 void air_hush(void);
 enum { ARP_OFF, ARP_UP, ARP_DOWN, ARP_UPDOWN, ARP_PICK, ARP_RANDOM, ARP_ALL, ARP_TURING, ARP_N };

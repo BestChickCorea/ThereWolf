@@ -5,7 +5,7 @@
 
 An air theremin for the M-VAVE FM-1, played with an **Android phone**: hold it as a **WAND**, or lay it down and play over it with a bare **HAND**.
 Or with no phone at all: **MINI**, a hand close over the FM-1's own keys.
-It has been tried on one FM-1, by its maker. 0.11.0 passed all 1,227 of its automatic checks there, the new layout and every genre among them. The release notes say what has not been tried.
+It has been tried on one FM-1, by its maker. 0.11.1 passed all 1,228 of its automatic checks there, every sound, track and genre among them. The release notes say what has not been tried.
 
 <p><img src="docs/img/screen-wand.png" width="180" alt="The FM-1's screen in WAND: the note as it sounds, over a ribbon of notes">
 <img src="docs/img/screen-hand.png" width="180" alt="The FM-1's screen in HAND">
@@ -41,7 +41,7 @@ Claude's helper on a computer (`tools/therewolf-mcp`) reads it over USB as a SEN
 | | |
 | --- | --- |
 | SEL | WAND, HAND or MINI |
-| PLAY | sound on or off |
+| PLAY | stops and starts the drums, track or genre; your hand plays on. With none of them, sound on or off. Held: silence |
 | REC | teach the reach: go to your lowest note, REC, your highest, REC |
 | PRESETS | the built-in sounds. Your range, key, octave and reach stay |
 | ALGORITHM, SELECT | the voice, the key |

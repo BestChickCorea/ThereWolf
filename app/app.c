@@ -223,7 +223,8 @@ static struct {
 } pl;
 static uint32_t keys_held;
 static uint8_t k_slot[AIR_KEYS];         /* the key each key voice plays, + 1 */
-static uint8_t playing = 1;
+static uint8_t playing = 1;              /* anything at all is heard */
+static uint8_t band = 1;                 /* the drums, a track, a genre: PLAY stops and starts them, and your hand plays on */
 static air_ctl_t ctl[2];                 /* the render reads ctl[ctl_i]; the main loop writes the other, then turns it over */
 static volatile uint32_t ctl_i;
 
@@ -955,7 +956,7 @@ static void notes(float dt)
         c->shake.seed = (uint32_t)P(P_THROW), c->shake.wild = DEST(P_WILD, D_WILD), c->shake.what = P(P_SHWHAT);
         for (s = 0; s < 16u; s++)
             c->shake.kept[s] = set.kept[s];
-        c->drum.on = playing && P(P_DRON), c->drum.kit = P(P_KIT), c->drum.mask = P(P_FING) == 2 && set.mode == M_HAND ? (1u << hs.n) - 1u : 15u;
+        c->drum.on = playing && band && P(P_DRON), c->drum.kit = P(P_KIT), c->drum.mask = P(P_FING) == 2 && set.mode == M_HAND ? (1u << hs.n) - 1u : 15u;
         c->drum.level = PF(P_DLEV) * PF(P_DLEV) * 1.3f, c->drum.duck = PF(P_DUCK), c->drum.send = PF(P_DSEND);
         c->drum.swing = PF(P_ASWG) * 0.34f, c->drum.key = (float)(57 + (r + 120 - 57) % 12), c->drum.step_s = 15.0f / (float)P(P_ATMP);
     }
@@ -1728,6 +1729,7 @@ static void hold_do(uint32_t btn)        /* ARP, SEQ and GLO, held */
     }
     set_dirty = 1;
 }
+static int music(void) { return P(P_TRACK) || P(P_DRON); }
 static int32_t hold_ms(void) { return P(P_HOLD) == 0 ? 300 : P(P_HOLD) == 1 ? 500 : 1100; }      /* HOLDING: how long a button is down before it counts as held */
 static void save_it(void)
 {
@@ -1744,8 +1746,8 @@ static void input(void)
     uint32_t k, s;
     int32_t e;
     char t[24];
-    static uint32_t hold_t[3], save_t;   /* ARP, SEQ, GLO are down since */
-    static uint8_t held_[3];
+    static uint32_t hold_t[3], save_t, play_t;   /* ARP, SEQ, GLO are down since */
+    static uint8_t held_[3], band_was;
     ui.btn = btn;
     /* ARP, SEQ and GLO: a tap, as it is let go, turns the page and nothing else; held, it starts or stops what it is for (GLO: large print), and
      * the page stays. With another button pressed meanwhile it is neither */
@@ -1764,6 +1766,12 @@ static void input(void)
                 page_next(b);
             hold_t[k] = 0;
         }
+    }
+    if (!(btn >> B_PLAY & 1u)) {
+        play_t = 0;
+    } else if (play_t && (int32_t)(plat_ms() - play_t) >= hold_ms()) {
+        play_t = 0, playing = 0, band = band_was;    /* (the music is as it was when the sound comes back) */
+        app_say("SILENCE", "PRESS PLAY");
     }
     if (save_t && btn >> B_SAVE & 1u && (int32_t)(plat_ms() - save_t) >= hold_ms() + 200) {
         save_t = 0;
@@ -1795,9 +1803,14 @@ static void input(void)
                 turn(P_ATMP, (int32_t)((60000u + dt / 2u) / dt) - P(P_ATMP));
             else
                 app_say("TAP PLAY", "IN TIME");
-        } else if (k == B_PLAY) {
-            playing ^= 1u;
-            app_say("SOUND", playing ? "ON" : "OFF");
+        } else if (k == B_PLAY) {        /* a tap: the music, and with none of it, or in silence, the sound. Held: silence */
+            play_t = plat_ms() | 1u, band_was = band;
+            if (!playing)
+                playing = 1, app_say("SOUND", "ON");
+            else if (music())
+                band ^= 1u, app_say("MUSIC", band ? "ON" : "STOPPED");
+            else
+                playing = 0, play_t = 0, app_say("SOUND", "OFF");
         } else if (k == B_OCTDN || k == B_OCTUP) {
             turn(P_OCT, k == B_OCTUP ? 1 : -1);
         } else if (k == B_REC && (btn >> B_ARP & 1u || btn >> B_SEQ & 1u)) {     /* ARP or SEQ held, REC tapped: a throw, in any way of playing */
@@ -1898,7 +1911,7 @@ static void input(void)
     (void)t;
     s = 1u << PAGE[ui.page].btn;
     plat_glow(1);
-    plat_leds(btn | s | (playing && !((hs.held || hs.frozen) && !P(P_MOTION) && plat_ms() / 300u % 2u) ? 1u << B_PLAY : 0u) | (set.mode != M_WAND ? 1u << B_SEL : 0u) | (set_dirty ? 1u << B_SAVE : 0u) | (ui.teach ? 1u << B_REC : 0u) | (P(P_APAT) ? 1u << B_ARP : 0u) | (P(P_DRON) ? 1u << B_SEQ : 0u), choir() ? keys | chord_keys() : keys);
+    plat_leds(btn | s | (playing && (band || !music()) && !((hs.held || hs.frozen) && !P(P_MOTION) && plat_ms() / 300u % 2u) ? 1u << B_PLAY : 0u) | (set.mode != M_WAND ? 1u << B_SEL : 0u) | (set_dirty ? 1u << B_SAVE : 0u) | (ui.teach ? 1u << B_REC : 0u) | (P(P_APAT) ? 1u << B_ARP : 0u) | (P(P_DRON) ? 1u << B_SEQ : 0u), choir() ? keys | chord_keys() : keys);
 }
 static void play(void)                   /* the phone or the keys to the pitch: every 4 ms and more, between the frames too */
 {

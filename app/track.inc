@@ -80,7 +80,15 @@ static void track_run(float dt)          /* before the song: which part it is, a
     float e;
     uint32_t i;
     gen_watch();
-    if (!t || !playing) {
+    {   /* another track, or the drums switched on, begins at once, stopped or not; and with no music there is nothing to be stopped */
+        static int16_t t_, d_;
+        if (t != (uint32_t)t_ || P(P_DRON) > d_ || (!t && !P(P_DRON)))
+            band = 1;
+        if (!t && t_ && !P(P_SONG))
+            song_show();                 /* (the track's chord is no longer the one shown) */
+        t_ = (int16_t)t, d_ = P(P_DRON);
+    }
+    if (!t || !playing || !band) {
         tr.now = 0;
         for (i = 0; i < L_N; i++)
             tr.lv[i] = 0.0f;
