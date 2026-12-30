@@ -1,0 +1,52 @@
+# MIDI IN: controllers turn the controls, on the chosen channel only; a clock's Start and Stop are PLAY's
+wait 3500
+ble connect
+midi USB B0 4A 7F
+wait 60
+expect p1 100
+midi TRS B0 4A 00
+wait 60
+expect p1 0
+midi USB B1 4A 7F
+wait 60
+expect p1 0
+midi USB B0 07 7F
+midi USB B0 5B 40
+midi USB B0 5E 00
+wait 60
+expect p127 100
+expect p24 50
+expect p22 0
+midi USB B0 01 7F
+wait 60
+expect p14 2
+expect p15 200
+midi USB B0 14 00
+wait 60
+expect p0 0
+midi USB B0 14 7F
+wait 60
+expect p0 15
+midi USB B0 05 7F
+wait 60
+expect p9 1000
+expect p10 1000
+midi USB B0 57 00
+wait 60
+expect p53 40
+tap GLO
+wait 40
+tap GLO
+wait 300
+midi USB B0 4A 40
+wait 100
+shot midi-in.png
+midi USB B0 7B 00
+midi USB B0 03 10
+wait 100
+shot midi-unused.png
+wait 1700
+turn K1 3
+wait 200
+expect p97 3
+shot midi-clock.png

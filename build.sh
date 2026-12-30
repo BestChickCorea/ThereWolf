@@ -12,6 +12,7 @@ SDK=cpu/wl82/tools/uboot.boot
 [ -f "${AC79_SDK:-/none}/$SDK" ] || [ -f "base/.toolchain/ac79-sdk/$SDK" ] || base/tools/setup_toolchain.sh --only ac79-sdk
 rm -rf dist; mkdir -p dist build docs/img
 python3 base/tools/build.py app --host > build/host.log 2>&1 || { tail -20 build/host.log; exit 1; }
+cc -O2 -w -DAIR_POOL= -Iapp/dsp -Ibase/include tests/engine/clock_test.c app/dsp/air.c -lm -o build/clock_test && build/clock_test > build/clock.log || { cat build/clock.log; exit 1; }
 cc -O2 -w -DAIR_POOL= -Iapp/dsp -Ibase/include tests/engine/air_test.c app/dsp/air.c -lm -o build/air_test && build/air_test > build/engine.log || { cat build/engine.log; exit 1; }
 tail -1 build/engine.log
 app/build/host/therewolf_host app/tests/basic.txt build > build/test.log || { grep -v "  ok" build/test.log; exit 1; }
@@ -36,6 +37,8 @@ app/build/host/therewolf_host app/tests/pages.txt build > build/pages.log || { g
 python3 tests/midi_out.py app/build/host/therewolf_host 40 > build/midi_out.log || { cat build/midi_out.log; exit 1; }
 app/build/host/therewolf_host app/tests/midi_page.txt build > build/midi_page.log || { grep -v "  ok" build/midi_page.log; exit 1; }
 tail -1 build/midi_out.log
+python3 tests/midi_in.py app/build/host/therewolf_host
+app/build/host/therewolf_host app/tests/midi_in.txt build > build/midi_in.log || { grep -v "  ok" build/midi_in.log; exit 1; }
 for m in 0 1 2; do for b in 0 1 2; do echo $m $b; done; done | xargs -P 4 -L 1 sh -c 'TW_MODE=$0 TW_BY=$1 app/build/host/therewolf_host app/tests/audit.txt build > build/audit$0$1.log || true'       # (a way of playing, and of choosing notes, each)
 for m in 00 01 02 10 11 12 20 21 22; do grep -q "ok audit == 0" build/audit$m.log || { grep -v "  ok" build/audit$m.log; exit 1; }; done
 node tests/hand_roll.mjs

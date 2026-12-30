@@ -5,7 +5,7 @@
 
 An air theremin for the M-VAVE FM-1, played with an **Android phone**: hold it as a **WAND**, or lay it down and play over it with a bare **HAND**.
 Or with no phone at all: **MINI**, a hand close over the FM-1's own keys.
-It has been tried on one FM-1, by its maker. 0.11.2 passed its 1,235 automatic checks there, every sound, track and genre among them. The release notes say what has not been tried.
+It has been tried on one FM-1, by its maker. 0.12.0 passed its 1,342 automatic checks there, every sound, track and genre among them. The release notes say what has not been tried.
 
 <p><img src="docs/img/screen-wand.png" width="180" alt="The FM-1's screen in WAND: the note as it sounds, over a ribbon of notes">
 <img src="docs/img/screen-hand.png" width="180" alt="The FM-1's screen in HAND">
@@ -64,7 +64,7 @@ Buttons with pages; press again for the next. The four boxes on the screen are k
 **RESPONSE**: QUICK is the usual. FASTEST overshoots a little when a HAND stops suddenly. GLIDE (ENV) adds its own time on top.
 
 **Hold ARP** for an arpeggio on your hand's note, from the notes of your scale. With no scale the whole chord slides with your hand. Hold ARP again to stop it. Hold ARP and tap
-PLAY in time for the tempo. A MIDI clock, by USB or the TRS socket, sets it by itself.
+PLAY in time for the tempo. A MIDI clock, by USB or the TRS socket, sets it by itself, and its Start and Stop work the music.
 
 **TRACKS**: turn PRESETS past HARP RUN for eight pieces that write themselves, each with its sound, chords, bass, drums, a tune, and jobs for your movements. You play over them.
 Roll, or the fingers you hold up, let the layers in; a pinch freezes; a shake writes it anew. TRACK (SEQ) puts any of them under any sound.
@@ -80,14 +80,16 @@ The camera works in the page; no picture is kept or sent.
 The **MOD MATRIX** can send tilt or height, roll (the phone's or your hand's), how near the phone is, the thumb pad, shaking, how open the hand is, its slide left to right, and the hand on the keys to
 volume, brightness, vowel, vibrato, bend, echo, space, shimmer, or the arpeggio's speed or length.
 
-**MIDI OUT** (GLO twice) plays your computer over USB: notes with pitch bend on one channel, or MPE, with your movements as controllers. The guide lists them.
+**MIDI OUT** (GLO twice) plays your computer over USB: notes with pitch bend on one channel, or MPE, with your movements as controllers, and a clock with Start and Stop if you like.
+
+**MIDI IN,** by USB or the TRS socket: thirty controls by CC, clock, Start and Stop. [The guide has the tables](https://bestchickcorea.github.io/ThereWolf/manual/#midi).
 
 **[Every control on one page](https://bestchickcorea.github.io/ThereWolf/controls/)**, named and explained, live on your FM-1 over USB. The browser version has the same page under the synth.
 
 **Easier to see, hear and hold:** large print, a high-contrast color, calm pictures, STEADY HAND for a hand that trembles, longer or shorter holds, and the phone can show
 each page, knob and value in big words, or say them aloud. The browser version speaks too.
 
-Not yet: the looper, the sequencer, MIDI over Bluetooth, a clock out.
+Not yet: the looper, the sequencer, MIDI over Bluetooth, playing notes that come in.
 
 ## Files
 

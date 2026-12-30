@@ -107,6 +107,11 @@ void app_ble_signal(uint32_t w2, uint32_t w1, uint32_t ch)
     b_n = b_n + 1u;
 }
 static int testing(int what);
+static int music(void);
+static int set_val(uint32_t p, int32_t to);
+static int mo_clock(void);
+static void par_range(uint32_t p, int32_t *lo, int32_t *hi);
+static int tst_midi;                     /* (a test over USB may ask to hear MIDI OUT) */
 /* PAINT: what the phone draws, a point at a time (the audio interrupt), until paint() takes it up */
 static struct { volatile uint32_t w[2], t; volatile uint8_t v[AIR_PTS], down; uint32_t t_made; int8_t made[5]; uint8_t again, sent, pen; int8_t told, told_pen, said; float ph, now; } pt = {.made = {-1, -1, -1, -1, -1}, .told = -1};
 /* SCAN: the phone sends all four tones, a face from top to bottom; to: which the points are for (1..4), 0 the one on the page */
@@ -956,6 +961,7 @@ static void notes(float dt)
         c->shake.seed = (uint32_t)P(P_THROW), c->shake.wild = DEST(P_WILD, D_WILD), c->shake.what = P(P_SHWHAT);
         for (s = 0; s < 16u; s++)
             c->shake.kept[s] = set.kept[s];
+        c->run = playing && band && music(), c->clock = mo_clock() && (!testing(0) || tst_midi);
         c->drum.on = playing && band && P(P_DRON), c->drum.kit = P(P_KIT), c->drum.mask = P(P_FING) == 2 && set.mode == M_HAND ? (1u << hs.n) - 1u : 15u;
         c->drum.level = PF(P_DLEV) * PF(P_DLEV) * 1.45f, c->drum.duck = PF(P_DUCK), c->drum.send = PF(P_DSEND);
         c->drum.swing = PF(P_ASWG) * 0.34f, c->drum.key = (float)(57 + (r + 120 - 57) % 12), c->drum.step_s = 15.0f / (float)P(P_ATMP);
@@ -1063,7 +1069,6 @@ static uint32_t midi_when(void) { return (uint32_t)((uint64_t)rendered * 2400000
 #else
 static uint32_t midi_when(void) { return plat_midi_in_t24(); }
 #endif
-static int tst_midi;                     /* (a test over USB may ask to hear MIDI OUT) */
 #ifdef PLAT_WEB
 static int plat_out_tight(void) { return 0; }
 static int plat_out_full(void) { return 0; }
@@ -1071,6 +1076,7 @@ static int plat_out_full(void) { return 0; }
 static int plat_out_tight(void) { return plat_midi_out_room(TO_USB) < 16u; }     /* (the notes come first) */
 static int plat_out_full(void) { return !plat_midi_out_room(TO_USB); }
 #endif
+#include "midi_in.inc"
 #include "midi_out.inc"
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
@@ -1081,8 +1087,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     while (plat_midi_in(&pkt, &port))
         if (port == PORT_BLE)
             phone_msg(pkt);
-        else if ((pkt >> 8 & 0xFFu) >= 0xF8u)        /* a DAW's or a box's clock, by USB or the TRS socket */
-            air_clock(pkt >> 8 & 0xFFu, midi_when());
+        else
+            midi_msg(pkt, port);
     for (i = st_w - st_r > 5u ? 2u : 1u; i && st_r != st_w && !(sg.hold && ctl[ctl_i].strum); i--) {      /* one string a block, 6 ms: those that came in one packet are still heard one by one */
         const uint32_t q = st_q[st_r & 31u];
         if (ctl[ctl_i].strum && playing && st_note[q])
@@ -1095,6 +1101,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         tr.ping_v = 0;
     }
     air_render(l, r, n, &ctl[ctl_i]);
+    clock_out(n);
     midi_out(n, &ctl[ctl_i]);
 #ifdef PLAT_HOST
     rendered += n;
@@ -1580,14 +1587,14 @@ static const char *idle(uint32_t p)
     if (p == P_VWAIT && P(P_VMODE) != 2) return "FOR WHEN STILL ONLY";
     if (p == P_ETIME && !P(P_ECHO)) return "ECHO IS OFF";
     if (p == P_ATMP && air_clock_bpm() > 0.0f) return "A CLOCK SETS IT NOW";
+    if (p == P_ATMP && mo_clock()) return 0;
     if ((p == P_ATMP || p == P_ASWG) && P(P_DRON)) return 0;
     if (p == P_ATMP && song_on() && P(P_SNXT) > 1 && P(P_SNXT) < 6) return 0;
     if (p > P_APAT && p <= P_ARHY && !P(P_APAT)) return "THE ARP IS OFF";
     if (p >= P_BUSY && p < P_TCHG && !P(P_DRON)) return "DRUMS ARE OFF: PRESS SEQ";
     if (p == P_HAND && P(P_TRACK) && by_keys() && !choir() && !strings() && !P(P_APAT)) return "THE KEYS STEER THE TRACK";
     if (p >= P_BUSY && p < P_TCHG && p != P_DLEV && !P(P_DLEV)) return "DRUM LEVEL IS OFF";
-    if ((p == P_MCH || p == P_MOWN || p == P_MSOLO) && !P(P_MOUT)) return "MIDI OUT IS OFF";
-    if (p == P_MCH && P(P_MOUT) == 2) return "MPE USES 1 TO 8";
+    if ((p == P_MOWN || p == P_MSOLO) && !mo_plays()) return P(P_MOUT) ? "ONLY THE CLOCK GOES OUT" : "MIDI OUT IS OFF";
     if (p == P_SHWHAT) return 0;         /* (it switches shaking off: always at hand) */
     if (p >= P_WILD && p <= P_KEPT) {
         if (!shakeable()) return "START ARP OR THE DRUMS FIRST";
@@ -1611,10 +1618,9 @@ static void keep(int on)                 /* what is heard now becomes the plain 
         set.p[P_WILD] = 0;               /* (it sounds as it did: turn WILD up for more) */
     set_dirty = 1;
 }
-static void set_to(uint32_t p, int32_t to)      /* by a knob, or by a computer's page of controls */
+static int set_val(uint32_t p, int32_t to)      /* all that a change brings with it, and not a word on the screen (MIDI IN's). 1: it has said something */
 {
     int32_t lo, hi;
-    char t[48], v[24];
     par_range(p, &lo, &hi);
     if (ISMOD(p) && !((p - P_M0) & 1u) && P(p) == D_NONE && to > 0 && !P(p + 1u))
         set.p[p + 1u] = 40;              /* a first job starts with enough to hear */
@@ -1631,7 +1637,12 @@ static void set_to(uint32_t p, int32_t to)      /* by a knob, or by a computer's
         set.own &= (uint8_t)~4u;
     const int said = song_set(p) == 2;
     set_dirty = 1;
-    if (said)
+    return said;
+}
+static void set_to(uint32_t p, int32_t to)      /* by a knob, or by a computer's page of controls */
+{
+    char t[48], v[24];
+    if (set_val(p, to))
         return;
     ui.big = 1;
     ui.big_p = ui.knob_p = (uint8_t)p;
@@ -2325,6 +2336,7 @@ void app_frame(void)
     static int32_t print, color = -1;
     const uint32_t now = plat_ms();
     test_tick();
+    midi_in_frame();
     input();
     play();
     phone_tell(plat_ms());
@@ -2510,6 +2522,9 @@ int app_expect(const char *what, int *got)
         defaults(), plat_store_save(OBJ_SET, &set, sizeof set);
     }
     else if (!strcmp(what, "mode")) *got = set.mode;
+    else if (!strncmp(what, "in:", 3)) p = (uint32_t)strtoul(what + 3, 0, 16), midi_msg(p >> 20 | (p >> 16 & 0xFFu) << 8 | (p >> 8 & 127u) << 16 | (p & 127u) << 24, PORT_USB), *got = 0;      /* (a message by the simulated cable) */
+    else if (!strcmp(what, "band")) *got = band;
+    else if (!strcmp(what, "sounding")) *got = playing;
     else if (!strcmp(what, "page")) *got = ui.page;
     else if (!strcmp(what, "cents")) *got = (int)(air_note_now() * 100.0f + 0.5f);
     else if (!strcmp(what, "level")) *got = (int)(ctl[ctl_i].level * 100.0f + 0.5f);

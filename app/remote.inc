@@ -95,7 +95,7 @@ static int from_computer(const uint8_t *q, uint32_t n)   /* q: the command and w
     case 0x11:
         p1(ui.page), p1(set.mode), p1(set.sound);
         p1((uint32_t)playing | 2u * set_dirty | 4u * (pl.here != 0) | 8u * pl.field | 16u * tst.on | 32u * (uint32_t)(phone_on() != 0) | 64u * (uint32_t)by_keys());
-        p1(plat_cpu_pct() > 127u ? 127u : plat_cpu_pct()), p2(link_iv), p1((uint32_t)(ct->level * 127.0f)), p2((uint32_t)(ct->note * 100.0f)), p1(P_N > 127 ? 127 : P_N), p1(TW_BUILD), p1(ui.src), p1(set.same);
+        p1(plat_cpu_pct() > 127u ? 127u : plat_cpu_pct()), p2(link_iv), p1((uint32_t)(ct->level * 127.0f)), p2((uint32_t)(ct->note * 100.0f)), p1(P_N > 127 ? 127 : P_N), p1(TW_BUILD), p1(ui.src), p1(set.same), p1(band);
         break;
     case 0x12: for (i = 0; i < P_N; i++) p2((uint32_t)(P(i) + 8192)); break;
     case 0x13:

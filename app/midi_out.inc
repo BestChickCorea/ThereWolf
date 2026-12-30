@@ -99,11 +99,11 @@ static void mo_start(void)               /* it is switched on, or changed: every
         mo_send(0xB0u | mo.chan, 101u, 0u), mo_send(0xB0u | mo.chan, 100u, 0u), mo_send(0xB0u | mo.chan, 6u, 2u);
     }
 }
-static int mo_own(void) { return !P(P_MOUT) || P(P_MOWN) == 0; }       /* its own sound is heard */
+static int mo_own(void) { return !mo_plays() || P(P_MOWN) == 0; }       /* its own sound is heard */
 static void midi_out(uint32_t n, const air_ctl_t *c)
 {
     static const uint8_t GM[4] = {36, 38, 42, 47};
-    const uint32_t mode = testing(0) && !tst_midi ? 0u : (uint32_t)P(P_MOUT), chan = (uint32_t)P(P_MCH) - 1u, solo = (uint32_t)P(P_MSOLO), sig = 1u + set.mode + 4u * (uint32_t)choir();
+    const uint32_t mode = testing(0) && !tst_midi ? 0u : (uint32_t)P(P_MOUT) % 3u, chan = (uint32_t)P(P_MCH) - 1u, solo = (uint32_t)P(P_MSOLO), sig = 1u + set.mode + 4u * (uint32_t)choir();
     const int notes_ = solo == SO_ALL || solo == SO_NOTES;
     const float mod = c->bend + (air_note_now() > 0.0f ? air_wave_now() : 0.0f), breath = fm_sqrtf(fm_clampf(c->level, 0.0f, 1.0f));
     const uint32_t vel = 100u;
@@ -208,4 +208,36 @@ static void midi_out(uint32_t n, const air_ctl_t *c)
             if (mo.on[k] && mo.press[ch] != x)
                 mo.press[ch] = x, mo_send(0xD0u | ch, x, 0u);
         }
+}
+
+/* CLOCK OUT: the engine says in which frame of a block each tick falls (air_clock_out); a block is 5.8 ms, so they wait here for their moment and
+ * the 10 kHz timer sends each at it, by the way round the queue. One block later than it is reckoned: as it is heard */
+#ifndef PLAT_HOST
+static volatile uint32_t co_due[16], co_w, co_r;
+static volatile uint8_t co_st[16];
+void app_tick_fast(void)
+{
+    if (co_r != co_w && (int32_t)(plat_ticks24() - co_due[co_r & 15u]) >= 0)
+        plat_midi_rt(0x0Fu | (uint32_t)co_st[co_r & 15u] << 8), co_r = co_r + 1u;
+}
+#else
+void app_tick_fast(void) {}
+#endif
+static void clock_out(uint32_t n)
+{
+    uint8_t st[AIR_TICKS];
+    uint16_t at[AIR_TICKS];
+    const uint32_t k = air_clock_out(st, at);
+    uint32_t i;
+#ifndef PLAT_HOST
+    const uint32_t now = plat_ticks24();
+    for (i = 0; i < k && co_w - co_r < 16u; i++) {      /* (Start a millisecond before its tick, for those that want to get ready) */
+        co_st[co_w & 15u] = st[i], co_due[co_w & 15u] = now + (n + at[i]) * 544u - (st[i] == 0xFAu ? 24000u : 0u);
+        co_w = co_w + 1u;
+    }
+#else
+    (void)n;
+    for (i = 0; i < k; i++)
+        mo_pkt(0x0Fu | (uint32_t)st[i] << 8);
+#endif
 }

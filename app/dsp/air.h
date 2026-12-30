@@ -63,6 +63,7 @@ typedef struct {
         int32_t what;                    /* 0 both, 1 the arpeggio, 2 the drums */
         uint32_t kept[16];               /* what was kept, a step each: its seed | its wildness (0..255) << 16; 0 plain */
     } shake;
+    uint8_t run, clock;                  /* the music goes (drums, a track); our clock goes out, so all keeps to one grid */
     int32_t strum;                       /* STRUM is on: air_pluck's notes, and the hand's voice as an arpeggio's `lead` */
     float pluck;                         /* how loud they are now, 0..1 */
     struct {                             /* a track's layers (app/track.inc): the keys' voices are its bass (the first) and its pad, and the arpeggio plays with no hand there */
@@ -82,6 +83,8 @@ void air_hush(void);
 enum { ARP_OFF, ARP_UP, ARP_DOWN, ARP_UPDOWN, ARP_PICK, ARP_RANDOM, ARP_ALL, ARP_TURING, ARP_N };
 enum { CH_TRIAD, CH_SEVENTH, CH_NINTH, CH_SUS, CH_FIFTHS, CH_OCTAVES, CH_RUN, CH_N };
 void air_clock(uint32_t st, uint32_t t24);   /* MIDI's F8 tick and FA start, and when (24 MHz). The audio interrupt */
+#define AIR_TICKS 9
+uint32_t air_clock_out(uint8_t st[AIR_TICKS], uint16_t at[AIR_TICKS]);   /* CLOCK OUT, after air_render: F8, FA and FC of this block, and in which frame each falls */
 float air_clock_bpm(void);               /* the clock's tempo, 0 without one */
 int air_chord(uint32_t scale, int32_t key, float root, int32_t chord, float *by);     /* a chord of the scale on root: semitones above it, up to 5; how many */
 /* what the engine began or ended, for MIDI OUT. The render's own: read them after air_render */

@@ -25,7 +25,7 @@ enum { SONG_READY = 5, SONG_N = 22 };
 static const char *const SONG_NAME[SONG_N] = {"OFF", "YOURS 1", "YOURS 2", "YOURS 3", "YOURS 4", "FOUR CHORDS", "HEARTBREAK", "FIFTIES", "MOONRISE", "FLAMENCO", "DORIAN", "JAZZ TURN", "MINOR JAZZ", "AUTUMN", "BLUES", "GOSPEL", "CANON", "ROYAL ROAD", "FLOATING", "OPEN SKY", "DEEP SPACE", "DARK WOODS"};
 static const char *const STRUM_NAME[] = {"OFF", "5 STRINGS", "6 STRINGS", "8 STRINGS", "10 STRINGS", "12 STRINGS", "16 STRINGS"}, *const SNXT_NAME[] = {"YOU CHOOSE", "EACH STRUM", "HALF A BAR", "ONE BAR", "TWO BARS", "FOUR BARS", "A FIST"}, *const SORD_NAME[] = {"FORWARD", "BACKWARD", "THERE + BACK", "RANDOM", "WANDERING"};
 static const char *const SHWHAT_NAME[] = {"BOTH", "ARPEGGIO", "DRUMS", "NOTHING"}, *const KEPT_NAME[] = {"PLAIN", "YOURS"};
-static const char *const MOUT_NAME[] = {"OFF", "ONE CHANNEL", "MPE"}, *const MOWN_NAME[] = {"ON", "OFF"}, *const MSOLO_NAME[] = {"ALL", "NOTES", "BREATH", "BRIGHT", "VOWEL", "HEIGHT", "ROLL", "HAND OPEN", "HAND SLIDE"};
+static const char *const MOUT_NAME[] = {"OFF", "ONE CHANNEL", "MPE", "CLOCK ONLY", "1 CH + CLOCK", "MPE + CLOCK"}, *const MOWN_NAME[] = {"ON", "OFF"}, *const MSOLO_NAME[] = {"ALL", "NOTES", "BREATH", "BRIGHT", "VOWEL", "HEIGHT", "ROLL", "HAND OPEN", "HAND SLIDE"};
 enum { DR_KICK, DR_SNARE, DR_HAT, DR_PERC, DR_N };
 static const char *const DRUM_NAME[DR_N] = {"KICK", "SNARE", "HAT", "TUNED"}, *const KIT_NAME[] = {"DEEP", "TIGHT", "DUST"}, *const DRON_NAME[] = {"OFF", "ON"};
 static const char *const SRC_NAME[SRC_N] = {"TILT/HEIGHT", "ROLL", "PHONE NEAR", "THUMB ACROSS", "THUMB UP", "SHAKE", "HAND OPEN", "HAND SLIDE", "KEYS HAND"};
@@ -102,7 +102,7 @@ static const par_t PAR[P_N] = {
 #define SHAPE_(i, d) [P_SH0 + (i)] = {"SHAPE", SHAPE_NAME, 0, SH_N - 1, d, F_LIST, 1}
     SHAPE_(0, SH_HILL), SHAPE_(1, SH_TWO), SHAPE_(2, SH_RIPPLE), SHAPE_(3, SH_RAMP), SHAPE_(4, SH_HILL),
     [P_WTO] = {"WOBBLES", D_NAME, 0, D_N - 1, D_NONE, F_LIST, 1}, [P_WDEP] = {"DEPTH", 0, 0, 100, 60, F_PCT, 5}, [P_WTIME] = {"ONE TURN", WTIME_NAME, 0, 6, 3, F_LIST, 1},
-    [P_MOUT] = {"MIDI OUT", MOUT_NAME, 0, 2, 0, F_LIST, 1}, [P_MCH] = {"CHANNEL", 0, 1, 16, 1, F_INT, 1}, [P_MOWN] = {"OWN SOUND", MOWN_NAME, 0, 1, 0, F_LIST, 1}, [P_MSOLO] = {"SEND ONLY", MSOLO_NAME, 0, 8, 0, F_LIST, 1},
+    [P_MOUT] = {"MIDI OUT", MOUT_NAME, 0, 5, 0, F_LIST, 1}, [P_MCH] = {"CHANNEL", 0, 1, 16, 1, F_INT, 1}, [P_MOWN] = {"OWN SOUND", MOWN_NAME, 0, 1, 0, F_LIST, 1}, [P_MSOLO] = {"SEND ONLY", MSOLO_NAME, 0, 8, 0, F_LIST, 1},
     [P_WILD] = {"WILD", 0, 0, 100, 0, F_PCT, 5}, [P_THROW] = {"SHAKE", 0, 1, 99, 1, F_INT, 1}, [P_SHWHAT] = {"SHAKES", SHWHAT_NAME, 0, 3, 0, F_LIST, 1}, [P_KEPT] = {"KEEP", KEPT_NAME, 0, 1, 0, F_LIST, 1},
     [P_TCHG] = {"CHANGE", 0, 0, 100, 25, F_PCT, 5}, [P_TLOOP] = {"LOOP", 0, 2, 16, 8, F_INT, 1},
     [P_SIZE] = {"SIZE", 0, 0, 100, 50, F_PCT, 2}, [P_WHISP] = {"WHISPER", 0, 0, 100, 0, F_PCT, 2}, [P_BLEND] = {"BLEND", 0, 0, 100, 30, F_PCT, 5},

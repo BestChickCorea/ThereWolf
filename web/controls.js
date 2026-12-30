@@ -39,7 +39,7 @@ const CONTROLS = (() => {
       ['Shake', 'Throws the pattern about.', [['WILD', 'How wild it may get.'], ['THROW', 'Which throw it is.'], ['SHWHAT', 'What a shake changes. Nothing turns shaking off.'], ['KEPT', 'Plain, or the one you kept.']]],
     ]],
     ['The FM-1', [
-      ['MIDI out', 'Plays your computer over USB.', [['MOUT', 'One channel suits nearly everything.'], ['MCH', 'Which channel.'], ['MOWN', 'Whether the FM-1 sounds too.'], ['MSOLO', 'Only one thing, for MIDI learn.']]],
+      ['MIDI', 'Plays your computer over USB, and sends it your tempo.', [['MOUT', 'One channel suits nearly everything.'], ['MCH', 'Which channel, in and out.'], ['MOWN', 'Whether the FM-1 sounds too.'], ['MSOLO', 'Only one thing, for MIDI learn.']]],
       ['Screen and buttons', 'Easier to see and to press.', [['PRINT', 'Large fills the screen.'], ['COLOR', 'The screen’s color.'], ['MOTION', 'Calm has nothing blinking.'], ['HOLD', 'How long a held button takes.']]],
     ]],
   ];
@@ -52,7 +52,7 @@ const CONTROLS = (() => {
   /* why a control can't be heard now: the firmware says it for its own knobs and buttons; here they have names */
   const WHY = { 'FIRST: HOME, PLAY, KNOB 4: CHOIR': 'Set Notes by to Choir first', 'KNOB 1: CHOOSE A SOUND': 'Choose a second sound first', 'KNOB 1: WHAT IT MOVES': 'Choose what it wobbles first', 'DRUMS ARE OFF: PRESS SEQ': 'Turn the drums on first', 'THE ARP IS OFF': 'Choose a pattern first',
     'TURN ALGORITHM TO PAINTED': 'Set the voice to Painted first', 'START ARP OR THE DRUMS FIRST': 'Start the arpeggio or the drums first', 'FOR THE TURING PATTERN': 'Set the arpeggio’s pattern to Turing first', 'MIDI OUT IS OFF': 'Turn MIDI out on first', 'MORPH IS NOT ON IT NOW': 'Morph is not on it now', 'THIS SOUND HAS NONE': 'Not for this voice',
-    'ONLY SINGER HAS A MOUTH': 'Not for this voice', 'MPE USES 1 TO 8': 'MPE uses channels 1 to 8', 'TURN WILD UP FIRST': 'Turn Wild up first', 'CHOOSE A SONG FIRST': 'Choose a song first', 'NEEDS STRUM, CHOIR OR ARP': 'Turn on Strum, the choir or the arpeggio first', 'TURN ON A TRACK FIRST': 'Choose a track first', 'IT COMES IN LATER': 'Comes in later in the track', 'THE KEYS PICK THE CHORDS': 'The keys pick the chords', 'STRUM PLAYS INSTEAD': 'Strum plays in its place', 'AIR VOICE IS OFF: SEE STRUM': 'Turn up Air voice first' };
+    'ONLY SINGER HAS A MOUTH': 'Not for this voice', 'ONLY THE CLOCK GOES OUT': 'Only the clock goes out: choose ONE CHANNEL or MPE', 'TURN WILD UP FIRST': 'Turn Wild up first', 'CHOOSE A SONG FIRST': 'Choose a song first', 'NEEDS STRUM, CHOIR OR ARP': 'Turn on Strum, the choir or the arpeggio first', 'TURN ON A TRACK FIRST': 'Choose a track first', 'IT COMES IN LATER': 'Comes in later in the track', 'THE KEYS PICK THE CHORDS': 'The keys pick the chords', 'STRUM PLAYS INSTEAD': 'Strum plays in its place', 'AIR VOICE IS OFF: SEE STRUM': 'Turn up Air voice first' };
   const strings = (d, i) => { const o = []; let s = ''; for (; i < d.length; i++) if (d[i]) s += String.fromCharCode(d[i]); else { o.push(s); s = ''; } return o; };
   const CSS = `
 .tc { --row: 12px; } .tc [hidden] { display: none !important; }

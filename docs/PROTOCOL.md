@@ -45,6 +45,51 @@ chosen channel, bend 2 semitones. MPE: lower zone of 7; the gliding voice on 2, 
 pressure. Both set the bend range themselves (RPN 0) when switched on. Drums on 10: 36, 38, 42, 46 (open), 47 (tuned). Controllers, at most 90 a second and only when they
 change, on the chosen channel or on 1: 11 breath, 74 bright, 70 vowel, 16 height or tilt, 17 roll, 18 open or thumb up, 19 slide or thumb across.
 
+# CLOCK OUT, and MIDI IN (from 0.12.0)
+
+MIDI OUT 3, 4 and 5 (CLOCK ONLY, ONE CHANNEL and MPE with it) send F8, 24 a beat, stopped too. FA goes a millisecond before the first tick of a beat, when the drums, a track or a
+genre start; FC when they stop. A 10 kHz timer sends each at its moment. Meanwhile a clock from USB is not followed; one from the TRS socket is, and is passed on. In: F8, FA
+(from the beginning), FB (on from here) and FC, by USB or the TRS socket. The music goes with the first F8 after FA or FB. No song position.
+
+Controllers in, by USB or the TRS socket, on the chosen channel: 0 to 127 over all the control has. 70 and 74 are not taken from USB while notes go out. 120 to 127, and notes, do nothing.
+
+<!-- MIDI IN TABLE -->
+
+| CC | Control |
+| --- | --- |
+| 1 | Vibrato depth, as a mod wheel. It switches vibrato on |
+| 5 | Glide, up and down |
+| 7 | Hand level |
+| 12 | Echo time |
+| 14 | Drive |
+| 15 | Shimmer |
+| 20 | Voice |
+| 21 | Scale |
+| 22 | Key |
+| 23 | Pull to notes |
+| 24 | Arpeggio pattern |
+| 25 | Arpeggio steps |
+| 26 | Arpeggio level |
+| 27 | Drums off, on |
+| 28 | Busy |
+| 29 | Drum level |
+| 30 | Duck |
+| 31 | Punch |
+| 70, 89 | Vowel |
+| 72 | Fade out |
+| 73 | Fade in |
+| 74, 88 | Brightness |
+| 75 | Size |
+| 76 | Vibrato rate |
+| 78 | Vibrato wait |
+| 85 | Wild |
+| 86 | Keys level |
+| 87 | Tempo, 40 to 240 |
+| 91 | Space |
+| 94 | Echo |
+
+<!-- END OF MIDI IN -->
+
 # MINI over USB (from 0.2.2)
 
 The measuring build's `01`, `02` and `40` below, with only the antenna's rounds filled in and nothing sent by the other rows (8192). Chosen source SEND, a capture

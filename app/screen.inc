@@ -45,7 +45,7 @@ static const char *const SAY_[P_N] = {
     [P_PLACE] = "WHICH OF YOUR FOUR WAVES, OR THE WOBBLE, THE PHONE DRAWS.", [P_WTO] = "WHAT THE SHAPE MOVES, OVER AND OVER.", [P_WDEP] = "HOW FAR IT MOVES IT.", [P_WTIME] = "HOW LONG THE SHAPE TAKES. IT KEEPS TIME WITH THE DRUMS, OR A CLOCK.",
 #define SH_SAY "A SHAPE TO START FROM, OR YOURS. DRAWING ON ONE MAKES IT YOURS."
     [P_SH0] = SH_SAY, SH_SAY, SH_SAY, SH_SAY, SH_SAY,
-    [P_MOUT] = "ONE CHANNEL WORKS WITH ANYTHING. MPE LETS EACH NOTE SLIDE BY ITSELF.", [P_MCH] = "THE MIDI CHANNEL. THE DRUMS ARE ALWAYS ON 10.", [P_MOWN] = "OFF: THE FM-1 IS SILENT, AND ONLY YOUR COMPUTER SOUNDS.", [P_MSOLO] = "FOR MIDI LEARN: SEND ONE MOVEMENT, SO YOUR SOFTWARE KNOWS WHICH.",
+    [P_MOUT] = "1 CHANNEL WORKS WITH ANYTHING. MPE: EACH NOTE SLIDES. CLOCK: OTHERS KEEP YOUR TIME.", [P_MCH] = "IN AND OUT. DRUMS GO OUT ON 10, MPE ON 1 TO 8.", [P_MOWN] = "OFF: THE FM-1 IS SILENT, AND ONLY YOUR COMPUTER SOUNDS.", [P_MSOLO] = "FOR MIDI LEARN: SEND ONE MOVEMENT, SO YOUR SOFTWARE KNOWS WHICH.",
     [P_WILD] = "FROM PLAIN, TO LOOSE, TO ROLLING, TO WILD. YOU CAN ALWAYS COME BACK.", [P_THROW] = "99 OF THEM. THE SAME NUMBER ALWAYS SOUNDS THE SAME.", [P_SHWHAT] = "WHAT GETS SHAKEN. NOTHING: SHAKING IS OFF. SEQ HELD AND REC STILL DOES IT.", [P_KEPT] = "YOURS: WHAT YOU HEAR BECOMES THE PLAIN PATTERN. PLAIN FORGETS IT.",
     [P_TCHG] = "HOW OFTEN A NOTE IS REWRITTEN AS THE LOOP COMES ROUND. OFF REPEATS IT.", [P_TLOOP] = "HOW MANY STEPS BEFORE THE TUNE COMES ROUND.",
     [P_SIZE] = "WHO SINGS: A SMALL CHILD, UP TO A GIANT. THE NOTE STAYS.", [P_WHISP] = "FROM A SUNG NOTE TO NOTHING BUT BREATH.", [P_BLEND] = "IN A CHORD, HOW DIFFERENTLY THE FOUR SINGERS HOLD THEIR MOUTHS.",
@@ -604,20 +604,29 @@ static void picture(int32_t H)
     case PG_MIDI: {                      /* what goes out now: the notes on, and the movements */
         static const char *const N_[6] = {"BREATH 11", "BRIGHT 74", "VOWEL 70", "HEIGHT 16", "ROLL 17", "OPEN 18"};
         static const uint8_t C_[6] = {11, 74, 70, 16, 17, 18};
-        const uint16_t c = P(P_MOUT) ? C_HI : C_GRAY;
+        const uint16_t c = mo_plays() ? C_HI : C_GRAY;
         for (t[0] = 0, i = 0; i < MO_ALL; i++)
             if (mo.on[i] && text_w(&FONT_B, t) < 190) {
                 char u[8];
                 note_name((float)(mo.on[i] - 1), u);
                 cat(t, t[0] ? "  " : ""), cat(t, u);
             }
-        cv_text(8, 0, &FONT_B, P(P_MOUT) ? t[0] ? t : "READY" : "OFF: TURN KNOB 1", P(P_MOUT) ? C_WHITE : C_GRAY);
+        if (ci_t && plat_ms() - ci_t < 1500u) {      /* a controller comes in: which, and what it turns */
+            const uint32_t cc = ci_cc - 1u, p = cc_param(cc);
+            t[0] = 0, cat(t, "IN: CC "), num((int32_t)cc, t + 7), cat(t, "  "), cat(t, p < P_N ? pname(p) : "NOT USED");
+        } else if (!t[0]) {
+            if (mo_clock())
+                cat(t, "CLOCK "), num((int32_t)(air_clock_bpm() > 0.0f ? air_clock_bpm() + 0.5f : (float)P(P_ATMP)), t + 6), cat(t, playing && band && music() ? "  STARTED" : "  STOPPED");
+            else
+                cat(t, P(P_MOUT) ? "READY" : "OFF: TURN KNOB 1");
+        }
+        cv_text(8, 0, text_w(&FONT_B, t) < 226 ? &FONT_B : &FONT_T, t, P(P_MOUT) || ci_t ? C_WHITE : C_GRAY);
         for (i = 0; i < 6; i++) {
             const uint8_t v = mo.cc[C_[i]];
             x = 8 + i % 2 * 116, y = 24 + i / 2 * 17;
             cv_text(x, y, &FONT_T, set.mode == M_WAND && i == 3 ? "TILT 16" : set.mode == M_WAND && i == 5 ? "THUMB 18" : N_[i], C_GRAY);
             cv_rect(x + 58, y + 5, 48, 5, C_LINE);
-            if (P(P_MOUT) && v != 255u)
+            if (mo_plays() && v != 255u)
                 cv_rect(x + 58, y + 5, v * 48 / 127, 5, c);
         }
         break;

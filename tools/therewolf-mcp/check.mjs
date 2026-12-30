@@ -8,13 +8,14 @@ const OF31 = { HOME: [0, 1, 2, 3, 4, 27], EDIT: [5, 6, 24, 25, 26], ENV: [7, 8],
 // from build 32 on: each button asks one thing, and a page is there when it can do something (last of its button's)
 const OF32 = { HOME: [0, 6, 24, 8, 3], EDIT: [1, 2, 4], ENV: [7, 5], LFO: [9, 10, 11], FX: [12, 13], ARP: [14, 15, 16, 17], SEQ: [21, 18, 19, 20, 25, 26], GLO: [22, 23] }, there = (pg, m, v) => pg === 24 ? m !== 2 : pg === 8 ? m === 1 : pg === 3 ? v[P.BY] === 2 : pg === 17 ? v[P.APAT] === 7 : pg === 26 ? v[P.SONG] > 0 : true;
 const [CTL, MODE] = [10, ['WAND', 'HAND', 'MINI']];
+const CC_IN = [[1, 15], [5, 9], [7, 127], [12, 23], [14, 3], [15, 25], [20, 0], [21, 7], [22, 5], [23, 8], [24, 49], [25, 50], [26, 57], [27, 73], [28, 74], [29, 75], [30, 76], [31, 64], [70, 2], [72, 21], [73, 20], [74, 1], [75, 68], [76, 16], [78, 17], [85, 93], [86, 26], [87, 53], [88, 1], [89, 2], [91, 24], [94, 22]];      // (app/midi_in.inc: a controller, and what it turns)
 const P = { VOICE: 0, BRIGHT: 1, VOWEL: 2, RANGE: 4, KEY: 5, OCT: 6, SCALE: 7, PULL: 8, BY: 13, VMODE: 14, VOLW: 18, VOLH: 19, FALL: 21, ECHO: 22, SPACE: 24, SHIM: 25, M0: 27, APAT: 49, ASPD: 50, AOCT: 52, ATMP: 53, ALEV: 57, PRINT: 62, COLOR: 63, PUNCH: 64, CCHD: 65, CSPR: 66, CHOLD: 67, SIZE: 68, WHISP: 69, BLEND: 70, FING: 71, PINCH: 72, DRON: 73, BUSY: 74, DLEV: 75, D0: 79, TCHG: 91, TLOOP: 92, WILD: 93, THROW: 94, SHWHAT: 95, KEPT: 96, MOUT: 97, MCH: 98, MOWN: 99, MSOLO: 100, PLACE: 101, SH0: 102, WTO: 107, WDEP: 108, WTIME: 109, V2: 110, V2TO: 111, V2LV: 112, V2BR: 113, STEADY: 114, MOTION: 115, HOLD: 116, STRUM: 118, SONG: 119, SNXT: 120, SORD: 121, CPL: 122, CRT: 123, CKD: 124, CLN: 125, TRACK: 126 };
 const SRC = ['MAIN', 'ROLL', 'PHONE NEAR', 'THUMB ACROSS', 'THUMB UP', 'SHAKE', 'HAND OPEN', 'HAND SLIDE', 'KEYS HAND'], JOB = ['NOTHING', 'VOLUME', 'BRIGHT', 'VOWEL', 'VIBRATO', 'BEND', 'ECHO', 'SPACE', 'SHIMMER', 'ARP SPEED', 'ARP LENGTH', 'SIZE', 'WHISPER', 'BUSY', 'CHANGE', 'WILD', 'ENERGY'];
 const VOICES = ['SINE', 'VALVE', 'STRINGS', 'SINGER', 'GLASS', 'REED', 'PAINTED', 'BELLS', 'PLUCK', 'ANALOG', 'WAVES', 'FM', 'ORGAN', 'SCANNED', 'SWARM', 'WIND'], SOUNDS_ = 31;
 const lo14 = v => { v = Math.max(0, Math.min(16383, Math.round(v))); return [v & 127, v >> 7]; };
 
 export class Tester {
-  constructor(link) { this.l = link; this.ans = new Map(); this.n = 0; const was = link.heard.bind(link); this.was = was; link.heard = d => { if (d[0] < 0xF0) { this.midi?.push(d); return; } if (d[4] >= 0x50 && d[4] <= 0x5F && d[1] === 0x7D && d[2] === 0x54) this.ans.set(d[4], d.slice(5, -1)); else was(d); }; }
+  constructor(link) { this.l = link; this.ans = new Map(); this.n = 0; const was = link.heard.bind(link); this.was = was; link.heard = d => { if (d[0] >= 0xF8) { this.rt?.push([d[0], performance.now()]); return; } if (d[0] < 0xF0) { this.midi?.push(d); return; } if (d[4] >= 0x50 && d[4] <= 0x5F && d[1] === 0x7D && d[2] === 0x54) this.ans.set(d[4], d.slice(5, -1)); else was(d); }; }
   done() { delete this.l.heard; }
   async ask(cmd, ...b) {
     for (let k = 0; k < 4; k++) {
@@ -228,6 +229,22 @@ export async function checkEverything(link, say = () => {}) {
       }
       await t.hold({ away: 0 }, 300); await t.set(P.MOUT, 0); await link.wait(100); const c = await count(1); await t.hold({ cm: 30 }, 400); ok(await count(1) === c, 'it goes on with MIDI OUT off'); if (!link.simulated) { const h = heard(); ok(!h.on && !h.odd, `switched off, ${h.on} notes are left on`); info.push(`      MIDI OUT: ${h.starts} notes and ${t.midi.length} messages came to this computer.`); }
       await count(0); t.midi = null; await t.hold({ away: 0, cm: 46 }, 200);
+    });
+    if (st0.build >= 39) await part('MIDI in, clock, Start and Stop', async () => {
+      const midi = (s, a = 0, v = 0) => link.simulated ? link.line(`expect in:${[s, a, v].map(x => x.toString(16).padStart(2, '0')).join('')} 0`) : link.send(s >= 0xF8 ? [s] : [s, a, v]);
+      for (const [i, v] of [[P.APAT, 0], [P.BY, 0], [P.TRACK, 0], [P.SONG, 0], [P.DRON, 0], [P.MCH, 3], [P.MOWN, 0], [P.MSOLO, 0], [P.MOUT, 0]]) await t.set(i, v);
+      for (const [cc, i] of CC_IN) { const q = await t.param(i); for (const [v, want] of [[0, q.lo], [127, q.hi]]) { midi(0xB2, cc, v); await link.wait(60); const got = (await t.dump())[i]; ok(got === want, `CC ${cc} at ${v}: ${q.name} is ${got}, not ${want}`); } midi(0xB3, cc, 0); await link.wait(60); const got = (await t.dump())[i]; ok(got === q.hi, `CC ${cc} on another channel turns ${q.name}`); await t.set(i, before[i]); }
+      for (const [i, v] of [[P.APAT, 0], [P.DRON, 0], [P.ATMP, 120]]) await t.set(i, v);
+      const music = async () => { const d = await t.ask(0x11); return !!d.at(-1); }, clock = async n => { for (let k = 0; k < n; k++) { midi(0xF8); await link.wait(20); } };
+      await t.set(P.DRON, 1); await link.wait(150); ok(await music(), 'the drums switched on, and no music'); await clock(12); midi(0xFC); await link.wait(80); ok(!await music(), 'Stop does not stop the music'); ok((await t.state()).playing, 'Stop silences your hand too'); midi(0xFA); await clock(3); await link.wait(60); ok(await music(), 'Start does not start the music'); midi(0xFC); await link.wait(80); midi(0xFB); await clock(3); await link.wait(60); ok(await music(), 'Continue does not go on');
+      await t.set(P.DRON, 0); await link.wait(700); await t.ask(0x1D, 1); t.rt = []; await t.set(P.MOUT, 3); await link.wait(300);
+      if (!link.simulated) {
+        t.rt = []; const t0 = performance.now(); while (performance.now() - t0 < 10000) { await link.wait(500); await t.state(); } const a = t.rt.filter(x => x[0] === 0xF8).map(x => x[1]), n = a.length; const due = (a[n - 1] - a[0]) * 0.048 + 1; ok(n > 400 && Math.abs(n - due) < 0.5, `${n} clock ticks where 120 BPM has ${due.toFixed(1)}`); ok(!t.rt.some(x => x[0] !== 0xF8), 'a Start or a Stop with no music');
+        const mx = (n - 1) / 2, my = a.reduce((s, x) => s + x, 0) / n, g = a.reduce((s, x, i) => s + (i - mx) * (x - my), 0) / a.reduce((s, x, i) => s + (i - mx) ** 2, 0), off = a.map((x, i) => Math.abs(x - my - g * (i - mx))).sort((x, y) => x - y); ok(Math.abs(2500 / g - 120) < 0.3, `the clock goes at ${(2500 / g).toFixed(2)} BPM, not 120`); ok(off[Math.floor(n * 0.95)] < 3, `ticks come ${off[Math.floor(n * 0.95)].toFixed(1)} ms off their time`);
+        t.rt = []; await t.set(P.DRON, 1); await link.wait(900); let s = t.rt.map(x => x[0]); ok(s.filter(x => x === 0xFA).length === 1 && !s.includes(0xFC), 'the drums begin: no Start, or more than one'); await t.tap(B.PLAY); await link.wait(300); s = t.rt.map(x => x[0]); ok(s.filter(x => x === 0xFC).length === 1, 'PLAY stops them: no Stop'); await t.tap(B.PLAY); await link.wait(900); s = t.rt.map(x => x[0]); ok(s.filter(x => x === 0xFA).length === 2, 'PLAY starts them: no Start');
+        info.push(`      CLOCK OUT: ${n} ticks, none missing, ${(2500 / g).toFixed(2)} BPM, half of them within ${off[n >> 1].toFixed(2)} ms of their time and 95% within ${off[Math.floor(n * 0.95)].toFixed(2)}, as this computer hears them.`);
+      }
+      await t.set(P.DRON, 0); await t.set(P.MOUT, 0); await t.ask(0x1D, 0); t.rt = null;
     });
     await part('Two sounds', async () => {
       await t.mode(1); for (const [i, v] of [[P.APAT, 0], [P.BY, 0], [P.DRON, 0], [P.VOICE, 1], [P.SCALE, 11], [P.PULL, 100], [P.WTO, 0], [P.V2, 0], [P.V2LV, 100]]) await t.set(i, v); const c = [];

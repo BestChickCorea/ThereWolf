@@ -16,7 +16,7 @@ export class Link {
       const input = new midi.Input(), output = new midi.Output(), l = new Link();
       l.write = d => output.sendMessage(d);
       l.shut = () => { try { input.closePort(); output.closePort(); input.destroy?.(); output.destroy?.(); } catch (_) { /* unplugged */ } };
-      input.ignoreTypes(false, true, true);
+      input.ignoreTypes(false, false, true);
       input.on('message', (_, d) => l.heard(d));
       try { input.openPort(p.i); output.openPort(p.o); if (await l.hello()) return l; } catch (_) { /* the next */ }
       l.close();

@@ -776,8 +776,41 @@ float air_arp_now(void) { return arp.on ? arp.now : 0.0f; }
 #define BEAT20 (1u << 20)
 #define T24 24000000.0f
 static struct { uint32_t t[25], nt, ticks, pos, next; int32_t idle; float beat, mine; uint8_t ext, own, fresh; } ck;   /* own: the drums run it, with no clock from outside; mine: frames to its beat */
+static struct { uint8_t st[AIR_TICKS], last, going, ran, on; uint16_t at[AIR_TICKS]; uint32_t n; } co;      /* CLOCK OUT: this block's; the last tick's place in its beat; Start has gone out */
 float air_beat(void) { return ck.ext || ck.own ? (float)(ck.pos >> 20) + (float)(ck.pos & (BEAT20 - 1u)) * (1.0f / (float)BEAT20) : -1.0f; }
 LOOP float beat_now(void) { return ck.ext ? ck.beat : ck.mine; }
+static void co_put(uint32_t st, uint32_t at)
+{
+    if (co.n < AIR_TICKS)
+        co.st[co.n] = (uint8_t)st, co.at[co.n++] = (uint16_t)at;
+}
+/* the ticks in a block that goes on by `by`: 24 to a beat, none twice and none left out when an outside clock pulls our place about. Start goes
+ * with the first tick of a beat, which is the first of all when the music begins by our own clock */
+static void ticks(uint32_t by, uint32_t n, int run)
+{
+    const uint32_t from = ck.pos & (BEAT20 - 1u), i = ((ck.pos + by - 1u) & (BEAT20 - 1u)) * 24u >> 20;
+    uint32_t d = (i + 24u - co.last) % 24u;
+    if (d > 6u) {                        /* pulled back a little: they wait. Or a jump: on from there */
+        if (d < 19u)
+            co.last = (uint8_t)i;
+        return;
+    }
+    for (; d; d--) {
+        const uint32_t k = (co.last + 1u) % 24u, to = ((k * BEAT20 + 23u) / 24u - from) & (BEAT20 - 1u);
+        const uint32_t at = to < by ? (uint32_t)((float)to * (float)n / (float)by) : 0u;
+        if (!k && run && !co.going)
+            co.going = 1, co_put(0xFAu, at);
+        co_put(0xF8u, at);
+        co.last = (uint8_t)k;
+    }
+}
+uint32_t air_clock_out(uint8_t st[AIR_TICKS], uint16_t at[AIR_TICKS])
+{
+    uint32_t i;
+    for (i = 0; i < co.n; i++)
+        st[i] = co.st[i], at[i] = co.at[i];
+    return co.n;
+}
 static air_ev_t ev[64];
 static uint32_t ev_w, ev_r;
 static void ev_put(uint32_t kind, uint32_t lane, float note, float vel)
@@ -819,6 +852,7 @@ void air_clock(uint32_t st, uint32_t t24)
     ck.idle = 0;
     if (ck.fresh) {
         ck.fresh = 0, ck.ticks = 0, ck.pos = ck.next = 0, arp.i = 0, arp.hit = 0, arp.odd = 0;
+        co.last = 23, co.going = 0;      /* (theirs began again: so does ours) */
         ck.ext = ck.beat > 0.0f;
         return;
     }
@@ -1205,11 +1239,17 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
         l[i] = 0.0f;
     waves_run(dt);
     ck.mine = fm_clampf(c->drum.step_s, 0.02f, 1.0f) * 4.0f * AIR_SR;
-    if (c->drum.on && !ck.own && !ck.ext)
-        ck.pos = 0, arp.lost = 1;        /* the drums begin: on the one */
-    if (!c->drum.on && ck.own && !ck.ext && arp.on)
+    if (c->clock && !co.on)
+        co.last = (uint8_t)(((ck.pos - 1u) & (BEAT20 - 1u)) * 24u >> 20);      /* (it begins to go out: from where we are) */
+    co.on = c->clock;
+    if (!ck.ext && (c->clock ? c->run && !co.ran : c->drum.on && !ck.own))
+        ck.pos = 0, arp.lost = 1, co.last = 23;      /* the drums begin (with CLOCK OUT, the music): on the one */
+    co.ran = c->run;
+    if (!c->drum.on && !c->clock && ck.own && !ck.ext && arp.on)
         arp.to = arp.to < 1 ? 1 : arp.to;
-    ck.own = c->drum.on != 0;
+    if (c->clock && !ck.own)
+        arp.lost = 1;                    /* (onto the grid that goes out) */
+    ck.own = c->drum.on || c->clock;
     /* the air voice. A silent one starts at its note: it doesn't slide in from the last */
     if (lev < 0.003f && c->level > 0.0f)
         a_note = c->note;
@@ -1279,8 +1319,15 @@ void air_render(float *l, float *r, uint32_t n, const air_ctl_t *c)
     }
     drums(c, n);
     even(l, n, c, c->strum ? c->pluck : V_STRUCK(c->voice) ? lev2 : lev, split, bed_, dt);
-    if (ck.ext || ck.own)
-        ck.pos += (uint32_t)((float)n * (float)BEAT20 / beat_now() + 0.5f);
+    co.n = 0;
+    if (co.going && !(c->clock && c->run))
+        co.going = 0, co_put(0xFCu, 0);
+    if (ck.ext || ck.own) {
+        const uint32_t by = (uint32_t)((float)n * (float)BEAT20 / beat_now() + 0.5f);
+        if (c->clock)
+            ticks(by, n, c->run);
+        ck.pos += by;
+    }
     {   /* what the echo, the space and the drive make of what you play alone: brought back, slowly. Beside music all is as it was mixed */
         const float open = c->strum ? c->pluck : V_STRUCK(c->voice) ? lev2 : lev;
         float to = ea_out.g;

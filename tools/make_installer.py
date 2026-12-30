@@ -90,6 +90,7 @@ def main():
     built = datetime.datetime.now(datetime.timezone.utc).strftime("%-d %b %Y, %H:%M UTC")
     box = (f'<div class="fwbox" role="note" aria-label="The firmware in this page"><p class="fwname">{NAME} {version}</p>'
            f'<p>An air theremin. Play it with an Android phone as a wand, a bare hand over the phone’s camera, or a hand close over the keys.</p>'
+           f'<p><b>New in 0.12:</b> MIDI both ways. Turn thirty controls by CC, send your tempo to your computer, and Start and Stop work in both directions.</p>'
            f'<p><b>New in 0.11.2:</b> the kick makes room in the mix, HAND LEVEL sets how loud you are beside the music, and STOP stops the music while your hand plays on.</p>'
            f'<p><b>New in 0.11:</b> twelve genres, from ambient to funk, that write their own songs while you play the lead; shake for another one. And a clearer page layout, where each button asks one thing.</p>'
            f'<p><b>Also in it:</b> tracks that write themselves, strumming and songs, a choir, arpeggios, drums, two sounds at once, sounds you draw or scan from a face, large print, and MIDI out over USB.</p>'

@@ -6,9 +6,9 @@
 
 #define APP_NAME "THEREWOLF"
 #ifndef APP_VERSION
-#define APP_VERSION "0.11.2"
+#define APP_VERSION "0.12.0"
 #endif
-#define TW_BUILD 38                      /* counts the builds of one version handed out for trying: GLO shows it, "0.3.0 (9)" */
+#define TW_BUILD 39                      /* counts the builds of one version handed out for trying: GLO shows it, "0.3.0 (9)" */
 #define TW_STR_(x) #x
 #define TW_STR(x) TW_STR_(x)
 #define TW_SHOWN APP_VERSION " (" TW_STR(TW_BUILD) ")"
@@ -28,6 +28,8 @@ void plat_field(int mode);
 void app_ble_signal(uint32_t w2, uint32_t w1, uint32_t ch);   /* the radio's interrupt, each good packet */
 
 #define APP_BLE_FAST
+#define APP_TICK_FAST                    /* CLOCK OUT's ticks leave on time */
+void app_tick_fast(void);
 #define APP_SYSEX                        /* MINI's readings to a computer: docs/PROTOCOL.md */
 void plat_ble_want_fast(int slower);     /* the phone's link: asks for 7.5..11.25 ms, or 11.25..15 */
 
